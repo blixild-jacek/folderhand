@@ -1,10 +1,13 @@
 // Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 // SPDX-License-Identifier: Apache-2.0
-// win-app-check.js FOLDER STUB_PORT   on Windows: Folderhand's app from start to Stop, as a person would use it, with
+// win-app-check.js PROJECT STUB_PORT   on Windows: Folderhand's app from start to Stop, as a person would use it, with
 // a stand-in for the model service on STUB_PORT (check.sh's local-model stand-in: answers "LOCAL-STUB-OK ... DONE").
-// Starts FOLDER/.folderhand/agent/launch.js app (no browser tab), then, as the browser would: the start's link and its
+// PROJECT is a project folder with the Folderhand folder unzipped into it (one folder: PROJECT is the work folder).
+// Starts PROJECT/Folderhand/.folderhand/agent/launch.js app (no browser tab), then, as the browser would: the start's link and its
 // cookie, the shell page once ready, a message in the chat and its answer streamed back, the folder's conversation
-// list, the conversation read back, Undo's history of the task, Stop; then that nothing of it is left running. PASS or
+// list, the conversation read back, Undo's history of the task, Stop; the Folderhand folder out of the agent's reach;
+// Folderhand copied into another project asks "Start fresh here?", the project renamed doesn't; then that nothing of
+// it is left running. PASS or
 // FAIL per case. Run on opencode's Bun: BUN_BE_BUN=1 opencode.exe win-app-check.js FOLDER PORT.
 "use strict";
 const fs = require("fs");
@@ -12,7 +15,7 @@ const os = require("os");
 const path = require("path");
 const { spawn, spawnSync } = require("child_process");
 const [folder, stubPort] = [path.resolve(process.argv[2]), process.argv[3]];
-const agent = path.join(folder, ".folderhand", "agent");
+const own = path.join(folder, "Folderhand"), agent = path.join(own, ".folderhand", "agent");
 const N = require(path.join(agent, "fallback-agent-names.js")).names();
 const results = [];
 const check = (ok, name, got) => { const l = `${ok ? "PASS" : "FAIL"}  ${name}   <- ${String(got).replace(/\s+/g, " ").slice(0, 150)}`; results.push(l); console.log(l); };
@@ -23,15 +26,28 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
   fs.mkdirSync(N.AGENT_HOME, { recursive: true });
   const model = Object.keys(JSON.parse(fs.readFileSync(path.join(agent, "opencode.json"), "utf8")).provider.blixild.models)[0];
   fs.writeFileSync(path.join(N.AGENT_HOME, "settings"), `MODEL=${model} CONSOLE=0 BROWSER=1 SEARCH=0 LOCAL=0\n`);
-  try { fs.unlinkSync(path.join(N.AGENT_HOME, "folder")); } catch {}
-  const before = new Set(fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith("fallback-agent-run.")));
-  const app = spawn(process.execPath, [path.join(agent, "launch.js"), "app"],
-    { env: { ...process.env, BUN_BE_BUN: "1", FALLBACK_AGENT_NO_OPEN: "1", FALLBACK_AGENT_API_PORT: stubPort }, stdio: "ignore" });
-  let run = "";
-  for (let i = 0; i < 60 && !run; i++) {
-    await sleep(500);
-    run = fs.readdirSync(os.tmpdir()).find((n) => n.startsWith("fallback-agent-run.") && !before.has(n) && fs.existsSync(path.join(os.tmpdir(), n, "page"))) || "";
-  }
+  const startApp = async (agentDir) => {   // the app on a Folderhand folder; its run folder once its page is written
+    const seen = new Set(fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith("fallback-agent-run.")));
+    const a = spawn(process.execPath, [path.join(agentDir, "launch.js"), "app"],
+      { env: { ...process.env, BUN_BE_BUN: "1", FALLBACK_AGENT_NO_OPEN: "1", FALLBACK_AGENT_API_PORT: stubPort }, stdio: "ignore" });
+    let r = "";
+    for (let i = 0; i < 60 && !r; i++) {
+      await sleep(500);
+      r = fs.readdirSync(os.tmpdir()).find((n) => n.startsWith("fallback-agent-run.") && !seen.has(n) && fs.existsSync(path.join(os.tmpdir(), n, "page"))) || "";
+    }
+    return [a, r];
+  };
+  const opened = async (r) => {   // the start's link, its cookie, and a way to ask its door
+    const l = fs.readFileSync(path.join(os.tmpdir(), r, "page"), "utf8").trim(), v = l.slice(0, l.indexOf("/", 8));
+    const f = await fetch(l, { redirect: "manual" }), c = (f.headers.get("set-cookie") || "").split(";")[0];
+    return (p, o = {}) => fetch(v + p, { ...o, headers: { cookie: c, ...(o.headers || {}) } });
+  };
+  const stateOf = async (g, until) => {
+    let x = {};
+    for (let i = 0; i < 120 && !until.includes(x.state); i++) { await sleep(1000); x = await g("/folderhand/status").then((r) => r.json()).catch(() => ({})); }
+    return x;
+  };
+  const [app, run] = await startApp(agent);
   check(!!run, "the app starts its door", run || "no page written");
   if (!run) { app.kill(); return done(); }
   const link = fs.readFileSync(path.join(os.tmpdir(), run, "page"), "utf8").trim(), view = link.slice(0, link.indexOf("/", 8));
@@ -91,6 +107,37 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const plan = H("show", folder), id = ((plan.stdout || "").match(/task (\S+)\s*$/) || [])[1];
   const undone = id ? H("undo", folder, id) : { stdout: "no task to undo", stderr: "" };
   check(fs.existsSync(notes) && fs.readFileSync(notes, "utf8") === was, "Undo brings the deleted file back", ((plan.stdout || "").split("\n")[0] + " / " + (undone.stdout || undone.stderr || "")).trim().slice(0, 140));
+  // The Folderhand folder is the app's, not the work: a write there from inside the sandbox is refused.
+  const plant = spawnSync(process.execPath, [path.join(agent, "fallback-agent-win.js"), process.execPath, "-e",
+    "try { require('fs').writeFileSync('Folderhand/planted.cmd', 'x'); console.log('written') } catch (e) { console.log(e.code || e.message) }"],
+    { env: { ...process.env, BUN_BE_BUN: "1", FALLBACK_AGENT_ROOT: folder, FALLBACK_AGENT_EXEC: "1", FALLBACK_AGENT_API_PORT: stubPort }, encoding: "utf8" });
+  check(!fs.existsSync(path.join(own, "planted.cmd")) && !/written/.test(plant.stdout || ""), "the agent can't write in the Folderhand folder", (plant.stdout || plant.stderr || "").trim().slice(0, 80));
+  // Folderhand copied into another project asks first; yes starts it there. The same project renamed starts quietly.
+  const other = path.join(path.dirname(folder), `${path.basename(folder)} 2`);
+  fs.rmSync(other, { recursive: true, force: true }); fs.mkdirSync(other);
+  fs.cpSync(own, path.join(other, "Folderhand"), { recursive: true });
+  let [capp, crun] = await startApp(path.join(other, "Folderhand", ".folderhand", "agent")), cs = {}, fresh = 0, cs2 = {};
+  if (crun) {
+    const g = await opened(crun);
+    cs = await stateOf(g, ["copy", "ready", "failed"]);
+    fresh = (await g("/folderhand/fresh", { method: "POST" })).status;
+    cs2 = await stateOf(g, ["ready", "failed", "setup"]);
+    await g("/folderhand/stop", { method: "POST" });
+    await new Promise((ok) => { capp.on("exit", ok); setTimeout(ok, 60000); });
+  }
+  check(cs.state === "copy" && (cs.message || "").includes(folder) && fresh === 200 && cs2.state === "ready" && fs.existsSync(path.join(other, ".folderhand", "project-id")),
+    "Folderhand copied into another project asks where it was last used, then starts there", `${cs.state} ${fresh} ${cs2.state} ${(cs.message || "").slice(0, 80)}`);
+  const renamed = `${other} renamed`;
+  fs.rmSync(renamed, { recursive: true, force: true }); fs.renameSync(other, renamed);
+  let [rapp, rrun] = await startApp(path.join(renamed, "Folderhand", ".folderhand", "agent")), rs = {};
+  if (rrun) {
+    const g = await opened(rrun);
+    rs = await stateOf(g, ["copy", "ready", "failed"]);
+    await g("/folderhand/stop", { method: "POST" });
+    await new Promise((ok) => { rapp.on("exit", ok); setTimeout(ok, 60000); });
+  }
+  check(rs.state === "ready", "the project renamed, Folderhand in it, starts without asking", rs.state);
+  fs.rmSync(renamed, { recursive: true, force: true });
   await sleep(3000);
   const left = spawnSync("tasklist", ["/FI", "IMAGENAME eq wxc-exec.exe", "/NH"], { encoding: "utf8" }).stdout;
   check(!/wxc-exec/i.test(left), "nothing left running in the sandbox", left.trim().slice(0, 80));

@@ -24,7 +24,7 @@ AGENT_LOGS=${FALLBACK_AGENT_LOGS:-$HOME/$AGENT_LOGS_IN}
 
 # The model service, Blixild AI: its name in messages, its address, where a person gets a key, and the Keychain item
 # the key is kept in (filled by the first start on a person's Mac).
-source "${${(%):-%x}:A:h}/service.env" || return 2   # (beside this file) AI_NAME, AI_API, AI_SITE, AI_KEY_ITEM, written once (Windows reads the same file)
+source "${0:A:h}/service.env" || return 2   # (beside this file: $0 while sourced; not %x, whose prompt expansion mangles a path with ę or ż in it) AI_NAME, AI_API, AI_SITE, AI_KEY_ITEM, written once (Windows reads the same file)
 # The key, from the Keychain (FALLBACK_AGENT_KEYCHAIN: another keychain file, for tests).
 agent_key() { security find-generic-password -s $AI_KEY_ITEM -w ${FALLBACK_AGENT_KEYCHAIN:+"$FALLBACK_AGENT_KEYCHAIN"} 2>/dev/null; }
 
