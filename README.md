@@ -81,7 +81,7 @@ the bottom; the pictures are the presentations' own screenshots (decks/img), so 
 <!-- ABOUT THE PROJECT -->
 ## About The Project
 
-[![One sentence typed into Folderhand, and what landed in the folder: six photos resized for a website and alt-text.md describing each][product-screenshot]](#usage)
+[![Folderhand: an AI helper that lives in a folder. A laptop on a bakery counter shows Folderhand's view][product-screenshot]](#usage)
 
 We build software, and most days an AI agent works beside us. We give it a folder and say what we want. It reads the
 files, writes code, runs it, and keeps at it until the job is done. Agents like this have mostly served programmers.
@@ -255,7 +255,11 @@ in the repository.
 ## Usage
 
 Type what you need, as you would to a colleague. It doesn't only answer: ask it to make something, and the result
-lands in the folder. Things to try:
+lands in the folder.
+
+![One sentence typed into Folderhand, and what landed in the folder: six photos resized for a website and alt-text.md describing each][request-screenshot]
+
+Things to try:
 
 * Turn a folder of photos into smaller copies for a website.
 * Clean up a messy spreadsheet and add monthly totals.
@@ -458,7 +462,8 @@ Project Link: [https://github.com/blixild-jacek/folderhand][repo-url]
 [license-url]: https://github.com/blixild-jacek/folderhand/blob/main/LICENSE
 [macos-shield]: https://img.shields.io/badge/macOS-Apple_chip_%7C_Intel-0F6E56?style=for-the-badge&logo=apple&logoColor=white
 [getting-started]: #getting-started
-[product-screenshot]: decks/img/readme-lead.png
+[product-screenshot]: decks/img/poster.jpg
+[request-screenshot]: decks/img/readme-lead.png
 [folder-screenshot]: decks/img/uc-folder.png
 [setup-screenshot]: decks/img/setup.png
 [watch-screenshot]: decks/img/uc-watch-run.png
