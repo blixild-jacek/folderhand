@@ -81,7 +81,7 @@ the bottom; the pictures are the presentations' own screenshots (decks/img), so 
 <!-- ABOUT THE PROJECT -->
 ## About The Project
 
-[![Folderhand at work: it resizes six photos for a website and writes a sentence about each one][product-screenshot]](#usage)
+[![One sentence typed into Folderhand, and what landed in the folder: six photos resized for a website and alt-text.md describing each][product-screenshot]](#usage)
 
 We build software, and most days an AI agent works beside us. We give it a folder and say what we want. It reads the
 files, writes code, runs it, and keeps at it until the job is done. Agents like this have mostly served programmers.
@@ -458,7 +458,7 @@ Project Link: [https://github.com/blixild-jacek/folderhand][repo-url]
 [license-url]: https://github.com/blixild-jacek/folderhand/blob/main/LICENSE
 [macos-shield]: https://img.shields.io/badge/macOS-Apple_chip_%7C_Intel-0F6E56?style=for-the-badge&logo=apple&logoColor=white
 [getting-started]: #getting-started
-[product-screenshot]: decks/img/uc-photos-working.png
+[product-screenshot]: decks/img/readme-lead.png
 [folder-screenshot]: decks/img/uc-folder.png
 [setup-screenshot]: decks/img/setup.png
 [watch-screenshot]: decks/img/uc-watch-run.png
