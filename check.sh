@@ -66,8 +66,12 @@ for a in "$@"; do case $a in --full) full=1 ;; --app) app_only=1 ;; *) print -u2
 E2E=$HOME/.fallback-agent-kit-e2e${FALLBACK_AGENT_E2E:+-$FALLBACK_AGENT_E2E}
 A=$E2E-a
 B=$E2E-b
-key=$(agent_key)
-[[ -n $key ]] || { print -u2 "no $AI_NAME key in this Mac's Keychain ($AI_KEY_ITEM)"; exit 2; }
+# FALLBACK_AGENT_CHECK_KEY_ITEM: the check's key from another Keychain item (a second key of the same account, so two
+# checks run side by side: the service allows 2 requests at once per key, 4 per account); the people's keychains
+# still keep it under AI_KEY_ITEM.
+if [[ -n ${FALLBACK_AGENT_CHECK_KEY_ITEM:-} ]]; then key=$(security find-generic-password -s "$FALLBACK_AGENT_CHECK_KEY_ITEM" -w 2>/dev/null)
+else key=$(agent_key); fi
+[[ -n $key ]] || { print -u2 "no $AI_NAME key in this Mac's Keychain (${FALLBACK_AGENT_CHECK_KEY_ITEM:-$AI_KEY_ITEM})"; exit 2; }
 notools=$A/no-tools   # an xcode-select that says the tools aren't there
 mkdir -p "$A/hosted" "$A/Documents" "$A/Library" "$B/Downloads" "$B/Documents" "$B/Library"
 print '#!/bin/sh\nexit 2' > "$notools" && chmod +x "$notools"
