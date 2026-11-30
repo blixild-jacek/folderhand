@@ -216,7 +216,7 @@ rollback() {
     print "Version $to has no rollback of its own: to come back to $was or newer, run the one line you installed with."
   fi
   if ask "Switch $AGENT_TITLE in this folder from $was to $to?" Y; then
-    for part in agent opencode licenses VERSION; do
+    for part in ${(f)"$(<"$AGENT/parts")"}; do   # (build.sh names them: the agent, its engines, Windows' runner, ...)
       [[ -e $prev/$part ]] || continue
       mv "$KIT/$part" "$swap" && mv "$prev/$part" "$KIT/$part" && mv "$swap" "$prev/$part" ||
         { print -u2 "The switch stopped at $part: send this line to $AI_NAME."; return 2; }

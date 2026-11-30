@@ -23,10 +23,13 @@ source "$src/names.zsh" || exit 1   # the kit's names (AGENT_TITLE ...), exporte
 # The names into a kit file that has @TITLE@, @NAME@, @AI_NAME@ or @AI_SITE@ in it (start, install.sh, the guide, the
 # app's Info.plist and program). The app's first-start page and bar (web/) keep theirs: the door fills them as it serves.
 fill() { sed -e "s|@TITLE@|$AGENT_TITLE|g" -e "s|@NAME@|$AGENT_NAME|g" -e "s|@AI_NAME@|$AI_NAME|g" -e "s|@AI_SITE@|$AI_SITE|g" \
-  -e "s|@TOPFILES@|${(j: :)${(@qq)top}}|g" "$@"; }
+  -e "s|@TOPFILES@|${(j: :)${(@qq)top}}|g" -e "s|@PARTS@|${(j: :)parts}|g" "$@"; }
 # The folder's own files at its top, the ones an update replaces and a rollback swaps back (install.sh, launch's
 # rollback): named here only, written into the folder as agent/top-files and filled into install.sh.
-top=(start "Getting started.html" "$AGENT_TITLE.app")
+top=(start "$AGENT_TITLE.cmd" "Getting started.html" "$AGENT_TITLE.app")
+# The agent's own part, piece by piece (FOLDER/.NAME/...): what an update replaces and a rollback swaps, named here
+# only, written as agent/parts and filled into install.sh. mxc: Windows' sandbox runner.
+parts=(agent opencode mxc licenses VERSION)
 out=$src/dist
 OPENCODE_VERSION=1.14.33
 typeset -A ZIP SHA
@@ -58,24 +61,59 @@ for arch in arm64 x86_64; do
   [[ -x $rgcache/$arch/rg ]] || { mkdir -p "$rgcache/$arch" && tar -xzf "$rgcache/$rg.tar.gz" -C "$rgcache/$arch" --strip-components 1; }
 done
 
+# Windows: opencode and ripgrep for both
+# kinds of Windows computer, pinned the same way (GitHub's digests; ripgrep's own .sha256 files), and Microsoft's
+# process isolation runner (wxc-exec.exe, MXC, MIT licence) from its npm package, refused unless the package's SHA-512
+# is the one npm publishes. x64 is opencode's standard build (it needs a processor with AVX2, as its Mac build does).
+typeset -A WZIP WSHA WRG WRG_SHA WMXC
+WZIP=(windows-arm64 opencode-windows-arm64.zip windows-x64 opencode-windows-x64.zip)
+WSHA=(windows-arm64 639d6d2a914b07b9961c238cf39c6378a35a2f41280103199f97bf2b6dddea0d
+      windows-x64 d2173c38bb7be4a51da4495cc726e5733e4af9a19a45f1c376c409530b8981b0)
+WRG=(windows-arm64 aarch64 windows-x64 x86_64)
+WRG_SHA=(windows-arm64 00d931fb5237c9696ca49308818edb76d8eb6fc132761cb2a1bd616b2df02f8e
+         windows-x64 124510b94b6baa3380d051fdf4650eaa80a302c876d611e9dba0b2e18d87493a)
+WMXC=(windows-arm64 arm64 windows-x64 x64)
+MXC_VERSION=1.1.0
+MXC_SHA512=tSOPZ14ddCiXHc4hVNQp5Yi22HSQEfXh58Z4O/tLzERi+23rfRmMrJoxVK5jZYhlll68u4eF/UlQSaXWyUMj4w==
+mxccache="$HOME/Library/Caches/fallback-agent-kit/mxc-$MXC_VERSION"
+mxctgz=$mxccache/mxc-sdk-$MXC_VERSION.tgz
+if [[ ! -f $mxctgz ]]; then
+  mkdir -p "$mxccache"; curl -fsSL -o "$mxctgz.part" "https://registry.npmjs.org/@microsoft/mxc-sdk/-/mxc-sdk-$MXC_VERSION.tgz"; mv "$mxctgz.part" "$mxctgz"
+fi
+[[ $(shasum -a 512 "$mxctgz" | cut -d' ' -f1 | xxd -r -p | base64) == $MXC_SHA512 ]] || { print -u2 "build.sh: $mxctgz: checksum doesn't match"; exit 1; }
+for w in windows-arm64 windows-x64; do
+  fetch "$cache/${WZIP[$w]}" "https://github.com/anomalyco/opencode/releases/download/v$OPENCODE_VERSION/${WZIP[$w]}" ${WSHA[$w]}
+  [[ -f $cache/$w/opencode.exe ]] || unzip -q -o "$cache/${WZIP[$w]}" opencode.exe -d "$cache/$w"
+  rg=ripgrep-$RG_VERSION-${WRG[$w]}-pc-windows-msvc
+  fetch "$rgcache/$rg.zip" "https://github.com/BurntSushi/ripgrep/releases/download/$RG_VERSION/$rg.zip" ${WRG_SHA[$w]}
+  [[ -f $rgcache/$w/rg.exe ]] || { mkdir -p "$rgcache/$w" && unzip -q -o -j "$rgcache/$rg.zip" "$rg/rg.exe" -d "$rgcache/$w"; }
+  [[ -f $mxccache/$w/wxc-exec.exe ]] || { mkdir -p "$mxccache/$w" && tar -xzf "$mxctgz" -C "$mxccache/$w" --strip-components 3 "package/bin/${WMXC[$w]}/wxc-exec.exe"; }
+done
+[[ -f $mxccache/LICENSE.md ]] || tar -xzf "$mxctgz" -C "$mxccache" --strip-components 1 package/LICENSE.md
+
 stage=$(mktemp -d -t "$AGENT_NAME-build")
 trap '[[ $stage == */$AGENT_NAME-build.* ]] && command rm -rf "$stage"' EXIT
 F=$stage/$AGENT_TITLE
 K=$F/$AGENT_PART
 A=$K/agent
-mkdir -p "$A/vendor" "$K/opencode/arm64" "$K/opencode/x86_64" "$K/licenses" "$out"
+mkdir -p "$A/vendor" "$K/opencode/arm64" "$K/opencode/x86_64" "$K/opencode/windows-arm64" "$K/opencode/windows-x64" \
+  "$K/mxc/windows-arm64" "$K/mxc/windows-x64" "$K/licenses" "$out"
 cp "$BLX"/{fallback-agent.sh,fallback-agent-env.zsh,fallback-agent.sb,fallback-agent-net.js,fallback-agent-tools.js,fallback-agent-watch.js} "$A/"
 cp "$BLX/fallback-agent-history.js" "$A/"   # the folder's history, for Undo (the door, launch and the watcher use it)
 cp "$BLX"/{fallback-agent-image.js,fallback-agent-web.js} "$A/"   # the agent's image and web commands (shims/ runs them)
+cp "$BLX"/{fallback-agent-os.js,fallback-agent-names.js,service.env} "$A/"   # what the agent asks of the computer: Keychain or Credential Manager, dialogs, opening files (macOS or Windows)
 cp "$BLX"/{fallback-agent-providers.js,providers.json} "$A/"   # the other AI providers: the catalog, and the module the filter and the tools read it with
 cp "$BLX"/{opencode.json,opencode-quiet.zsh,opencode-fence-check.sh,agent-instructions.md} "$A/"
 cp "$BLX"/{fallback-agent-restore.py,fallback-agent-task.py,fallback-agent-task-card.md} "$A/"   # where git is there
 cp -R "$BLX/shims" "$A/"
 cp -R "$BLX/vendor/agent-safehouse-0.13.1" "$A/vendor/"
 cp "$src/profile.zsh" "$src/NAME" "$src/launch" "$A/"
+# Windows: its launcher, runner, the quick check's probes and the chat (fallback-agent-os.js and -names.js above)
+cp "$src/launch.js" "$BLX"/{fallback-agent-win.js,fallback-agent-win-check.js,fallback-agent-chat.js} "$A/"
 fill "$src/install.sh" > "$A/install.sh"   # updates the folder from inside it later; version and checksum unused there
 [[ -f $src/fence-passed.shipped ]] && cp "$src/fence-passed.shipped" "$A/"
 fill "$src/start" > "$F/start"
+fill "$src/start.cmd" > "$F/$AGENT_TITLE.cmd"   # Windows: double-click (its lines end in CR LF, as cmd wants)
 cp -R "$src/web" "$A/web"   # the app's first-start page and bar, served by the door
 # Folderhand's brand on its own pages (brand, Blixild's style): the logos, and one stylesheet with the two typefaces inside it (their Latin files), so a page
 # needs nothing from outside the folder. The door serves them; the guide takes them in below.
@@ -86,6 +124,7 @@ for fam file in "Bricolage Grotesque" bricolage-grotesque "Newsreader" newsreade
   print -r -- "@font-face { font-family: '$fam'; font-weight: 400 800; font-display: swap; src: url(data:font/woff2;base64,$(base64 -i $woff[1])) format('woff2'); }"
 done > "$A/web/brand.css"
 print -rl -- $top > "$A/top-files"
+print -rl -- $parts > "$A/parts"
 # The app: TITLE.app in the folder, a program that starts
 # the launcher in app mode (app/app), its Info.plist, its icon (app/make-icon.py draws it when missing). Signed for
 # itself here (ad hoc): signing with the Developer ID and notarizing are phase 2.
@@ -101,6 +140,11 @@ cp "$cache/arm64/opencode" "$K/opencode/arm64/"
 cp "$cache/x86_64/opencode" "$K/opencode/x86_64/"
 cp "$rgcache/arm64/rg" "$K/opencode/arm64/"     # beside opencode, so on the agent's PATH: found, never fetched
 cp "$rgcache/x86_64/rg" "$K/opencode/x86_64/"
+for w in windows-arm64 windows-x64; do
+  cp "$cache/$w/opencode.exe" "$rgcache/$w/rg.exe" "$K/opencode/$w/"
+  cp "$mxccache/$w/wxc-exec.exe" "$K/mxc/$w/"
+done
+cp "$mxccache/LICENSE.md" "$K/licenses/microsoft-mxc-LICENSE.txt"
 cp "$rgcache/arm64/LICENSE-MIT" "$K/licenses/ripgrep-LICENSE-MIT.txt"
 cp "$src/licenses/opencode-LICENSE.txt" "$K/licenses/opencode-LICENSE.txt"
 cp "$BLX/vendor/agent-safehouse-0.13.1/LICENSE" "$K/licenses/agent-safehouse-LICENSE.txt"
@@ -130,7 +174,7 @@ elif grep -q -e 'src="img/' -e 'src="../decks/' -e 'src="logo' -e '<!-- brand --
 fi
 
 # Every name filled in, in the files built from templates (fallback-agent.sb's @NAME@ is filled at each start).
-if grep -lE '@(TITLE|NAME|AI_NAME|AI_SITE|TOPFILES)@' "$F/start" "$A/install.sh" "$F/"*.html(N) "$APP/Contents/MacOS/$AGENT_NAME" ||
+if grep -lE '@(TITLE|NAME|AI_NAME|AI_SITE|TOPFILES|PARTS)@' "$F/start" "$F/$AGENT_TITLE.cmd" "$A/install.sh" "$F/"*.html(N) "$APP/Contents/MacOS/$AGENT_NAME" ||
    grep -lE '@[A-Z_]+@' "$APP/Contents/Info.plist"; then print -u2 "build.sh: the files above have a name left unfilled: not built"; exit 1; fi
 
 # Nothing of this Mac's in the kit: not the builder's home folder, no private network hosts (programs left out).
@@ -140,7 +184,10 @@ fi
 
 zip=$out/${AGENT_TITLE// /-}-$version.zip
 rm -f "$zip"
-(cd "$stage" && ditto -c -k --keepParent "$AGENT_TITLE" "$zip")
+# No extended attributes in the zip: a zip carries each as a ._NAME file, which a Mac folds back in but Windows shows as
+# a stray file beside each real one (30 Nov 2026; macOS's com.apple.provenance can't even be cleared first). The app's
+# signature is files of its own (Contents/_CodeSignature), so it stays.
+(cd "$stage" && ditto -c -k --norsrc --noextattr --keepParent "$AGENT_TITLE" "$zip")
 sum=$(shasum -a 256 "$zip" | cut -d' ' -f1)
 fill "$src/install.sh" | sed -e "s/@VERSION@/$version/" -e "s/@ZIP@/${zip:t}/" -e "s/@ZIP_SHA256@/$sum/" > "$out/install.sh"
 print "folder:    ${zip#$src/} ($(( $(stat -f %z "$zip") / 1024 / 1024 )) MB zipped, $(du -sm "$F" | cut -f1) MB unzipped, sha256 $sum)"

@@ -27,7 +27,7 @@ reaches the folder or a file. -->
 <main><img class="logo light" src="/folderhand/logo.svg" alt="@TITLE@"><img class="logo dark" src="/folderhand/logo-dark.svg" alt="@TITLE@">
 <div class="card working" id="card">
   <h1>Welcome to @TITLE@</h1>
-  <p>It works only in the folder you choose, and it never deletes your files.</p>
+  <p>@PROMISE@</p>
   <form id="setup">
     <fieldset id="where"><legend>Folder</legend>
       <div class="folder"><svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true"><path d="M0 0H13L18 5H32V32H0Z" fill="#5DCAA5"/></svg>
@@ -40,7 +40,7 @@ reaches the folder or a file. -->
     <fieldset id="models"><legend>Model</legend></fieldset>
     <label class="title" for="key" id="key-label">Your @AI_NAME@ key</label>
     <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
-    <div class="hint" id="key-hint">Kept in this computer's keychain, never in the folder. Get one at <a href="https://@AI_SITE@" target="_blank" rel="noopener">@AI_SITE@</a>: sign in, then Copy API key.</div>
+    <div class="hint" id="key-hint">Kept in @KEYSTORE@, never in the folder. Get one at <a href="https://@AI_SITE@" target="_blank" rel="noopener">@AI_SITE@</a>: sign in, then Copy API key.</div>
     <button type="button" class="quiet" id="check" hidden style="margin-top: 10px;">Check the key</button>
     <fieldset id="search-box" style="margin-top: 18px;"><label class="choice"><input id="search" type="checkbox"> Web search through @AI_NAME@, billed per search to your account</label>
       <div class="hint">Web search and pictures come with @AI_NAME@; with another AI service they are off.</div></fieldset>
@@ -95,7 +95,7 @@ async function pick(id) {
   const s = services.find((x) => x.id === id), blixild = id === "blixild";
   $("key-label").textContent = `Your ${s.name} key`;
   $("key-hint").innerHTML = (s.saved ? "A key is kept on this computer already: leave this empty to keep it, or paste another. " : "") +
-    `Kept in this computer's keychain, never in the folder. Get one at <a href="https://${s.site}" target="_blank" rel="noopener">${s.site}</a>` +
+    `Kept in @KEYSTORE@, never in the folder. Get one at <a href="https://${s.site}" target="_blank" rel="noopener">${s.site}</a>` +
     (blixild ? ": sign in, then Copy API key." : ".");
   $("search-box").hidden = !blixild; $("check").hidden = blixild;
   $("key").value = "";

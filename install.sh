@@ -30,6 +30,7 @@ curl -fsSL --retry 2 -o "$tmp/folder.zip" "$BASE_URL/@ZIP@" || fail "couldn't do
 ditto -x -k "$tmp/folder.zip" "$tmp/x" || fail "the download didn't open"
 new="$tmp/x/@TITLE@"
 top=(@TOPFILES@)   # the folder's own files at its top: start, the guide, the app (build.sh names them)
+parts=(@PARTS@)   # the agent's own part, piece by piece (build.sh names them)
 if [[ -d $folder/.@NAME@ ]]; then
   # An update: the agent's own part replaced whole, the folder's files and conversations kept. What it replaces goes
   # to .@NAME@/previous (the one kept before goes): the sandbox keeps the agent from writing anywhere in
@@ -38,14 +39,14 @@ if [[ -d $folder/.@NAME@ ]]; then
   prev=$folder/.@NAME@/previous
   [[ -e $prev ]] && mv "$prev" "$tmp/older"
   mkdir -p "$prev"
-  for part in agent opencode licenses VERSION; do
+  for part in $parts; do
     if [[ -e $folder/.@NAME@/$part ]]; then
       if [[ $part == opencode ]] && diff -rq "$folder/.@NAME@/opencode" "$new/.@NAME@/opencode" > /dev/null 2>&1
       then mv "$folder/.@NAME@/$part" "$tmp/old-$part"
       else mv "$folder/.@NAME@/$part" "$prev/$part"
       fi
     fi
-    mv "$new/.@NAME@/$part" "$folder/.@NAME@/$part"
+    [[ -e $new/.@NAME@/$part ]] && mv "$new/.@NAME@/$part" "$folder/.@NAME@/$part"
   done
   # the folder's own files at its top (start, the guide, the app), named once in build.sh
   for f in $top; do [[ -e $folder/$f ]] && mv "$folder/$f" "$prev/$f"; done

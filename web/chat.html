@@ -1,0 +1,110 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@TITLE@: conversation</title>
+<!-- web/chat.html   Folderhand's own chat, the browser view's middle column on Windows: opencode's web page can't be reached inside Windows' sandbox, so each message is a task the
+door runs there (fallback-agent-chat.js), its steps shown here as they come. The conversation is ?session=ID; a new
+one gets its id with its first message. Everything the agent says is shown as text, never as page code. -->
+<link rel="stylesheet" href="/folderhand/brand.css">
+<link rel="stylesheet" href="/folderhand/page.css">
+<style>
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; font-size: 17px; }
+  #log { flex: 1; overflow-y: auto; padding: 22px 24px 8px; }
+  .msg { max-width: 760px; margin: 0 auto 16px; }
+  .who { font: 650 13px var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+  .user .body { background: var(--tint); padding: 10px 14px; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); margin: 0 0 8px; }
+  .step { font: 14px/1.45 ui-monospace, Menlo, Consolas, monospace; color: var(--muted); margin: 2px 0; overflow-wrap: anywhere; }
+  .step.bad { color: var(--bad); }
+  .note { max-width: 760px; margin: 0 auto 14px; font-size: 15px; color: var(--muted); }
+  .note.bad { color: var(--bad); }
+  .working { max-width: 760px; margin: 0 auto 14px; font: 15px var(--sans); color: var(--muted); }
+  .working::after { content: "…"; animation: dots 1.2s steps(3, end) infinite; display: inline-block; width: 1em; overflow: hidden; vertical-align: bottom; }
+  @keyframes dots { from { width: 0; } to { width: 1em; } }
+  form { border-top: 1px solid var(--line); background: var(--card); padding: 12px 16px; }
+  .box { max-width: 760px; margin: 0 auto; display: flex; gap: 10px; align-items: flex-end; }
+  textarea { flex: 1; min-height: 48px; max-height: 220px; resize: vertical; font: 16px/1.45 var(--serif); }
+  .empty { max-width: 560px; margin: 60px auto; text-align: center; color: var(--muted); }
+  .empty b { display: block; font: 750 20px var(--sans); color: var(--text); margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div id="log"></div>
+<form id="f">
+  <div class="box">
+    <textarea id="t" placeholder="Say what you need, about the files in this folder" aria-label="Your message"></textarea>
+    <button id="send" type="submit">Send</button>
+    <button id="stop" class="quiet" type="button" hidden>Stop</button>
+  </div>
+</form>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id), log = $("log");
+  let session = new URLSearchParams(location.search).get("session") || "", busy = false;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const bottom = () => { log.scrollTop = log.scrollHeight; };
+  const stepLine = (p) => el("div", "step" + (p.status === "error" ? " bad" : ""),
+    `${p.status === "error" ? "✗" : "›"} ${p.tool}${p.what ? "  " + p.what : ""}${p.error ? "  — " + p.error : ""}`);
+  function message(role) {
+    const m = el("div", "msg " + role), body = el("div", "body");
+    m.append(el("div", "who", role === "user" ? "You" : "@TITLE@"), body);
+    log.append(m); return body;
+  }
+  function addPart(body, p) { body.append(p.type === "tool" ? stepLine(p) : el("p", "text", p.text)); }
+  function empty() {
+    const d = el("div", "empty"); d.append(el("b", "", "What should @TITLE@ do?"),
+      document.createTextNode("It works on the files in this folder, and asks before it goes to a site. Every task can be undone."));
+    log.replaceChildren(d);
+  }
+  async function load() {
+    if (!session) return empty();
+    const r = await fetch(`/folderhand/chat/messages?session=${encodeURIComponent(session)}`).then((x) => x.json()).catch(() => null);
+    if (!r || r.error) { log.replaceChildren(el("div", "note bad", (r && r.error) || "The conversation didn't load.")); return; }
+    log.replaceChildren();
+    for (const m of r.messages) { const body = message(m.role === "user" ? "user" : "agent"); for (const p of m.parts) addPart(body, p); }
+    if (r.busy && !busy) log.append(el("div", "working", "The agent is working on a task"));
+    bottom();
+  }
+  function working(on) {
+    busy = on; $("send").disabled = on; $("stop").hidden = !on; $("t").disabled = on;
+  }
+  async function send(text) {
+    if (!session) log.replaceChildren();
+    message("user").append(el("p", "text", text));
+    const body = message("agent"), wait = el("div", "working", "Working");
+    log.append(wait); bottom(); working(true);
+    try {
+      const r = await fetch("/folderhand/chat/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ session, text }) });
+      if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || `The door answered ${r.status}.`); }
+      const reader = r.body.getReader(), dec = new TextDecoder();
+      for (let buf = "";;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        for (let i; (i = buf.indexOf("\n\n")) >= 0; buf = buf.slice(i + 2)) {
+          const line = buf.slice(0, i); if (!line.startsWith("data:")) continue;
+          let e; try { e = JSON.parse(line.slice(5)); } catch { continue; }
+          if (e.type === "session" && e.id && e.id !== session) {   // a new conversation: its address, for the shell's list
+            session = e.id; history.replaceState(null, "", `?session=${encodeURIComponent(session)}`);
+          } else if (e.type === "text" || e.type === "tool") addPart(body, e);
+          else if (e.type === "error") body.append(el("div", "note bad", e.message));
+          else if (e.type === "done" && e.stopped) body.append(el("div", "note", "Stopped. What it did so far can be undone with Undo last task."));
+          wait.remove(); log.append(wait); bottom();
+        }
+      }
+    } catch (e) { body.append(el("div", "note bad", e.message)); }
+    wait.remove(); working(false); bottom(); $("t").focus();
+  }
+  $("f").onsubmit = (ev) => { ev.preventDefault(); const t = $("t").value.trim(); if (!t || busy) return; $("t").value = ""; send(t); };
+  $("t").onkeydown = (ev) => { if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); $("f").requestSubmit(); } };
+  $("stop").onclick = () => fetch("/folderhand/chat/stop", { method: "POST" });
+  load(); $("t").focus();
+})();
+</script>
+</body>
+</html>

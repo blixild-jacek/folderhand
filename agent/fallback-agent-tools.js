@@ -63,6 +63,7 @@ const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const prov = require("./fallback-agent-providers.js");
+const sys = require("./fallback-agent-os.js");   // the key store, dialogs, chooser and opening files: macOS or Windows
 
 const [cmd, sub, ...rest] = process.argv.slice(2);
 
@@ -200,11 +201,8 @@ async function otherProviders(c, list, proxy, placeholder, choice) {
   else if (!on.includes("blixild")) delete c.small_model;
   if (!on.includes("blixild")) delete c.provider.blixild;
 }
-function keychainKey(item) {
-  const kc = process.env.FALLBACK_AGENT_KEYCHAIN || "";
-  const r = spawnSync("/usr/bin/security", ["find-generic-password", "-s", item, "-w", ...(kc ? [kc] : [])], { encoding: "utf8" });
-  return r.status === 0 ? r.stdout.trim() : "";
-}
+// The key kept for this person under ITEM: the Mac's Keychain or Windows' Credential Manager (fallback-agent-os.js).
+const keychainKey = (item) => sys.readKey(item);
 async function config(src, out, root, args) {
   const c = JSON.parse(fs.readFileSync(src, "utf8"));
   const opt = {}, readOnly = [];
@@ -263,13 +261,11 @@ async function checkKey(key, provider = "blixild") {
     return { ok: true, count: ((await r.json()).data || []).length };
   } catch (e) { return { ok: false, message: `${need("AI_NAME")} didn't answer (${e.name})` }; }
 }
-// The key into this computer's keychain through `security -i` on its standard input, so it is never on a command line
-// (FALLBACK_AGENT_KEYCHAIN: another keychain file, for tests).
+// The key into this computer's own store, never on a command line (fallback-agent-os.js: the Mac's Keychain through
+// `security -i` on its standard input, FALLBACK_AGENT_KEYCHAIN another keychain file for tests; Windows' Credential
+// Manager through PowerShell's standard input).
 function saveKey(key, provider = "blixild") {
-  const kc = process.env.FALLBACK_AGENT_KEYCHAIN || "";
-  const item = provider === "blixild" ? need("AI_KEY_ITEM") : prov.keyItem(provider);
-  const r = spawnSync("/usr/bin/security", ["-i"], { input: `add-generic-password -U -s ${item} -a ${need("AGENT_NAME")} -w ${key} ${kc}\n` });
-  return r.status === 0;
+  return sys.saveKey(provider === "blixild" ? need("AI_KEY_ITEM") : prov.keyItem(provider), need("AGENT_NAME"), key);
 }
 async function keyCheck(save, provider = "blixild") {
   const key = fs.readFileSync(0, "utf8").trim(), res = await checkKey(key, provider);
@@ -517,8 +513,10 @@ function folderPush(folder) {
 async function providerApi(p, req) {
   const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   if (p === "/folderhand/providers" && req.method === "GET") {
-    const out = [{ id: "blixild", name: need("AI_NAME"), site: process.env.AI_SITE || "", saved: !!keychainKey(need("AI_KEY_ITEM")) }];
-    for (const [id, v] of Object.entries(prov.providers)) out.push({ id, name: v.name, site: v.site, saved: !!keychainKey(prov.keyItem(id)) });
+    // which keys are kept, in one look (on Windows each look is a PowerShell start: six took several seconds, 30 Nov 2026)
+    const kept = sys.savedKeys([need("AI_KEY_ITEM"), ...Object.keys(prov.providers).map((id) => prov.keyItem(id))]);
+    const out = [{ id: "blixild", name: need("AI_NAME"), site: process.env.AI_SITE || "", saved: kept.has(need("AI_KEY_ITEM")) }];
+    for (const [id, v] of Object.entries(prov.providers)) out.push({ id, name: v.name, site: v.site, saved: kept.has(prov.keyItem(id)) });
     return j({ providers: out });
   }
   if (p === "/folderhand/key" && req.method === "POST") {
@@ -573,6 +571,11 @@ function webDoor(up, port) {
   const mine = digest(secret);
   const same = (s) => crypto.timingSafeEqual(digest(s), mine);   // the same time whatever the guess
   const cookie = `${need("AGENT_NAME")}-${port}`;                        // cookies don't tell 127.0.0.1's ports apart
+  // opencode's server on 127.0.0.1:PORT (a Mac's sandbox lets the door reach it). On Windows (AGENT_CHAT_RUNNER, the
+  // runner) there is none to reach: nothing outside Windows' sandbox can reach a server inside it (30 Nov 2026), so the
+  // chat column is Folderhand's own page, each message a task through the runner (fallback-agent-chat.js).
+  const chatMode = !!process.env.AGENT_CHAT_RUNNER;
+  const upstream = (p, init = {}) => chatMode ? Promise.resolve(new Response("Not Found", { status: 404 })) : fetch(`http://127.0.0.1:${up}${p}`, init);
   const refused = () => new Response(`${need("AGENT_TITLE")}'s browser view opens only from its own start.\n`,
     { status: 401, headers: { "content-type": "text/plain; charset=utf-8" } });
   // The app (app, `launch app`). AGENT_APP_STATE is this
@@ -593,14 +596,15 @@ function webDoor(up, port) {
   // console attached to opencode directly); it ends when opencode says every session is idle again.
   const history = folder ? require("./fallback-agent-history.js") : null;   // (folder: the work folder, above)
   const note = (what, f) => { try { f(); } catch (e) { console.error(`web-door: history ${what}: ${e.message}`); } };
-  const opencodeGet = (p) => fetch(`http://127.0.0.1:${up}${p}`, { headers: { authorization: basic }, signal: AbortSignal.timeout(5000) });
+  const opencodeGet = (p) => upstream(p, { headers: { authorization: basic }, signal: AbortSignal.timeout(5000) });
   let begun = 0;   // when this door last began a task: for 5 s it counts as working, before opencode may say it is busy
   const begin = (title) => note("before", () => { if (history.snap(folder, "before", title)) begun = Date.now(); });
   const busyNow = async () => {   // any session busy now (opencode's own list; unreachable: nothing is running)
     try { return Object.values(await (await opencodeGet("/session/status")).json()).some((s) => s && s.type !== "idle"); } catch { return false; }
   };
-  const working = async () => Date.now() - begun < 5000 || busyNow();   // for Undo
-  if (history) (async () => {   // opencode's event stream, read for as long as the door runs
+  let chatBusy = false;   // chat mode: a task under way, told by fallback-agent-chat.js
+  const working = async () => chatBusy || Date.now() - begun < 5000 || (!chatMode && busyNow());   // for Undo
+  if (history && !chatMode) (async () => {   // opencode's event stream, read for as long as the door runs
     const busy = new Set();
     let quiet = null;
     const seen = (e) => {
@@ -616,7 +620,7 @@ function webDoor(up, port) {
     };
     for (;;) {
       try {
-        const r = await fetch(`http://127.0.0.1:${up}/global/event`, { headers: { authorization: basic, accept: "text/event-stream" } });
+        const r = await upstream("/global/event", { headers: { authorization: basic, accept: "text/event-stream" } });
         const reader = r.body.getReader(), text = new TextDecoder();
         for (let buf = "";;) {
           const { value, done } = await reader.read();
@@ -629,12 +633,18 @@ function webDoor(up, port) {
       await Bun.sleep(1000);   // opencode not up yet, or restarted
     }
   })();
+  // The system's own words on the pages, filled in here once: what the sandbox promises (on Windows the agent can
+  // delete in the folder, and Undo brings it back), where the key is kept, the file manager, a document's own app.
+  const win = process.platform === "win32";
   const names = { TITLE: need("AGENT_TITLE"), NAME: need("AGENT_NAME"), AI_NAME: need("AI_NAME"),
-    AI_SITE: process.env.AI_SITE || "", FOLDER: folder ? folderLabel(folder) : "" };
+    AI_SITE: process.env.AI_SITE || "", FOLDER: folder ? folderLabel(folder) : "",
+    PROMISE: win ? "It works only in the folder you choose, and every task can be undone." : "It works only in the folder you choose, and it never deletes your files.",
+    KEYSTORE: win ? "Windows' Credential Manager" : "this computer's keychain",
+    FILER: win ? "File Explorer" : "Finder", OWNAPP: win ? "its own app" : "your Mac's own app" };
   // The folder's name is the person's (any characters a folder may have): HTML-escaped, as it lands only in the pages'
   // text and attributes; the other names come from the build.
   const html = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const fill = (s) => s.replace(/@(TITLE|NAME|AI_NAME|AI_SITE|FOLDER)@/g, (_, k) => (k === "FOLDER" ? html(names[k]) : names[k]));
+  const fill = (s) => s.replace(/@(TITLE|NAME|AI_NAME|AI_SITE|FOLDER|PROMISE|KEYSTORE|FILER|OWNAPP)@/g, (_, k) => (k === "FOLDER" ? html(names[k]) : names[k]));
   const asset = (f, type) => new Response(fill(fs.readFileSync(path.join(web, f), "utf8")),
     { headers: { "content-type": type, "cache-control": "no-store" } });
   const json = (o, status = 200) => new Response(JSON.stringify(o),
@@ -693,32 +703,33 @@ function webDoor(up, port) {
     if (r.code === 0) saved = Date.now();
     if (r.out.trim()) console.log(r.out.trim());   // what it saved, or couldn't, into web.log
   };
-  // A folder chosen in macOS's own chooser, run
+  // A folder chosen in the system's own chooser, run
   // here outside the sandbox. FALLBACK_AGENT_CHOOSE, for tests and screenshots: a file holding the folder the person
   // would pick, read at each choice.
-  const choose = () => new Promise((done) => {
-    if (process.env.FALLBACK_AGENT_CHOOSE) return done({ folder: fs.readFileSync(process.env.FALLBACK_AGENT_CHOOSE, "utf8").trim() });
-    const c = require("child_process").spawn("/usr/bin/osascript", ["-e", "tell me to activate", "-e",
-      `POSIX path of (choose folder with prompt ${JSON.stringify(`Choose the folder ${need("AGENT_TITLE")} works in`)} default location (path to documents folder))`]);
-    let out = "";
-    c.stdout.on("data", (d) => (out += d));
-    c.on("close", (code) => done(code === 0 ? { folder: out.trim().replace(/(.)\/$/, "$1") } : { cancelled: true }));
-  });
+  const choose = async () => {
+    if (process.env.FALLBACK_AGENT_CHOOSE) return { folder: fs.readFileSync(process.env.FALLBACK_AGENT_CHOOSE, "utf8").trim() };
+    return sys.chooseFolder(`Choose the folder ${need("AGENT_TITLE")} works in`);   // macOS's or Windows' own chooser
+  };
   const watcher = (args) => bun(path.join(agentDir, "fallback-agent-watch.js"), [folder, agentDir, ...args]);
   if (appDir) {
     const idle = Number(process.env.FALLBACK_AGENT_IDLE_MIN || 30) * 60000;
     setInterval(() => { if (!active && !sockets && Date.now() - last > idle && !rulesOn()) leave("idle"); }, 15000);
   }
   setInterval(save, Number(process.env.FALLBACK_AGENT_SAVE_S || 30) * 1000);   // the app's start and the Terminal's browser view
+  const chat = chatMode && folder ? require("./fallback-agent-chat.js").chatApi({ folder, runner: process.env.AGENT_CHAT_RUNNER,
+    opencode, json, asset, env: process.env,
+    begin: (title) => { chatBusy = true; begin(title); }, after: () => { chatBusy = false; note("after", () => history.snap(folder, "after")); } }) : null;
   async function app(req, url, server) {   // the app's own requests; undefined for everything else
     const p = url.pathname;
+    if (chat && appState().state === "ready") { const r = await chat(p, req, url); if (r) return r; }
     if (p === "/folderhand/shell.js") return asset("shell.js", "text/javascript; charset=utf-8");
     if (p === "/folderhand/inner.js") return asset("inner.js", "text/javascript; charset=utf-8");
     if (p === "/folderhand/undo.js") return asset("undo.js", "text/javascript; charset=utf-8");   // Undo last task: the button's panel
     if (p === "/folderhand/brand.css") return asset("brand.css", "text/css; charset=utf-8");   // brand, by build.sh
     if (p === "/folderhand/page.css") return asset("page.css", "text/css; charset=utf-8");     // its own pages' style
     if (p === "/folderhand/logo.svg" || p === "/folderhand/logo-dark.svg") return asset(p.slice(12), "image/svg+xml");
-    if (p === "/folderhand/status") return json({ ...appState(), folder: names.FOLDER, dir: folder, saved, rules: rulesOn() ? "on" : "off" });
+    if (p === "/folderhand/status") return json({ ...appState(), folder: names.FOLDER, dir: folder, saved, rules: rulesOn() ? "on" : "off",
+      chat: chatMode });
     // The folder column: this folder's files, and opening one with the Mac's own app (or showing it in Finder).
     if (p === "/folderhand/files" && folder) {
       const r = listFolder(folder, url.searchParams.get("dir") || "");
@@ -733,7 +744,7 @@ function webDoor(up, port) {
       const open = st.isDirectory() ? abs === folder || !/\.(app|bundle|pkg|framework|plugin|workflow|action)$/i.test(abs)
         : OPENABLE.has(ext) && !b.reveal;
       if (process.env.FALLBACK_AGENT_NO_OPEN !== "1")   // (tests: nothing opens on the Mac's screen)
-        require("child_process").spawn("/usr/bin/open", open ? [abs] : ["-R", abs], { stdio: "ignore", detached: true }).unref();
+        sys.openPath(abs, !open);   // its own app, or shown in Finder / File Explorer
       return json({ ok: true, revealed: !open });
     }
     if (p === "/folderhand/models") return json({ models: modelList(process.env.AGENT_MODELS), current: appState().model || "" });
@@ -850,7 +861,7 @@ function webDoor(up, port) {
         { url.searchParams.set("directory", folder); search = url.search; }
       const target = `127.0.0.1:${up}${url.pathname}${search}`;
       if ((req.headers.get("upgrade") || "").toLowerCase() === "websocket")
-        return server.upgrade(req, { data: { target: `ws://${target}`, queue: [] } }) ? undefined : refused();
+        return chatMode ? refused() : server.upgrade(req, { data: { target: `ws://${target}`, queue: [] } }) ? undefined : refused();
       const headers = new Headers(req.headers);
       for (const h of ["host", "cookie", "authorization", "accept-encoding"]) headers.delete(h);
       headers.set("authorization", basic);
@@ -865,7 +876,7 @@ function webDoor(up, port) {
         } catch {}
         begin(title);
       }
-      const r = await fetch(`http://${target}`, { method: req.method, headers, body, redirect: "manual" });
+      const r = await upstream(target.slice(target.indexOf("/")), { method: req.method, headers, body, redirect: "manual" });
       const out = new Headers(r.headers);
       out.delete("content-encoding"); out.delete("content-length");   // fetch has unpacked the body already
       if (appDir && (r.headers.get("content-type") || "").includes("text/html")) {   // the trimming on opencode's pages

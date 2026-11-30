@@ -10,10 +10,14 @@
   const $ = (id) => document.getElementById(id);
   const TITLE = "@TITLE@";
   let dir = "", label = "";   // this start's folder: its path and as a person knows it (~/Documents/Office)
+  // Windows (the door's status says chat): the middle column is Folderhand's own chat page (chat.html), as opencode's
+  // page can't be reached inside Windows' sandbox. (The system's own words, Finder or File Explorer, the door fills in.)
+  let chatMode = false;
 
   // ── the frame ────────────────────────────────────────────────────────────────────────────────────────────────────
   const b64 = (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  const chatUrl = (id) => `/${b64(dir)}/session${id ? "/" + id : ""}`;
+  const shellUrl = (id) => `/${b64(dir)}/session${id ? "/" + id : ""}`;
+  const chatUrl = (id) => chatMode ? `/folderhand/chat${id ? "?session=" + encodeURIComponent(id) : ""}` : shellUrl(id);
   function presetLayout() {   // opencode's own memory of its panels, same origin as this page
     try {
       const k = "opencode.global.dat:layout", l = JSON.parse(localStorage.getItem(k) || "{}");
@@ -32,8 +36,8 @@
     }
     frame.src = chatUrl(id);
   }
-  const here = () => { try { return frame.contentWindow.location.pathname; } catch { return ""; } };
-  const sessionOf = (p) => ((p || "").match(/\/session\/(ses_[A-Za-z0-9]+)/) || [])[1] || "";
+  const here = () => { try { const l = frame.contentWindow.location; return l.pathname + l.search; } catch { return ""; } };
+  const sessionOf = (p) => ((p || "").match(/\/session\/(ses_[A-Za-z0-9]+)|[?&]session=(ses_[A-Za-z0-9]+)/) || []).slice(1).find(Boolean) || "";
 
   // ── the header ───────────────────────────────────────────────────────────────────────────────────────────────────
   const page = (html) => { document.body.innerHTML = `<p style="font:18px/1.5 Newsreader,Georgia,serif;color:var(--text);margin:48px;max-width:560px">${html}</p>`; };
@@ -55,6 +59,7 @@
   async function status() {
     const s = await fetch("/folderhand/status").then((x) => x.json()).catch(() => null);
     if (!s) return;
+    chatMode = !!s.chat;
     if (s.dir && s.dir !== dir) { dir = s.dir; label = s.folder; $("folder").textContent = label; document.title = `${TITLE}: ${label}`; }
     $("saved").textContent = s.saved ? `Saved ${hhmm(s.saved)}` : "";
     $("saved").title = s.saved ? "Your conversations are saved in the folder as you work, in Conversations" : "";
@@ -98,7 +103,8 @@
   setInterval(() => {
     if (!frame) return;
     const p = here(), id = sessionOf(p);
-    if (id !== active) { active = id; sessions(); if (p && location.pathname !== p) history.replaceState(null, "", p); }
+    const own = chatMode ? shellUrl(id) : p;   // (chat mode: the shell's own address, so a reload opens the shell)
+    if (id !== active) { active = id; sessions(); if (own && location.pathname !== own) history.replaceState(null, "", own); }
   }, 500);
 
   // ── the folder's files ───────────────────────────────────────────────────────────────────────────────────────────
@@ -124,20 +130,20 @@
       b.children[0].innerHTML = it.dir ? FOLDER_ICO : FILE_ICO;
       b.children[1].textContent = it.name;
       b.children[2].textContent = it.dir ? "" : SIZE(it.size);
-      b.title = it.dir ? "Open this folder here" : it.opens ? "Open with your Mac's app" : "Show in Finder";
+      b.title = it.dir ? "Open this folder here" : it.opens ? "Open with @OWNAPP@" : "Show in @FILER@";
       b.onclick = () => (it.dir ? (cur = (r.dir ? r.dir + "/" : "") + it.name, shown = "", files()) : open((r.dir ? r.dir + "/" : "") + it.name, !it.opens, it.name));
       return b;
-    }) : [Object.assign(document.createElement("div"), { className: "empty", textContent: "Nothing here yet. Drop your files into this folder in Finder, or ask Folderhand to make one." })]));
+    }) : [Object.assign(document.createElement("div"), { className: "empty", textContent: `Nothing here yet. Drop your files into this folder in @FILER@, or ask ${TITLE} to make one.` })]));
   }
   let toastTimer = 0;
   const toast = (t) => { $("toast").textContent = t; $("toast").style.display = "block"; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").style.display = "none"; }, 3500); };
   async function open(path, reveal, name) {
     const r = await fetch("/folderhand/open", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path, reveal }) })
       .then((x) => x.json()).catch(() => ({ error: "The page lost its connection." }));
-    toast(r.error ? r.error : r.revealed ? `${name || "It"} shown in Finder.` : `Opening ${name}...`);
+    toast(r.error ? r.error : r.revealed ? `${name || "It"} shown in @FILER@.` : `Opening ${name}...`);
   }
   $("reveal").onclick = () => open(cur, false, label);
-  $("reveal").title = "Show this folder in Finder";
+  $("reveal").title = "Show this folder in @FILER@";
 
   // ── going ────────────────────────────────────────────────────────────────────────────────────────────────────────
   (async () => {

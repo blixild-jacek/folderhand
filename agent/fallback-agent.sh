@@ -61,7 +61,7 @@ DONE_LINE="When the whole task is done, end your last message with a line that s
 rules_id() {
   print -r -- "opencode $(opencode --version 2>/dev/null) rules $({ print -r -- "$AGENT_TITLE"; cat "$BLX/opencode.json" \
     "$BLX/fallback-agent.sb" "$BLX/fallback-agent-net.js" "$BLX/fallback-agent.sh" "$BLX/fallback-agent-env.zsh" \
-    "$BLX/profile.zsh" "$BLX/opencode-quiet.zsh" "$BLX/shims/git" "$BLX/providers.json" "$BLX/fallback-agent-providers.js" "$SAFEHOUSE"; } | shasum -a 256 | cut -c1-12)"
+    "$BLX/profile.zsh" "$BLX/opencode-quiet.zsh" "$BLX/shims/git" "$BLX/providers.json" "$BLX/fallback-agent-providers.js" "$BLX/fallback-agent-os.js" "$BLX/service.env" "$SAFEHOUSE"; } | shasum -a 256 | cut -c1-12)"
 }
 if [[ ${1:-} == --rules-id ]]; then rules_id; exit 0; fi
 

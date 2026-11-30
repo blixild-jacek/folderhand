@@ -61,6 +61,7 @@ const dns = require("dns").promises;
 const path = require("path");
 const { spawn } = require("child_process");
 const prov = require("./fallback-agent-providers.js");
+const sys = require("./fallback-agent-os.js");   // the system's own dialog and who asked: macOS or Windows
 
 const HOST_RE = /^[A-Za-z0-9.-]{1,253}$|^\[[0-9A-Fa-f:.]+\]$/;
 const HOP = new Set(["host", "authorization", "connection", "keep-alive", "proxy-authorization", "proxy-connection",
@@ -74,7 +75,7 @@ const LOGGED_ANSWER = 5 * 1024 * 1024;
 // the site alone), and the dialog then says the agent gave
 // no reason.
 const clean = (t, n) => String(t || "").replace(/"/g, "'").replace(/\\/g, "").replace(/\s+/g, " ").trim().slice(0, n);
-const DIALOG = (title, target, why, by) => `display dialog "${title} wants to connect to:
+const DIALOG = (title, target, why, by) => `${title} wants to connect to:
 
 ${target}
 
@@ -83,29 +84,15 @@ ${why ? `The agent says: ${clean(why.said, 320) || "(nothing: it gave no reason)
 It is running: ${clean(why.tool, 200) || "(no command)"}
 Your request: ${clean(why.task, 220)}` : "The agent gave no reason: nothing it said in the last 15 minutes asks for this."}
 
-Allow it only if this fits what you asked." with title "${title}: network" \
-buttons {"Deny", "Allow once", "Allow this session"} default button "Deny" with icon caution giving up after 120`;
+Allow it only if this fits what you asked.`;
 
-// The program at the other end of a connection to this filter (its client port), as this Mac's lsof and ps see it:
-// opencode by its name (its own fetches, and its web fetch tool), anything else by its command line. "" if unknown.
-function run(cmd, args) {
-  return new Promise((resolve) => {
-    let out = "";
-    const p = spawn(cmd, args, { stdio: ["ignore", "pipe", "ignore"] });
-    const t = setTimeout(() => p.kill(), 3000);
-    p.stdout.on("data", (d) => (out += d));
-    p.on("error", () => resolve(""));
-    p.on("close", () => { clearTimeout(t); resolve(out); });
-  });
-}
+// The program at the other end of a connection to this filter (its client port), as this computer sees it
+// (fallback-agent-os.js: lsof and ps on a Mac, the TCP table and the process list on Windows): opencode by its name (its
+// own fetches, and its web fetch tool), anything else by its command line. "" if unknown.
 async function asker(clientPort) {
-  if (!clientPort) return "";
-  const listed = await run("/usr/sbin/lsof", ["-nP", `-iTCP@127.0.0.1:${clientPort}`, "-sTCP:ESTABLISHED", "-Fp"]);
-  const pid = listed.split("\n").filter((l) => l.startsWith("p")).map((l) => l.slice(1)).find((p) => p !== String(process.pid));
-  if (!pid) return "";
-  const cmd = (await run("/bin/ps", ["-ww", "-o", "command=", "-p", pid])).replace(/\\012/g, " ").trim();   // ps: a newline as \012
+  const cmd = await sys.asker(clientPort);
   if (!cmd) return "";
-  return /(^|\/)opencode( |$)/.test(cmd) ? "opencode, the program the agent runs in" : cmd;
+  return /(^|[\/\\])opencode(\.exe)?"?( |$)/i.test(cmd) ? "opencode, the program the agent runs in" : cmd;
 }
 
 function stamp(t = new Date()) {
@@ -213,18 +200,9 @@ class Policy {
     this.noteWhy(target, by);
     return answer === "Allow once" || answer === "Allow this session";
   }
-  dialog(target, why, by) {
-    return new Promise((resolve) => {
-      const p = spawn("/usr/bin/osascript", ["-e", DIALOG(this.title, clean(target, 400), why, by)],
-        { stdio: ["ignore", "pipe", "ignore"] });
-      let out = "";
-      p.stdout.on("data", (d) => (out += d));
-      p.on("error", () => resolve(""));
-      p.on("close", () => {
-        const m = out.match(/button returned:([^,]*)/);
-        resolve(m && !out.includes("gave up:true") ? m[1].trim() : "");
-      });
-    });
+  dialog(target, why, by) {   // the system's own dialog, gone with no answer after 2 minutes
+    return sys.ask({ title: `${this.title}: network`, text: DIALOG(this.title, clean(target, 400), why, by),
+      buttons: ["Deny", "Allow once", "Allow this session"], default: "Deny", caution: true, seconds: 120 });
   }
 }
 
