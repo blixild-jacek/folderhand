@@ -524,7 +524,7 @@ fi
 print "18. The app on a folder of the person's own: chosen on its page, saved as it works, rules from the rules page"
 # Person E: the folder on the Desktop as it comes, their work in ~/Documents/Bakery. macOS's chooser can't be clicked
 # here, so FALLBACK_AGENT_CHOOSE is a file holding the folder E picks; conversations saved every 5 s, not 30, to wait less.
-E=$HOME/.fallback-agent-kit-e2e-e FE="$E/Desktop/$AGENT_TITLE" W="$E/Documents/Bakery" W2="$E/Documents/Pantry"
+E=$E2E-e FE="$E/Desktop/$AGENT_TITLE" W="$E/Documents/Bakery" W2="$E/Documents/Pantry"
 [[ -d $E ]] && command rm -rf "$E"
 mkdir -p "$E/Desktop" "$W" "$W2" "$E/Library" && security create-keychain -p test "$E/test.keychain-db" && security unlock-keychain -p test "$E/test.keychain-db"
 security set-keychain-settings "$E/test.keychain-db"
