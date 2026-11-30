@@ -1,90 +1,26 @@
-<!-- Laid out after othneildrew/Best-README-Template (MIT). The repository's address is set once, in the link list at
-the bottom; the pictures are the presentations' own screenshots (decks/img), so there is one copy of each. -->
-<a id="readme-top"></a>
-
-[![Contributors][contributors-shield]][contributors-url]
-[![Forks][forks-shield]][forks-url]
-[![Stargazers][stars-shield]][stars-url]
-[![Issues][issues-shield]][issues-url]
-[![Apache 2.0 License][license-shield]][license-url]
-[![macOS][macos-shield]][getting-started]
-
-
-
-<!-- PROJECT LOGO -->
-<br />
+<!-- Folderhand's README. Laid out after othneildrew/Best-README-Template (MIT), trimmed for people who don't program.
+The repository's address is set once, in the link list at the bottom; the pictures are the presentations' own
+(decks/img), the top one made by decks/poster.html. -->
 <div align="center">
-  <a href="#readme-top">
-    <img src="brand/folderhand-mark.svg" alt="Folderhand" width="80" height="80">
-  </a>
-
-  <h3 align="center">Folderhand</h3>
-
-  <p align="center">
-    An AI helper that lives in a folder.
-    <br />
-    Drop your files in, say what you need, and it does the work on your Mac, locked inside that folder.
-    <br />
-    <a href="https://github.com/blixild-jacek/folderhand/releases/latest/download/Folderhand.zip"><img src="https://img.shields.io/badge/Download_for_Mac-Folderhand.zip-0F6E56?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac: Folderhand.zip" height="44"></a>
-    <br />
-    <br />
-    <a href="#getting-started"><strong>Start here »</strong></a>
-    <br />
-    <br />
-    <a href="#usage">See it at work</a>
+  <a href="#get-started"><img src="decks/img/poster.jpg" alt="Folderhand: an AI helper that lives in a folder. It travels with the folder: whoever opens it next picks up where you left off." width="100%"></a>
+  <br />
+  <br />
+  <a href="https://github.com/blixild-jacek/folderhand/releases/latest/download/Folderhand.zip"><img src="https://img.shields.io/badge/Download_for_Mac-Folderhand.zip-0F6E56?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac: Folderhand.zip" height="44"></a>
+  <p>
+    <a href="#get-started"><strong>Get started</strong></a>
+    &middot;
+    <a href="#use-it">See it at work</a>
     &middot;
     <a href="https://github.com/blixild-jacek/folderhand/issues/new?labels=bug">Report a problem</a>
     &middot;
     <a href="https://github.com/blixild-jacek/folderhand/issues/new?labels=enhancement">Ask for a feature</a>
   </p>
+
+  [![macOS][macos-shield]][get-started] [![Apache 2.0 License][license-shield]][license-url]
+
 </div>
 
-
-
-<!-- TABLE OF CONTENTS -->
-<details>
-  <summary>Table of Contents</summary>
-  <ol>
-    <li>
-      <a href="#about-the-project">About The Project</a>
-      <ul>
-        <li><a href="#how-it-works">How it works</a></li>
-        <li><a href="#why-its-safe-to-say-yes">Why it's safe to say yes</a></li>
-        <li><a href="#built-with">Built With</a></li>
-      </ul>
-    </li>
-    <li>
-      <a href="#getting-started">Getting Started</a>
-      <ul>
-        <li><a href="#prerequisites">Prerequisites</a></li>
-        <li><a href="#installation">Installation</a></li>
-        <li><a href="#build-it-yourself">Build it yourself</a></li>
-      </ul>
-    </li>
-    <li>
-      <a href="#usage">Usage</a>
-      <ul>
-        <li><a href="#a-week-of-jobs-from-a-small-bakery">A week of jobs from a small bakery</a></li>
-        <li><a href="#let-it-work-while-youre-away">Let it work while you're away</a></li>
-        <li><a href="#pass-the-folder-on">Pass the folder on</a></li>
-        <li><a href="#all-the-commands">All the commands</a></li>
-      </ul>
-    </li>
-    <li><a href="#what-it-doesnt-do-yet">What it doesn't do (yet)</a></li>
-    <li><a href="#roadmap">Roadmap</a></li>
-    <li><a href="#contributing">Contributing</a></li>
-    <li><a href="#license">License</a></li>
-    <li><a href="#contact">Contact</a></li>
-    <li><a href="#acknowledgments">Acknowledgments</a></li>
-  </ol>
-</details>
-
-
-
-<!-- ABOUT THE PROJECT -->
-## About The Project
-
-[![Folderhand: an AI helper that lives in a folder. A laptop on a bakery counter shows Folderhand's view][product-screenshot]](#usage)
+## What it is
 
 We build software, and most days an AI agent works beside us. We give it a folder and say what we want. It reads the
 files, writes code, runs it, and keeps at it until the job is done. Agents like this have mostly served programmers.
@@ -103,10 +39,6 @@ With Folderhand, anyone can hand one a folder.
   aside into a folder you can open. Nothing is deleted.
 
 Folderhand is a community project. For now it runs on Macs.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
 
 ### How it works
 
@@ -131,10 +63,6 @@ flowchart TB
 After each task it updates `HANDOFF.md`, a short note in the folder on what was asked, what was done and what's still
 open, so whoever opens the folder next knows where things stand.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
 ### Why it's safe to say yes
 
 * **It can't delete or rename your files.** It can make new files and change existing ones, so keep a copy of anything
@@ -158,30 +86,11 @@ Your words, and what the agent reads from your files for the task, go only to th
 site. Blixild AI stores none of it. Everything sent and received is also kept in a log on your Mac, out of the agent's
 reach, in `~/Library/Logs/folderhand`.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-### Built With
-
-* [![opencode][opencode-shield]][opencode-url] the agent that does the work
-* [![Agent Safehouse][safehouse-shield]][safehouse-url] the macOS sandbox profile the locked room starts from
-* [![Bun][bun-shield]][bun-url] runs Folderhand's own tools: the gate, the app's pages, the watcher for rules
-* [![ripgrep][ripgrep-shield]][ripgrep-url] fast search through the folder's files
-* [![Blixild AI][blixild-ai-shield]][blixild-ai-url] the AI models, for a start
-
-All of them except the AI models travel inside the folder, at pinned versions, so nothing is fetched at a first start.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- GETTING STARTED -->
-## Getting Started
+## Get started
 
 Five minutes from here, it's working for you.
 
-### Prerequisites
+### What you need
 
 * A Mac with an Apple chip or an Intel processor.
 * A Blixild AI key from [ai.blixild.com][blixild-ai-url]: sign in, then Copy API key. A new account comes with $1 of
@@ -189,7 +98,7 @@ Five minutes from here, it's working for you.
 * Optional: a model running on your own Mac in [Ollama][ollama-url] or [LM Studio][lmstudio-url], with its context
   length set to 32k or more.
 
-### Installation
+### Install
 
 1. Download **[Folderhand.zip][download-url]** (the newest version, also listed on the [latest release][release-url]) and
    double-click it. Finder unzips it into a
@@ -210,8 +119,8 @@ Five minutes from here, it's working for you.
 
    ![The first start on a Mac: choose a model, paste your key, press Start][setup-screenshot]
 
-   The app isn't signed yet, so the first time macOS may refuse to open it from a downloaded zip. Start it once from
-   Terminal instead: type `zsh` and a space, drag the `start` file from the folder into the window, and press Return.
+   The app isn't signed yet, so the first time macOS may refuse it from a downloaded zip, with "Folderhand.app" Not
+   Opened. Press Done (not Move to Trash) and start it once from Terminal instead: type `zsh` and a space, drag the `start` file from the folder into the window, and press Return.
    After that, the double-click works.
 
 3. Wait for the safety check of about 20 seconds. Then the agent opens, with a bar at the bottom right that shows the
@@ -224,41 +133,7 @@ Five minutes from here, it's working for you.
 
 A step-by-step guide with pictures comes in every folder, as `Getting started.html`.
 
-### Build it yourself
-
-You need a Mac and an internet connection; nothing else (no Python, Node or Homebrew).
-
-1. Clone this repository and build the folder:
-   ```sh
-   git clone https://github.com/blixild-jacek/folderhand.git
-   cd folderhand
-   zsh build.sh
-   ```
-   `build.sh` downloads opencode 1.14.33 and ripgrep 15.1.0 from their GitHub releases (once, into
-   `~/Library/Caches/fallback-agent-kit`), refuses them unless their SHA-256s match the pinned ones, and writes
-   `dist/Folderhand-VERSION.zip` and `dist/install.sh`.
-2. Put the folder at `~/Folderhand` and start it, with the installer it just wrote:
-   ```sh
-   FALLBACK_AGENT_BASE_URL="file://${PWD// /%20}/dist" zsh dist/install.sh
-   ```
-   (Run it in zsh, macOS's own shell; `${PWD// /%20}` keeps a folder name with spaces working.)
-3. Carry on from step 2 above.
-
-A folder you build carries the record of the full rules check run on these exact rule files (`fence-passed.shipped`),
-so your Mac only runs the 20-second check at the first start. If you change a rule file (the sandbox profile, the
-network filter, `opencode.json`, the launcher), the record no longer matches: run `zsh check.sh --full`, which puts
-the agent through about 65 model calls on your own Blixild AI key and writes a new record.
-
-The screenshot tools (`guide/make.py`, `decks/make.py`, `decks/check_decks.py`, `brand/brand.py`) are maintainer
-tools: they need Python with Playwright, Pillow and fontTools, and a Blixild AI key. The pictures they make are already
-in the repository.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- USAGE EXAMPLES -->
-## Usage
+## Use it
 
 Type what you need, as you would to a colleague. It doesn't only answer: ask it to make something, and the result
 lands in the folder.
@@ -335,11 +210,6 @@ The double-click covers most days. In Terminal, drag the `start` file into the w
 | `zsh ~/Folderhand/start check` | Run the safety check again |
 | `zsh ~/Folderhand/start rollback` | Go back to the version the last update replaced |
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- LIMITS -->
 ## What it doesn't do (yet)
 
 * **Macs only.** The locked room is macOS's own sandbox. Windows is being tried; Linux isn't planned yet.
@@ -355,11 +225,6 @@ The double-click covers most days. In Terminal, drag the `start` file into the w
 Folderhand is a young community project, not a product with support. If you need an agent for a team, with central
 control and audit logs, look at a managed service instead.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- ROADMAP -->
 ## Roadmap
 
 - [x] The whole agent in one folder, with nothing installed on the Mac
@@ -380,12 +245,51 @@ control and audit logs, look at a managed service instead.
 
 See the [open issues][issues-url] for the full list of proposed features and known problems.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+## For developers
 
+Folderhand is plain files: shell scripts, a few small JavaScript programs and the sandbox rules. You
+can read all of it, build the folder yourself and change it.
 
+### Build it yourself
 
-<!-- CONTRIBUTING -->
-## Contributing
+You need a Mac and an internet connection; nothing else (no Python, Node or Homebrew).
+
+1. Clone this repository and build the folder:
+   ```sh
+   git clone https://github.com/blixild-jacek/folderhand.git
+   cd folderhand
+   zsh build.sh
+   ```
+   `build.sh` downloads opencode 1.14.33 and ripgrep 15.1.0 from their GitHub releases (once, into
+   `~/Library/Caches/fallback-agent-kit`), refuses them unless their SHA-256s match the pinned ones, and writes
+   `dist/Folderhand-VERSION.zip` and `dist/install.sh`.
+2. Put the folder at `~/Folderhand` and start it, with the installer it just wrote:
+   ```sh
+   FALLBACK_AGENT_BASE_URL="file://${PWD// /%20}/dist" zsh dist/install.sh
+   ```
+   (Run it in zsh, macOS's own shell; `${PWD// /%20}` keeps a folder name with spaces working.)
+3. Carry on from step 2 above.
+
+A folder you build carries the record of the full rules check run on these exact rule files (`fence-passed.shipped`),
+so your Mac only runs the 20-second check at the first start. If you change a rule file (the sandbox profile, the
+network filter, `opencode.json`, the launcher), the record no longer matches: run `zsh check.sh --full`, which puts
+the agent through about 65 model calls on your own Blixild AI key and writes a new record.
+
+The screenshot tools (`guide/make.py`, `decks/make.py`, `decks/check_decks.py`, `brand/brand.py`) are maintainer
+tools: they need Python with Playwright, Pillow and fontTools, and a Blixild AI key. The pictures they make are already
+in the repository.
+
+### Built with
+
+* [![opencode][opencode-shield]][opencode-url] the agent that does the work
+* [![Agent Safehouse][safehouse-shield]][safehouse-url] the macOS sandbox profile the locked room starts from
+* [![Bun][bun-shield]][bun-url] runs Folderhand's own tools: the gate, the app's pages, the watcher for rules
+* [![ripgrep][ripgrep-shield]][ripgrep-url] fast search through the folder's files
+* [![Blixild AI][blixild-ai-shield]][blixild-ai-url] the AI models, for a start
+
+All of them except the AI models travel inside the folder, at pinned versions, so nothing is fetched at a first start.
+
+### Contributing
 
 Folderhand is for people who don't program, so the most useful thing you can send is a job it got wrong: what you
 asked, what was in the folder, and what came back. Open an issue with the label "bug", or "enhancement" for an idea.
@@ -401,17 +305,8 @@ For code:
 A change to the locked room (the sandbox profile, the gate, the agent's rules) ships only after it passes the kit's
 own check, `check.sh`: it builds the folder and tries it on a Mac the way people get it, in throwaway home folders.
 
-### Top contributors:
+Questions and ideas: [open an issue][issues-url].
 
-<a href="https://github.com/blixild-jacek/folderhand/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=blixild-jacek/folderhand" alt="contrib.rocks image" />
-</a>
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- LICENSE -->
 ## License
 
 Folderhand's own code is distributed under the Apache License 2.0. See [`LICENSE`](LICENSE) for more information.
@@ -420,24 +315,6 @@ The programs it carries keep their own licenses, and copies travel in every fold
 opencode (MIT), ripgrep (MIT) and Agent Safehouse (Apache 2.0). The typefaces on its pages, Bricolage Grotesque and
 Newsreader, are under the SIL Open Font License.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- CONTACT -->
-## Contact
-
-Questions and ideas: [open an issue][issues-url].
-
-Your Blixild AI account and key: [ai.blixild.com][blixild-ai-url]
-
-Project Link: [https://github.com/blixild-jacek/folderhand][repo-url]
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- ACKNOWLEDGMENTS -->
 ## Acknowledgments
 
 * [opencode][opencode-url], the open-source agent inside every folder
@@ -446,9 +323,7 @@ Project Link: [https://github.com/blixild-jacek/folderhand][repo-url]
 * [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) and
   [Newsreader](https://fonts.google.com/specimen/Newsreader)
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template), the layout of this page
-* [Shields.io](https://shields.io) and [contrib.rocks](https://contrib.rocks)
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+* [Shields.io](https://shields.io)
 
 
 
@@ -457,19 +332,11 @@ Project Link: [https://github.com/blixild-jacek/folderhand][repo-url]
 [repo-url]: https://github.com/blixild-jacek/folderhand
 [release-url]: https://github.com/blixild-jacek/folderhand/releases/latest
 [download-url]: https://github.com/blixild-jacek/folderhand/releases/latest/download/Folderhand.zip
-[contributors-shield]: https://img.shields.io/github/contributors/blixild-jacek/folderhand.svg?style=for-the-badge
-[contributors-url]: https://github.com/blixild-jacek/folderhand/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/blixild-jacek/folderhand.svg?style=for-the-badge
-[forks-url]: https://github.com/blixild-jacek/folderhand/network/members
-[stars-shield]: https://img.shields.io/github/stars/blixild-jacek/folderhand.svg?style=for-the-badge
-[stars-url]: https://github.com/blixild-jacek/folderhand/stargazers
-[issues-shield]: https://img.shields.io/github/issues/blixild-jacek/folderhand.svg?style=for-the-badge
 [issues-url]: https://github.com/blixild-jacek/folderhand/issues
-[license-shield]: https://img.shields.io/github/license/blixild-jacek/folderhand.svg?style=for-the-badge
+[license-shield]: https://img.shields.io/badge/license-Apache_2.0-0F6E56?style=for-the-badge
 [license-url]: https://github.com/blixild-jacek/folderhand/blob/main/LICENSE
 [macos-shield]: https://img.shields.io/badge/macOS-Apple_chip_%7C_Intel-0F6E56?style=for-the-badge&logo=apple&logoColor=white
-[getting-started]: #getting-started
-[product-screenshot]: decks/img/poster.jpg
+[get-started]: #get-started
 [request-screenshot]: decks/img/readme-lead.png
 [folder-screenshot]: decks/img/uc-folder.png
 [setup-screenshot]: decks/img/setup.png
