@@ -25,6 +25,9 @@ the bottom; the pictures are the presentations' own screenshots (decks/img), so 
     <br />
     Drop your files in, say what you need, and it does the work on your Mac, locked inside that folder.
     <br />
+    <a href="https://github.com/blixild-jacek/folderhand/releases/latest/download/Folderhand.zip"><img src="https://img.shields.io/badge/Download_for_Mac-Folderhand.zip-0F6E56?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac: Folderhand.zip" height="44"></a>
+    <br />
+    <br />
     <a href="#getting-started"><strong>Start here »</strong></a>
     <br />
     <br />
@@ -188,7 +191,8 @@ Five minutes from here, it's working for you.
 
 ### Installation
 
-1. Download **Folderhand-VERSION.zip** from the [latest release][release-url] and double-click it. Finder unzips it into a
+1. Download **[Folderhand.zip][download-url]** (the newest version, also listed on the [latest release][release-url]) and
+   double-click it. Finder unzips it into a
    folder named Folderhand, with Apple-chip and Intel versions both inside. Keep it where you like, for example on your
    Desktop. Nothing outside the folder is installed.
 
@@ -452,6 +456,7 @@ Project Link: [https://github.com/blixild-jacek/folderhand][repo-url]
 <!-- The repository's address, in one place: change these lines if it moves. -->
 [repo-url]: https://github.com/blixild-jacek/folderhand
 [release-url]: https://github.com/blixild-jacek/folderhand/releases/latest
+[download-url]: https://github.com/blixild-jacek/folderhand/releases/latest/download/Folderhand.zip
 [contributors-shield]: https://img.shields.io/github/contributors/blixild-jacek/folderhand.svg?style=for-the-badge
 [contributors-url]: https://github.com/blixild-jacek/folderhand/graphs/contributors
 [forks-shield]: https://img.shields.io/github/forks/blixild-jacek/folderhand.svg?style=for-the-badge
