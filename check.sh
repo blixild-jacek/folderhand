@@ -71,7 +71,7 @@ for a in "$@"; do case $a in --full) full=1 ;; --app) app_only=1 ;; --upto=*) up
 E2E=$HOME/.fallback-agent-kit-e2e${FALLBACK_AGENT_E2E:+-$FALLBACK_AGENT_E2E}
 A=$E2E-a
 B=$E2E-b
-# One folder (Jacek, 29 Nov 2026): Folderhand sits in the project folder it helps with, which is its work folder.
+# One folder: Folderhand sits in the project folder it helps with, which is its work folder.
 # WA is A's project (the work folder: files, conversations, history), FA the Folderhand folder in it (program, start file,
 # guide); B gets A's whole project as a zip, in Downloads.
 WA=$A/Documents/Project FA=$WA/$AGENT_TITLE

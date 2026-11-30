@@ -327,7 +327,7 @@ function folderProblem(dir) {
   const home = fs.realpathSync(os.homedir()), lib = path.join(home, "Library");
   const under = (p, base) => p === base || p.startsWith(base + path.sep);
   if (real === "/" || real === home) return "That's your whole Mac or home folder. Move the Folderhand folder into the folder of one piece of work, then start it again.";
-  // Folderhand lives in the folder it helps with (the one-folder model, Jacek, 29 Nov 2026): the places a downloaded
+  // Folderhand lives in the folder it helps with (the one-folder model): the places a downloaded
   // folder lands, or where apps live, aren't a project, so they are refused with what to do instead.
   const bare = [path.join(home, "Desktop"), path.join(home, "Documents"), path.join(home, "Downloads"), "/Applications", path.join(home, "Applications")];
   if (bare.includes(real)) return "Move the Folderhand folder into the folder you want help with, then double-click it again.";

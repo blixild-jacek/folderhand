@@ -34,7 +34,7 @@ set -u
 AGENT=${0:A:h}            # FOLDER/.NAME/agent
 KIT=${AGENT:h}            # FOLDER/.NAME
 OWN=${KIT:h}              # the folder this agent came in: its app, start file and guide
-FOLDER=${OWN:h}           # the work folder: the folder this one sits in (one folder, Jacek, 29 Nov 2026: Folderhand lives in the project folder)
+FOLDER=${OWN:h}           # the work folder: the folder this one sits in (one folder: Folderhand lives in the project folder)
 BLX=$AGENT; source "$AGENT/fallback-agent-env.zsh" || exit 2
 # The engine for this Mac's own processor, whatever this program runs as: on Apple silicon it is arm64 even when
 # something started it under Rosetta (a double-click did, until the app declared its architecture; uname then says
