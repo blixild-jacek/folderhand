@@ -17,13 +17,15 @@
   .cover { position: absolute; inset: 0; width: 2720px; height: 1536px; }
   .screen { position: absolute; left: 1685px; top: 644px; width: 406px; height: 253px; object-fit: cover;
             object-position: left top; filter: sepia(0.18) contrast(0.96); }
-  .words { position: absolute; left: 190px; top: 200px; width: 1300px; }
-  .logo { width: 1120px; height: auto; display: block; }
-  .line { font: 800 92px/1.08 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -0.02em; margin: 84px 0 0; }
-  .sub { font: 400 52px/1.36 "Newsreader", Georgia, serif; color: #3D4A42; margin: 40px 0 0; width: 860px; text-wrap: balance; }
-  .sub.small { font-size: 38px; line-height: 1.4; color: #5C665F; margin-top: 34px; width: 760px; }
-  .foot { position: absolute; left: 190px; bottom: 120px; font: 600 38px/1.2 "Bricolage Grotesque", system-ui, sans-serif;
-          color: #0F6E56; letter-spacing: 0.01em; }
+  /* One column on the left: the same margin above and below, the foot at its bottom. */
+  .words { position: absolute; left: 190px; top: 160px; bottom: 150px; width: 1180px; display: flex; flex-direction: column; }
+  .logo { width: 700px; height: auto; display: block; }
+  .line { font: 800 112px/1.0 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -0.025em; margin: 150px 0 0;
+          width: 1000px; }
+  .sub { font: 400 50px/1.34 "Newsreader", Georgia, serif; color: #3D4A42; margin: 56px 0 0; width: 820px; text-wrap: balance; }
+  .sub.small { font-size: 36px; line-height: 1.42; color: #5C665F; margin-top: 30px; width: 700px; }
+  .foot { margin-top: auto; padding-top: 30px; border-top: 5px solid #0F6E56; width: 120px; white-space: nowrap;
+          font: 600 36px/1.2 "Bricolage Grotesque", system-ui, sans-serif; color: #0F6E56; letter-spacing: 0.01em; }
 </style>
 </head>
 <body>
@@ -34,7 +36,7 @@
     <p class="line">An AI helper that lives in a folder.</p>
     <p class="sub">Folderhand travels with the folder: whoever opens it next picks up where you left off.</p>
     <p class="sub small">Drop your files in, say what you need, and it does the work on your Mac, locked inside that folder.</p>
+    <div class="foot">Free and open source · for Mac</div>
   </div>
-  <div class="foot">Free and open source · for Mac</div>
 </body>
 </html>
