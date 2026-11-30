@@ -222,6 +222,13 @@ you:</p>
 <p>Everything it sent to @AI_NAME@ and got back is kept in a log on your Mac, out of the agent's reach:
 <code>~/Library/Logs/@NAME@</code>.</p>
 
+<h2>A newer version</h2>
+<p>New versions come out on GitHub, at github.com/blixild-jacek/folderhand under Releases. To update this folder, run
+in Terminal: <code>curl -fsSL https://github.com/blixild-jacek/folderhand/releases/latest/download/install.sh |
+FALLBACK_AGENT_FOLDER=</code>, then drag this folder into the window, then <code> zsh</code> and Return. It replaces
+only @TITLE@'s own part, keeps your files and conversations, and keeps the version it replaced:
+<code>start rollback</code> brings it back.</p>
+
 <h2>All the commands</h2>
 <table>
   <tr><td><code>zsh … start</code></td><td>Start the agent: the browser tab and the console, as you chose.</td></tr>
@@ -230,6 +237,7 @@ you:</p>
   <tr><td><code>zsh … start watch</code></td><td>Work while you're away, on the rules in RULES.md.</td></tr>
   <tr><td><code>zsh … start settings</code></td><td>Choose the model, console, browser and web search again.</td></tr>
   <tr><td><code>zsh … start check</code></td><td>Run the safety check again.</td></tr>
+  <tr><td><code>zsh … start rollback</code></td><td>Go back to the version the last update replaced.</td></tr>
 </table>
 <p><code>…</code> is the folder: drag the start file into Terminal and it's filled in for you.</p>
 

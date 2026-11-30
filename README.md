@@ -188,16 +188,15 @@ Five minutes from here, it's working for you.
 
 ### Installation
 
-1. Get the folder. The hosted one line isn't online yet, so for now
-   [build it yourself](#build-it-yourself) (about two minutes), or use a folder someone gave you as a zip or shared.
-   Once the one line is up, it will be this, run in Terminal (press <kbd>⌘</kbd> <kbd>Space</kbd>, type Terminal
-   and press Return):
+1. Download **Folderhand-VERSION.zip** from the [latest release][release-url] and double-click it. Finder unzips it into a
+   folder named Folderhand, with Apple-chip and Intel versions both inside. Keep it where you like, for example on your
+   Desktop. Nothing outside the folder is installed.
+
+   Rather use Terminal? This one line downloads the same zip, checks it against the checksum in the installer (a check
+   against a broken download, not a signature), puts it at `~/Folderhand` and starts it:
    ```sh
-   curl -fsSL https://ai.blixild.com/agent/install.sh | zsh
+   curl -fsSL https://github.com/blixild-jacek/folderhand/releases/latest/download/install.sh | zsh
    ```
-   It downloads the Folderhand folder, refuses it unless its checksum matches the one in the installer (a check against
-   a broken download, not a signature), puts it at `~/Folderhand`, and starts
-   it. Nothing outside the folder is installed.
 
    ![The Folderhand folder in Finder: the app, the start file, the guide and your own files][folder-screenshot]
 
@@ -207,16 +206,17 @@ Five minutes from here, it's working for you.
 
    ![The first start on a Mac: choose a model, paste your key, press Start][setup-screenshot]
 
+   The app isn't signed yet, so the first time macOS may refuse to open it from a downloaded zip. Start it once from
+   Terminal instead: type `zsh` and a space, drag the `start` file from the folder into the window, and press Return.
+   After that, the double-click works.
+
 3. Wait for the safety check of about 20 seconds. Then the agent opens, with a bar at the bottom right that shows the
    folder and stops Folderhand when you're done. With no tab open for 30 minutes it stops by itself. Either way, the
    conversations are saved in the folder.
 
-   If your Mac won't open Folderhand the first time (it can say so when the folder came as a zip from someone), start
-   it once from Terminal: type `zsh` and a space, drag the `start` file from the folder into the window, and press
-   Return. After that, the double-click works.
-
-4. To update later, run the one line (or your own build's `install.sh`) again. It replaces only the agent's own part and keeps your files and
-   conversations. Changed your mind? `zsh ~/Folderhand/start rollback` brings back the version it replaced.
+4. To update later, run the one line again. It replaces only the agent's own part, keeps your files and conversations,
+   and keeps the version it replaced: `zsh ~/Folderhand/start rollback` brings that one back. For a folder somewhere
+   else than `~/Folderhand`, name it: `curl -fsSL https://github.com/blixild-jacek/folderhand/releases/latest/download/install.sh | FALLBACK_AGENT_FOLDER=~/Desktop/Folderhand zsh`.
 
 A step-by-step guide with pictures comes in every folder, as `Getting started.html`.
 
@@ -282,8 +282,15 @@ We handed one folder a small bakery's week and ran every job for real, each aske
 
 ### Let it work while you're away
 
-Write the jobs in a file named `RULES.md` in the folder, one rule a heading, with what to do under it. A rule can start
-when a file arrives, or at set times:
+Press **Rules** in the bar. On the rules page, say when a job runs (when a file arrives in a folder, or at set times)
+and what to do, in plain words. Read it back as Folderhand understood it, and press **Run these rules**. They run while
+Folderhand is open on your Mac, even with its tabs closed, and the bar says **Rules on**. Each run is listed on the
+page and shows as a Mac notification.
+
+![The rules page: a rule for new files in inbox, as understood, waiting for your yes][rules-screenshot]
+
+The rules live in a file named `RULES.md` in your folder, one rule a heading, with what to do under it. You can also
+write it yourself, or edit it on the rules page as text:
 
 ```markdown
 # Rules for this folder
@@ -299,17 +306,9 @@ Look at what changed in this folder since yesterday and update NEWS.md with a fe
 Other starts you can use: `When a file changes in orders/`, `Every 2 hours`, `Every Monday at 09:00`. Add
 `Sites: example.com` for websites the agent may use while you're away, and `Limit: 40 runs a day` if you want a cap.
 
-Then start it watching:
-
-```sh
-zsh ~/Folderhand/start watch
-```
-
-It shows the rules as it understood them and runs nothing until you type `yes`. From then on it keeps an eye on the
-folder as long as the window stays open. Each run is written down and shows as a Mac notification. If anyone changes
-`RULES.md`, the rules wait until you say yes again, so nobody can quietly add work that runs on your Mac and your key.
-
-![Folderhand watching a folder: an order dropped into orders/ is read and added to the list in 20 seconds][watch-screenshot]
+If anyone changes `RULES.md`, the rules wait until you say yes again, so nobody can quietly add work that runs on your
+Mac and your key. Prefer Terminal? `zsh ~/Folderhand/start watch` shows the rules as it understood them and runs
+nothing until you type `yes`.
 
 ### Pass the folder on
 
@@ -452,6 +451,7 @@ Project Link: [https://github.com/blixild-jacek/folderhand][repo-url]
 <!-- MARKDOWN LINKS & IMAGES -->
 <!-- The repository's address, in one place: change these lines if it moves. -->
 [repo-url]: https://github.com/blixild-jacek/folderhand
+[release-url]: https://github.com/blixild-jacek/folderhand/releases/latest
 [contributors-shield]: https://img.shields.io/github/contributors/blixild-jacek/folderhand.svg?style=for-the-badge
 [contributors-url]: https://github.com/blixild-jacek/folderhand/graphs/contributors
 [forks-shield]: https://img.shields.io/github/forks/blixild-jacek/folderhand.svg?style=for-the-badge
@@ -468,7 +468,7 @@ Project Link: [https://github.com/blixild-jacek/folderhand][repo-url]
 [request-screenshot]: decks/img/readme-lead.png
 [folder-screenshot]: decks/img/uc-folder.png
 [setup-screenshot]: decks/img/setup.png
-[watch-screenshot]: decks/img/uc-watch-run.png
+[rules-screenshot]: decks/img/rules-waiting.png
 [opencode-shield]: https://img.shields.io/badge/opencode-232B26?style=for-the-badge
 [opencode-url]: https://opencode.ai
 [safehouse-shield]: https://img.shields.io/badge/Agent_Safehouse-232B26?style=for-the-badge

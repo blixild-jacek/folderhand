@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # @TITLE@'s one line, for the first person to set up a folder (anyone else just gets the folder, synced or
 # as a zip, and starts it):   curl -fsSL BASE_URL/install.sh | zsh
+# BASE_URL is the latest GitHub release, which carries this file and the zip it names (a release holds both).
 # It downloads the @TITLE@ folder (a zip, refused unless its SHA-256 is the one build.sh wrote here), puts it
 # at ~/@TITLE@, and starts it: the first start asks the options and the key and runs the 20-second sandbox check.
 # Run on a folder that
@@ -16,7 +17,7 @@
 set -u
 VERSION=@VERSION@
 ZIP_SHA256=@ZIP_SHA256@
-BASE_URL=${FALLBACK_AGENT_BASE_URL:-https://@AI_SITE@/agent}
+BASE_URL=${FALLBACK_AGENT_BASE_URL:-https://github.com/blixild-jacek/folderhand/releases/latest/download}
 folder=${FALLBACK_AGENT_FOLDER:-$HOME/@TITLE@}
 
 fail() { print -u2 -r -- "✗ $*"; exit 1; }
