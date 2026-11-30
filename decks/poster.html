@@ -2,7 +2,7 @@
 <!-- Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- Folderhand's poster (the README's lead picture): the use-cases cover with Folderhand's own view on the laptop's
-     screen (img/view.png, 16:10 like the screen), the logo and two lines in the brand's type. One 2720 x 1536 page, the
+     screen (img/view.png, 16:10 like the screen), the logo and three lines in the brand's type. One 2720 x 1536 page, the
      cover's own size; rendered to img/poster.jpg by
        PATH=/opt/homebrew/Caskroom/miniconda/base/bin:$PATH python3 -c "from playwright.sync_api import sync_playwright as p; b=p().start().chromium.launch(); g=b.new_page(viewport={'width':2720,'height':1536}); import pathlib; g.goto(pathlib.Path('decks/poster.html').resolve().as_uri()); g.wait_for_timeout(500); g.screenshot(path='decks/img/poster.jpg', type='jpeg', quality=88); b.close()"
      The screen's place on the cover (measured: its light area runs x 1685-2090, y 644-896) is in .screen below. -->
@@ -17,10 +17,11 @@
   .cover { position: absolute; inset: 0; width: 2720px; height: 1536px; }
   .screen { position: absolute; left: 1685px; top: 644px; width: 406px; height: 253px; object-fit: cover;
             object-position: left top; filter: sepia(0.18) contrast(0.96); }
-  .words { position: absolute; left: 190px; top: 250px; width: 1300px; }
+  .words { position: absolute; left: 190px; top: 200px; width: 1300px; }
   .logo { width: 1120px; height: auto; display: block; }
-  .line { font: 800 92px/1.08 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -0.02em; margin: 96px 0 0; }
+  .line { font: 800 92px/1.08 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -0.02em; margin: 84px 0 0; }
   .sub { font: 400 52px/1.36 "Newsreader", Georgia, serif; color: #3D4A42; margin: 40px 0 0; width: 860px; }
+  .sub.small { font-size: 38px; line-height: 1.4; color: #5C665F; margin-top: 34px; width: 760px; }
   .foot { position: absolute; left: 190px; bottom: 120px; font: 600 38px/1.2 "Bricolage Grotesque", system-ui, sans-serif;
           color: #0F6E56; letter-spacing: 0.01em; }
 </style>
@@ -32,6 +33,7 @@
     <img class="logo" src="../brand/folderhand-logo.svg" alt="Folderhand">
     <p class="line">An AI helper that lives in a folder.</p>
     <p class="sub">Drop your files in, say what you need, and it does the work on your Mac, locked inside that folder.</p>
+    <p class="sub small">Folderhand travels with the folder: whoever opens it next picks up where you left off.</p>
   </div>
   <div class="foot">Free and open source · for Mac</div>
 </body>
