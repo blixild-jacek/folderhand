@@ -144,10 +144,12 @@ function eventsRender(sessionFile) {
 }
 
 // ── config, models, key-check ─────────────────────────────────────────────────────────────────────────────────────
-// The model servers on this Mac: each one's id in opencode, its name,
-// its port and the filter's route that reaches it (the sandbox can't connect to them itself).
-const LOCAL = [["ollama", "Ollama on this Mac", 11434, "LOCAL_OLLAMA_BASE"],
-  ["lm-studio", "LM Studio on this Mac", 1234, "LOCAL_LMSTUDIO_BASE"]];
+// The model servers on this computer: each one's id in opencode, its name,
+// its port and the filter's route that reaches it (the sandbox can't connect to them itself). HERE: the computer as the
+// person's messages name it.
+const HERE = process.platform === "win32" ? "this computer" : "this Mac";
+const LOCAL = [["ollama", `Ollama on ${HERE}`, 11434, "LOCAL_OLLAMA_BASE"],
+  ["lm-studio", `LM Studio on ${HERE}`, 1234, "LOCAL_LMSTUDIO_BASE"]];
 // Each local model's context, read from its server at each start: opencode
 // shortens a long conversation only for a model whose context it knows. Ollama: the num_ctx the model's settings give,
 // else the model's own maximum (/api/show); LM Studio: the length a loaded model runs with, else its maximum
@@ -172,7 +174,7 @@ const limitFor = (ctx) => ({ context: ctx, output: Math.min(8192, Math.floor(ctx
 async function localServers() {
   const out = [];
   for (const [id, name, port, env] of LOCAL) {
-    const s = { id, name, label: name.replace(" on this Mac", ""), port, env, state: "off", models: [] };
+    const s = { id, name, label: name.replace(` on ${HERE}`, ""), port, env, state: "off", models: [] };
     out.push(s);
     let listed;
     try {
@@ -206,7 +208,7 @@ async function localModels(c, alone) {   // alone: the models on this Mac are th
   if (short.length) console.error(`Local models: too short a context for the agent's work: ${short.join(", ")}; set it to 32k or more in that app's settings.`);
   if (found.length) console.error(`Local models: ${found.join(", ")} (choose one in the agent's model list).`);
   else if (empty.length) console.error(`Local models: ${empty.join(" and ")} runs here but has no models yet${rest}.`);
-  else console.error(`Local models: neither Ollama nor LM Studio answers on this Mac${rest}${alone ? "" : " models"}.`);
+  else console.error(`Local models: neither Ollama nor LM Studio answers on ${HERE}${rest}${alone ? "" : " models"}.`);
 }
 // The models on this Mac a person can choose as the only AI service (the first-start page, Settings, the Terminal's
 // questions, and the launcher's look before a start): { models: [{ id: SERVER/MODEL, name, ok }], problem }, ok false for
@@ -220,7 +222,7 @@ async function localChoices() {
   }
   const on = servers.filter((s) => s.state !== "off").map((s) => s.label);
   const problem = models.some((m) => m.ok) ? ""
-    : !on.length ? "Neither Ollama nor LM Studio is running on this Mac: open one of them and load a model."
+    : !on.length ? `Neither Ollama nor LM Studio is running on ${HERE}: open one of them and load a model.`
     : !models.length ? `${on.join(" and ")} has no models yet: download one there.`
     : `Every model there has too short a context: set it to 32k or more in ${on.join(" or ")}'s settings.`;
   return { models, problem };
@@ -230,8 +232,8 @@ async function localProblem(choice) {
   const { models, problem } = await localChoices(), m = models.find((x) => x.id === choice);
   if (m && m.ok) return "";
   if (m) return `${m.name}.`;
-  const server = LOCAL.find(([id]) => choice.startsWith(`${id}/`)), app = server ? server[1].replace(" on this Mac", "") : "Ollama or LM Studio";
-  return problem || `${choice.slice(server ? server[0].length + 1 : 0)} isn't in ${app} on this Mac now: open ${app} and load it.`;
+  const server = LOCAL.find(([id]) => choice.startsWith(`${id}/`)), app = server ? server[1].replace(` on ${HERE}`, "") : "Ollama or LM Studio";
+  return problem || `${choice.slice(server ? server[0].length + 1 : 0)} isn't in ${app} on ${HERE} now: open ${app} and load it.`;
 }
 // The other providers a start turns on (--providers): each one's text models for the person's key, listed here (outside
 // the sandbox, where the key is), as opencode's provider, its address the filter's route for it. Blixild AI is on only
@@ -620,7 +622,7 @@ async function providerApi(p, req) {
     // which keys are kept, in one look (on Windows each look is a PowerShell start: six took several seconds, 30 Nov 2026)
     const kept = sys.savedKeys([need("AI_KEY_ITEM"), ...Object.keys(prov.providers).map((id) => prov.keyItem(id))]);
     const out = [{ id: "blixild", name: need("AI_NAME"), site: process.env.AI_SITE || "", saved: kept.has(need("AI_KEY_ITEM")) },
-      { id: "local", name: "Models on this Mac (Ollama or LM Studio)", site: "", keyless: true }];   // no key, no account
+      { id: "local", name: `Models on ${HERE} (Ollama or LM Studio)`, site: "", keyless: true }];   // no key, no account
     for (const [id, v] of Object.entries(prov.providers)) {
       // a server of the person's own: kept when its address is (a key is optional), the address shown to change it
       if (v.own) { const address = prov.ownBase(); out.push({ id, name: v.name, site: "", own: true, address, saved: !!address }); continue; }
@@ -765,12 +767,12 @@ function webDoor(up, port) {
   const names = { TITLE: need("AGENT_TITLE"), NAME: need("AGENT_NAME"), AI_NAME: need("AI_NAME"),
     AI_SITE: process.env.AI_SITE || "", FOLDER: folder ? folderLabel(folder) : "",
     PROMISE: win ? "It works only in the folder it sits in, and every task can be undone." : "It works only in the folder it sits in, and it never deletes your files.",
-    KEYSTORE: win ? "Windows' Credential Manager" : "this computer's keychain",
+    KEYSTORE: win ? "Windows' Credential Manager" : "this computer's keychain", HERE,
     FILER: win ? "File Explorer" : "Finder", OWNAPP: win ? "its own app" : "your Mac's own app" };
   // The folder's name is the person's (any characters a folder may have): HTML-escaped, as it lands only in the pages'
   // text and attributes; the other names come from the build.
   const html = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const fill = (s) => s.replace(/@(TITLE|NAME|AI_NAME|AI_SITE|FOLDER|PROMISE|KEYSTORE|FILER|OWNAPP)@/g, (_, k) => (k === "FOLDER" ? html(names[k]) : names[k]));
+  const fill = (s) => s.replace(/@(TITLE|NAME|AI_NAME|AI_SITE|FOLDER|PROMISE|KEYSTORE|FILER|OWNAPP|HERE)@/g, (_, k) => (k === "FOLDER" ? html(names[k]) : names[k]));
   const asset = (f, type) => new Response(fill(fs.readFileSync(path.join(web, f), "utf8")),
     { headers: { "content-type": type, "cache-control": "no-store" } });
   const json = (o, status = 200) => new Response(JSON.stringify(o),

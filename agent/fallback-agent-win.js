@@ -107,8 +107,11 @@ async function main(argv) {
   if (!check && env.FALLBACK_AGENT_GATE !== "0" && !passed(rulesId()))
     die(`not started: the sandbox hasn't been checked on this computer for these rules (${rulesId()}). Start ${N.AGENT_TITLE} again: its first start runs the check.`, 3);
 
-  // 2. the keys
-  const providers = (env.FALLBACK_AGENT_PROVIDERS || "blixild").split(",").filter(Boolean);
+  // 2. the keys. "local" among the providers: the models on this computer (Ollama, LM Studio), which need no key: the
+  // filter's routes to them, as with FALLBACK_AGENT_LOCAL=1 (fallback-agent.sh does the same on a Mac).
+  const named = (env.FALLBACK_AGENT_PROVIDERS || "blixild").split(",").filter(Boolean);
+  if (named.includes("local")) env.FALLBACK_AGENT_LOCAL = "1";
+  const providers = named.filter((p) => p !== "local");
   const blixild = providers.includes("blixild") && !check;
   const filterEnv = { ...env, BUN_BE_BUN: "1", AGENT_HOME: N.AGENT_HOME };   // (AGENT_HOME: where a server of the person's own is kept)
   delete filterEnv.BLIXILD_API_KEY;

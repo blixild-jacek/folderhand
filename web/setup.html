@@ -44,9 +44,9 @@ reaches the folder or a file. -->
     <label class="title" for="key" id="key-label">Your @AI_NAME@ key</label>
     <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
     <div class="hint" id="key-hint">Kept in @KEYSTORE@, never in the folder. Get one at <a href="https://@AI_SITE@" target="_blank" rel="noopener">@AI_SITE@</a>: sign in, then Copy API key.</div>
-    <div class="hint" id="local-hint" hidden>No key and no account: the models run on this Mac, in <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a> or
+    <div class="hint" id="local-hint" hidden>No key and no account: the models run on @HERE@, in <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a> or
       <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a>, and what you ask goes to no AI service on the internet. Open one of them and load a
-      model, its context length set to 32k or more in its settings. They answer slower than @AI_NAME@, and your Mac's memory decides which models fit.</div>
+      model, its context length set to 32k or more in its settings. They answer slower than @AI_NAME@ and do less well at long tasks, and @HERE@'s memory decides which models fit.</div>
     <button type="button" class="quiet" id="check" hidden style="margin-top: 10px;">Check the key</button>
     <button type="button" class="quiet" id="look" hidden style="margin-top: 10px;">Look again</button>
     <fieldset id="search-box" style="margin-top: 18px;"><label class="choice"><input id="search" type="checkbox"> Web search through @AI_NAME@, billed per search to your account</label>

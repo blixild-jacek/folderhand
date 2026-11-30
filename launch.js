@@ -45,13 +45,21 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // The settings line, as launch writes it on a Mac (read by fallback-agent-names.js, which the runner reads it with too).
 const readSettings = () => NAMES.settings(N);
-function saveSettings(model, search, local, provider) {
+function saveSettings(model, search, local, provider, providers = provider) {
   let line = `MODEL=${model} CONSOLE=0 BROWSER=1 SEARCH=${search} LOCAL=${local}`;
-  if (provider !== "blixild") line += ` PROVIDER=${provider} PROVIDERS=${provider}`;
+  if (provider !== "blixild") line += ` PROVIDER=${provider} PROVIDERS=${providers}`;
   fs.writeFileSync(SETTINGS, line + "\n");
 }
-// (a server of the person's own is ready when its address is kept: its key is optional)
-const haveKey = (id) => id === "blixild" ? !!(process.env.FALLBACK_AGENT_API_PORT || sys.readKey(N.AI_KEY_ITEM))
+// The page's choices (setup.json, settings.json) saved, as launch's choices does on a Mac: the provider the agent starts
+// with and those turned on are words of the catalog's ids, the servers' (ollama, lm-studio) and local (the models on this
+// computer alone); anything else is Blixild AI's.
+function saveChoices(c, local) {
+  const ok = /^[a-z][a-z0-9-]*$/.test(c.provider || "") && /^[a-z][a-z0-9-]*(,[a-z][a-z0-9-]*)*$/.test(c.providers || c.provider || "");
+  saveSettings(c.model, c.search ? 1 : 0, local, ok ? c.provider : "blixild", ok ? c.providers || c.provider : "blixild");
+}
+// (a server of the person's own is ready when its address is kept: its key is optional; the models on this computer
+// need nothing)
+const haveKey = (id) => id === "local" ? true : id === "blixild" ? !!(process.env.FALLBACK_AGENT_API_PORT || sys.readKey(N.AI_KEY_ITEM))
   : (prov.providers[id] || {}).own ? !!prov.ownBase() : !!sys.readKey(prov.keyItem(id));
 const quickPassed = () => spawnSync(BUN, [runner, "--check"], { env: { ...ENV, FALLBACK_AGENT_ROOT: folderNow }, encoding: "utf8", windowsHide: true, timeout: 180000 });
 const free = () => new Promise((ok) => { const s = require("net").createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); });
@@ -77,7 +85,8 @@ async function app() {
   let settings = readSettings();
   const st = (state, message = "", page = "") => {
     const tmp = path.join(appdir, "status.tmp");
-    fs.writeFileSync(tmp, JSON.stringify({ state, message, page, model: settings?.MODEL || "", provider: settings?.PROVIDER || "blixild" }));
+    fs.writeFileSync(tmp, JSON.stringify({ state, message, page, model: settings?.MODEL || "", provider: settings?.PROVIDER || "blixild",
+      providers: settings?.PROVIDERS || "blixild" }));
     fs.renameSync(tmp, path.join(appdir, "status.json"));
   };
   let setup = !settings || settings.PROVIDERS.split(",").some((id) => !haveKey(id));
@@ -123,8 +132,7 @@ async function app() {
     if (setup) {   // the page's choices; the key went from the page into Credential Manager, through the door
       while (!fs.existsSync(path.join(appdir, "setup.json"))) { if (door.exitCode !== null) return; await sleep(500); }
       const c = JSON.parse(fs.readFileSync(path.join(appdir, "setup.json"), "utf8"));
-      const provider = /^[a-z][a-z0-9]*$/.test(c.provider || "") ? c.provider : "blixild";
-      saveSettings(c.model, c.search ? 1 : 0, settings?.LOCAL || 0, provider);
+      saveChoices(c, settings?.LOCAL || 0);
       settings = readSettings();
       checking();
     }
@@ -145,6 +153,10 @@ async function app() {
     if (q.status !== 0) {
       st("failed", `The sandbox check didn't pass on this computer, so ${N.AGENT_TITLE} won't start. Send its log to ${N.AI_NAME}: ${path.join(LOGS, "app.log")}`);
       await doorGone; return;
+    }
+    if (settings?.PROVIDERS === "local") {   // the model chosen on this computer must be there now (launch's settled does the same)
+      const l = tools(["local-check", `${settings.PROVIDER}/${settings.MODEL}`]);
+      if (l.status !== 0) { st("failed", `${(l.stdout || "").trim()} Then start ${N.AGENT_TITLE} again.`); await doorGone; return; }
     }
     tools(["history", "snap", folder, "start"]);
     // The folder's latest conversation (the view's list hides those of a folder that isn't a git repository).
@@ -167,7 +179,7 @@ async function app() {
     if (again) {
       const c = JSON.parse(fs.readFileSync(set, "utf8"));
       const local = c.local === undefined ? settings.LOCAL : (c.local ? 1 : 0);   // the local-models box; an older page has none
-      saveSettings(c.model, c.search ? 1 : 0, local, /^[a-z][a-z0-9]*$/.test(c.provider || "") ? c.provider : "blixild");
+      saveChoices(c, local);
     }
     leave();
     if (again) spawn(BUN, [__filename, "app"], { env: ENV, detached: true, stdio: "ignore", windowsHide: true }).unref();
