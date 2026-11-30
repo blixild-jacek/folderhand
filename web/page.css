@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com */
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Folderhand's own pages (the first start, the rules), served by the kit's door: its brand, Blixild's style (brand):
+/* Folderhand's own pages (the first start, the rules), served by the kit's door: its brand (brand/):
    Bricolage Grotesque headings, Newsreader text, square corners, the green of the folder block. One stylesheet for
    both pages, beside the typefaces in brand.css. */
 :root { --bg: #FBFBF8; --card: #fff; --text: #232B26; --muted: #5C665F; --line: #DCE2DD; --accent: #0F6E56; --tint: #E3F1EB; --bad: #a32d2d;

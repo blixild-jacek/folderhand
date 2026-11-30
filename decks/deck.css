@@ -1,8 +1,8 @@
 /* Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com */
 /* SPDX-License-Identifier: Apache-2.0 */
 /* Folderhand's presentations (getting-started.html, use-cases.html): one 1280 x 720 slide at a time, scaled to the
-   window (deck.js); every slide a page when printed. Folderhand's brand in Blixild's style (brand/): Bricolage Grotesque for headings, Newsreader for text, no
-   monospace outside code; Blixild's ink, paper, wax and hairlines, Folderhand's own green; square corners. */
+   window (deck.js); every slide a page when printed. Folderhand's brand (brand/): Bricolage Grotesque for headings, Newsreader for text, no
+   monospace outside code; ink, paper and hairlines, Folderhand's own green; square corners. */
 @import url("../brand/fonts.css");
 :root {
   --bg: #FBFBF8; --paper: #ffffff; --ink: #232B26; --muted: #5C665F; --line: #DCE2DD; --accent: #0F6E56;

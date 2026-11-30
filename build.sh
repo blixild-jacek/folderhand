@@ -81,7 +81,7 @@ fill "$src/install.sh" > "$A/install.sh"   # updates the folder from inside it l
 [[ -f $src/fence-passed.shipped ]] && cp "$src/fence-passed.shipped" "$A/"
 fill "$src/start" > "$F/start"
 cp -R "$src/web" "$A/web"   # the app's first-start page and bar, served by the door
-# Folderhand's brand on its own pages (brand, Blixild's style): the logos, and one stylesheet with the two typefaces inside it (their Latin files), so a page
+# Folderhand's brand on its own pages (brand/): the logos, and one stylesheet with the two typefaces inside it (their Latin files), so a page
 # needs nothing from outside the folder. The door serves them; the guide takes them in below.
 cp "$src/brand/$AGENT_NAME-logo.svg" "$A/web/logo.svg"
 cp "$src/brand/$AGENT_NAME-logo-light.svg" "$A/web/logo-dark.svg"
