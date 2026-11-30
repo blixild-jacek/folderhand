@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>@TITLE@</string>
+  <key>CFBundleDisplayName</key><string>@TITLE@</string>
+  <key>CFBundleIdentifier</key><string>org.@NAME@.app</string>
+  <key>CFBundleExecutable</key><string>@NAME@</string>
+  <key>CFBundleIconFile</key><string>@NAME@</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <key>CFBundleVersion</key><string>@VERSION@</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSUIElement</key><true/>
+  <!-- A program that is a script has no architecture of its own, and LaunchServices ran it under Rosetta on Apple silicon:
+       every helper was then the Intel build, the 20-second check took two minutes (29 Nov 2026). -->
+  <key>LSArchitecturePriority</key><array><string>arm64</string><string>x86_64</string></array>
+</dict>
+</plist>

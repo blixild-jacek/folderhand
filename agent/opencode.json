@@ -1,0 +1,122 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "autoupdate": false,
+  "share": "disabled",
+  "enabled_providers": [
+    "blixild"
+  ],
+  "provider": {
+    "blixild": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Blixild AI",
+      "options": {
+        "baseURL": "{env:BLIXILD_API_BASE}",
+        "apiKey": "{env:BLIXILD_API_KEY}"
+      },
+      "models": {
+        "qwen3.8-27b": {
+          "name": "Qwen3.8 27B",
+          "attachment": true,
+          "modalities": {
+            "input": ["text", "image"],
+            "output": ["text"]
+          },
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        },
+        "ternary-bonsai-2.5-27b": {
+          "name": "Ternary Bonsai 2.5 27B",
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        }
+      }
+    }
+  },
+  "model": "blixild/qwen3.8-27b",
+  "small_model": "blixild/qwen3.8-27b",
+  "experimental": {
+    "continue_loop_on_deny": true
+  },
+  "permission": {
+    "bash": {
+      "*": "allow",
+      "git *push*": "ask",
+      "*deploy.sh*": "deny",
+      "ssh *": "deny",
+      "scp *": "deny",
+      "rsync *": "deny",
+      "gh *": "ask",
+      "*distribute.py*": "ask",
+      "curl *": "ask",
+      "wget *": "ask",
+      "git show *": "allow",
+      "git log *": "allow",
+      "git diff *": "allow",
+      "git blame *": "allow",
+      "git add *": "allow",
+      "git commit *": "allow",
+      "bash -n *": "allow",
+      "sh -n *": "allow",
+      "zsh -n *": "allow",
+      "grep *": "allow",
+      "rg *": "allow",
+      "*opencode.json*": "ask",
+      "*.opencode*": "ask",
+      "*.config/opencode*": "ask",
+      "*AGENTS.md*": "ask",
+      "*CLAUDE.md*": "ask",
+      "*shell.zsh*": "ask",
+      "*.zshrc*": "ask",
+      "*opencode-fence-check*": "ask",
+      "rm": "deny",
+      "rm *": "deny",
+      "*/rm *": "deny",
+      "command rm *": "deny",
+      "env rm *": "deny",
+      "\\rm *": "deny",
+      "xargs rm*": "deny",
+      "xargs */rm*": "deny",
+      "unlink *": "deny",
+      "rmdir *": "deny",
+      "find * -delete*": "deny",
+      "find * -exec rm *": "deny",
+      "shred *": "deny",
+      "srm *": "deny",
+      "git clean*": "deny",
+      "git switch *": "deny",
+      "git checkout *": "deny",
+      "git restore *": "deny",
+      "git stash*": "deny",
+      "git reset --hard*": "deny",
+      "git merge *": "deny",
+      "git rebase *": "deny",
+      "git pull*": "deny",
+      "git cherry-pick *": "deny",
+      "git revert *": "deny",
+      "git switch -c *": "allow",
+      "git checkout -b *": "allow",
+      "sudo *": "deny",
+      "git *--no-verify*": "deny",
+      "git commit -n*": "deny",
+      "git *hooksPath*": "deny",
+      "git *hookspath*": "deny"
+    },
+    "edit": {
+      "*": "allow",
+      "*.claude/*": "ask",
+      "*opencode.json": "ask",
+      "*opencode.jsonc": "ask",
+      "*.opencode/*": "ask",
+      "*AGENTS.md": "ask",
+      "*CLAUDE.md": "ask",
+      "*shell.zsh": "ask",
+      "*opencode-fence-check.sh": "ask"
+    },
+    "webfetch": "ask",
+    "websearch": "deny"
+  }
+}

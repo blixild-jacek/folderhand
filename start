@@ -1,0 +1,9 @@
+#!/bin/zsh
+# Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
+# SPDX-License-Identifier: Apache-2.0
+# @TITLE@ for this folder. To start it: open Terminal, type zsh and a space, drag this file into the
+# window, press Enter. Nothing is installed; the first start asks for your @AI_NAME@ key.
+#   zsh start              the agent on this folder (a browser tab and this window)
+#   zsh start run "..."    one task;   zsh start check    the sandbox check;   zsh start settings    the options
+#   zsh start undo         undo the agent's last task on your files (nothing is deleted)
+exec /bin/zsh "${0:A:h}/.@NAME@/agent/launch" "$@"

@@ -1,0 +1,151 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@TITLE@: rules</title>
+<!-- The folder's rules in the browser: RULES.md as the watcher
+reads it, a form that adds a rule, the whole text to edit, and the person's yes or pause on this computer. Served by the
+kit's door behind the start's password; the watcher's own code (fallback-agent-watch.js) reads, accepts and pauses, so
+the page and the Terminal's `start watch` agree. A yes holds for exactly the RULES.md the page showed: a change, by
+anyone, waits for a new one. -->
+<link rel="stylesheet" href="/folderhand/brand.css">
+<link rel="stylesheet" href="/folderhand/page.css">
+<style>
+  .state { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin: 0 0 18px; border: 1px solid var(--line); background: var(--bg); }
+  .state.on { border-color: var(--accent); background: var(--tint); }
+  .state b { font: 700 16px var(--sans); display: block; }
+  .state span { font-size: 16px; color: var(--muted); }
+  .dot { flex: none; width: 12px; height: 12px; margin-top: 5px; background: var(--muted); }
+  .on .dot { background: var(--accent); }
+  ul.rules { list-style: none; padding: 0; margin: 0 0 18px; }
+  ul.rules li { padding: 12px 0; border-top: 1px solid var(--line); }
+  ul.rules li:last-child { border-bottom: 1px solid var(--line); }
+  .when { font: 650 16px var(--sans); }
+  .when i { font-style: normal; color: var(--accent); margin-right: 6px; }
+  .bad .when i { color: var(--bad); }
+  .task { font-size: 16px; color: var(--muted); white-space: pre-wrap; margin-top: 2px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .row label { font-size: 16px; color: var(--muted); }
+  #n { width: 80px; } #dir { width: 180px; }
+  ul.runs { list-style: none; padding: 0; margin: 0; font-size: 15px; color: var(--muted); }
+  ul.runs li { padding: 6px 0; border-top: 1px solid var(--line); }
+  details summary { cursor: pointer; font: 650 16px var(--sans); }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .top a { font: 600 15px var(--sans); color: var(--accent); }
+</style>
+</head>
+<body>
+<main class="wide"><img class="logo light" src="/folderhand/logo.svg" alt="@TITLE@"><img class="logo dark" src="/folderhand/logo-dark.svg" alt="@TITLE@">
+<div class="card" id="rules-card">
+  <div class="top"><h1>Rules</h1><a href="#" id="back">Back to the conversation</a></div>
+  <p>Jobs @TITLE@ does by itself in <b id="where">@FOLDER@</b>: when a file arrives, or at set times. They run while
+  @TITLE@ is open on this computer, with your key, without asking you.</p>
+  <div class="state" id="state"><div class="dot"></div><div><b id="state-title">Reading the rules...</b><span id="state-text"></span></div></div>
+  <ul class="rules" id="list"></ul>
+  <div class="row"><button id="accept" hidden>Run these rules on this computer</button><button class="quiet" id="pause" hidden>Pause</button></div>
+  <div class="hint">Only you write the rules: @TITLE@ can read RULES.md but never change it. Change it, or let a
+  colleague change it, and the rules wait for your yes again.</div>
+  <div class="error" id="error" role="alert"></div>
+</div>
+<form class="card" id="add">
+  <h2>Add a rule</h2>
+  <div class="row"><label for="kind">When</label>
+    <select id="kind">
+      <option value="added">a file is added to the folder</option>
+      <option value="changed">a file changes in the folder</option>
+      <option value="minutes">every few minutes</option>
+      <option value="hours">every few hours</option>
+      <option value="day">every day at</option>
+      <option value="weekday">every weekday at</option>
+      <option value="monday">every Monday at</option><option value="tuesday">every Tuesday at</option>
+      <option value="wednesday">every Wednesday at</option><option value="thursday">every Thursday at</option>
+      <option value="friday">every Friday at</option><option value="saturday">every Saturday at</option>
+      <option value="sunday">every Sunday at</option>
+    </select>
+    <input id="dir" type="text" value="inbox" aria-label="folder inside @FOLDER@" spellcheck="false">
+    <input id="n" type="number" min="1" value="30" aria-label="how many" hidden>
+    <input id="time" type="time" value="08:00" aria-label="time" hidden>
+  </div>
+  <label class="title" for="task">What to do</label>
+  <textarea id="task" rows="4" placeholder="Read the new file and write a short summary of it to summaries/, with any date or deadline in it."></textarea>
+  <div class="row" style="margin-top:12px"><button id="add-go" type="submit">Add rule</button></div>
+  <div class="hint" id="add-hint">A folder inside @FOLDER@: it's made for you if it isn't there yet, and only files that arrive after you say yes count.</div>
+</form>
+<details class="card" id="as-text"><summary>RULES.md as text</summary>
+  <p class="hint" style="margin-top:12px">One rule a heading (## When a file is added to inbox/, ## Every day at 08:00), what to do under it. A line
+  Sites: lets unattended runs reach those websites; Limit: 40 runs a day caps them.</p>
+  <textarea id="text" rows="14" spellcheck="false"></textarea>
+  <div class="row" style="margin-top:12px"><button id="save" type="button">Save</button></div>
+</details>
+<div class="card"><h2>Latest runs</h2><ul class="runs" id="runs"><li>None yet.</li></ul></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let now = null;   // RULES.md as the watcher last read it
+const DAYS = ["day", "weekday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+const show = (s) => {
+  if (s.error) { $("error").textContent = s.error; return; }
+  now = s;
+  const on = s.accepted && s.running === "on", n = s.rules.length;
+  $("state").className = "state" + (on ? " on" : "");
+  $("state-title").textContent = !s.exists ? "No rules yet" : on ? `On: ${n} rule${n === 1 ? "" : "s"} running on this computer`
+    : s.accepted ? "Starting..." : "Waiting for your yes";
+  $("state-text").textContent = !s.exists ? "Add one below." : on ? "They keep running while @TITLE@ is open, even with its tabs closed. Stop in the bar stops them too."
+    : s.accepted ? "" : "Read them, then press Run these rules.";
+  $("list").replaceChildren(...s.rules.map((r) => {
+    const li = document.createElement("li");
+    li.innerHTML = '<div class="when"><i>&#10003;</i></div><div class="task"></div>';
+    li.firstChild.append(r.heading);
+    li.lastChild.textContent = r.task;
+    return li;
+  }), ...s.unreadable.map((h) => {
+    const li = document.createElement("li"); li.className = "bad";
+    li.innerHTML = '<div class="when"><i>&#10007;</i></div><div class="task">Not understood, or nothing to do under it: it won\'t run.</div>';
+    li.firstChild.append(h);
+    return li;
+  }), ...(s.sites.length ? [Object.assign(document.createElement("li"), { textContent: `Websites unattended runs may reach: ${s.sites.join(", ")}` })] : []),
+     ...(s.limit ? [Object.assign(document.createElement("li"), { textContent: `At most ${s.limit} runs a day` })] : []));
+  $("accept").hidden = !s.exists || s.accepted || !n;
+  $("pause").hidden = !s.accepted;
+  if (document.activeElement !== $("text")) $("text").value = s.text;
+  $("runs").replaceChildren(...(s.runs.length ? s.runs : [{ day: "", line: "None yet." }]).map((r) => {
+    const li = document.createElement("li"); li.textContent = (r.day ? r.day.slice(5) + " " : "") + r.line; return li;
+  }));
+};
+const load = () => fetch("/folderhand/rules.json").then((r) => r.json()).then(show).catch(() => { $("state-title").textContent = "@TITLE@ isn't running: double-click it to change the rules."; });
+const send = async (body) => {
+  $("error").textContent = "";
+  const r = await fetch("/folderhand/rules", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+    .then((x) => x.json()).catch(() => ({ error: "The page lost its connection." }));
+  if (r.error) $("error").textContent = r.error; else show(r);
+  return !r.error;
+};
+$("accept").onclick = () => send({ accept: now && now.hash });
+$("pause").onclick = () => send({ pause: true });
+$("save").onclick = () => send({ text: $("text").value });
+const kind = () => $("kind").value;
+$("kind").onchange = () => {
+  const k = kind(), file = k === "added" || k === "changed";
+  $("dir").hidden = !file; $("n").hidden = k !== "minutes" && k !== "hours"; $("time").hidden = !DAYS.includes(k);
+  $("add-hint").hidden = !file;
+};
+$("add").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const k = kind(), task = $("task").value.trim(), dir = $("dir").value.trim().replace(/^\.?\/+|\/+$/g, "");
+  if (!task) { $("error").textContent = "Say what to do first."; return; }
+  if ((k === "added" || k === "changed") && (!dir || dir.includes(".."))) { $("error").textContent = "Name a folder inside this one, like inbox."; return; }
+  const cap = (w) => w[0].toUpperCase() + w.slice(1);
+  const heading = k === "added" ? `When a file is added to ${dir}/` : k === "changed" ? `When a file changes in ${dir}/`
+    : k === "minutes" ? `Every ${$("n").value} minutes` : k === "hours" ? `Every ${$("n").value} hours`
+    : `Every ${k === "day" || k === "weekday" ? k : cap(k)} at ${$("time").value}`;
+  const text = (now && now.text.trim() ? now.text.trim() + "\n\n" : "# Rules for this folder\n\nWritten on @TITLE@'s rules page. Each rule is a heading, with what to do under it.\n\n") + `## ${heading}\n${task}\n`;
+  if (await send({ text, mkdir: k === "added" || k === "changed" ? dir : undefined })) { $("task").value = ""; $("rules-card").scrollIntoView({ behavior: "smooth" }); }
+});
+$("back").onclick = (ev) => { ev.preventDefault(); if (window.opener) window.close(); else location.href = "/"; };
+load(); setInterval(load, 5000);
+</script>
+</body>
+</html>

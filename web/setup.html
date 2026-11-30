@@ -1,0 +1,163 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@TITLE@: first start</title>
+<!-- The same page is the Settings page (/folderhand/settings, from the page's header): the AI service, model and web
+search again, without the folder; Save ends this start and the app starts again with them, in a new tab. The AI service:
+Blixild AI's models and key as ever, or another provider of
+providers.json with the person's own key, tested here before its models are offered. -->
+<!-- The first start on a computer, in the browser instead of the Terminal: the folder it works in (macOS's
+own chooser, opened by the door), the model, the key, web search. Served by the kit's door (fallback-agent-tools.js
+web-door) behind the start's password; the @NAME@-style names are filled in by the door from fallback-agent-env.zsh.
+The key goes to the door, which checks it with the model service and saves it in this computer's keychain; it never
+reaches the folder or a file. -->
+<link rel="stylesheet" href="/folderhand/brand.css">
+<link rel="stylesheet" href="/folderhand/page.css">
+<style>
+  .status { display: none; }
+  .working .status { display: block; }
+  .working form { display: none; }
+</style>
+</head>
+<body>
+<main><img class="logo light" src="/folderhand/logo.svg" alt="@TITLE@"><img class="logo dark" src="/folderhand/logo-dark.svg" alt="@TITLE@">
+<div class="card working" id="card">
+  <h1>Welcome to @TITLE@</h1>
+  <p>It works only in the folder you choose, and it never deletes your files.</p>
+  <form id="setup">
+    <fieldset id="where"><legend>Folder</legend>
+      <div class="folder"><svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true"><path d="M0 0H13L18 5H32V32H0Z" fill="#5DCAA5"/></svg>
+        <b id="folder">@FOLDER@</b><button type="button" class="quiet" id="choose">Choose...</button></div>
+      <div class="hint">The folder with the files you want help with. It can read, make and change files only in there.</div>
+    </fieldset>
+    <!-- Blixild AI in sight, the other services folded under it; open when one of them is the chosen one. -->
+    <fieldset id="service"><legend>AI service</legend><div id="service-main"></div>
+      <details class="more" id="service-more"><summary>Other AI services</summary><div id="service-others"></div></details></fieldset>
+    <fieldset id="models"><legend>Model</legend></fieldset>
+    <label class="title" for="key" id="key-label">Your @AI_NAME@ key</label>
+    <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
+    <div class="hint" id="key-hint">Kept in this computer's keychain, never in the folder. Get one at <a href="https://@AI_SITE@" target="_blank" rel="noopener">@AI_SITE@</a>: sign in, then Copy API key.</div>
+    <button type="button" class="quiet" id="check" hidden style="margin-top: 10px;">Check the key</button>
+    <fieldset id="search-box" style="margin-top: 18px;"><label class="choice"><input id="search" type="checkbox"> Web search through @AI_NAME@, billed per search to your account</label>
+      <div class="hint">Web search and pictures come with @AI_NAME@; with another AI service they are off.</div></fieldset>
+    <button id="go" type="submit">Start</button> <a id="back" href="/" hidden style="margin-left: 14px;">Back</a>
+    <div class="error" id="error" role="alert"></div>
+  </form>
+  <div class="status" id="status"><p id="say">Starting...</p></div>
+</div></main>
+<script>
+const $ = (id) => document.getElementById(id);
+const say = (t) => { $("say").textContent = t; };
+let folder = "";   // the folder chosen here; none: the one shown when the page opened
+// The launcher's own steps after the choices (the sandbox check, then the agent), until the view is ready.
+const follow = async () => {
+  for (;;) {
+    const s = await fetch("/folderhand/status").then((x) => x.json()).catch(() => ({}));
+    if (s.state === "ready") { location.replace(s.page || "/"); return; }
+    if (s.state === "failed") { say(s.message || "It couldn't start on this computer."); return; }
+    say(s.message || "Starting...");
+    await new Promise((ok) => setTimeout(ok, 1000));
+  }
+};
+// The form only on a first start; a computer that has its choices and key just follows the start (it showed the form
+// while starting, 28 Nov 2026).
+fetch("/folderhand/status").then((x) => x.json()).then((s) => {
+  if (s.state === "setup") $("card").classList.remove("working"); else follow();
+}).catch(() => say("The page lost its connection. Double-click @TITLE@ again."));
+// The page as Settings: no folder, Save instead of Start; the current choices are the ones shown first.
+const settingsMode = location.pathname === "/folderhand/settings";
+if (settingsMode) {
+  document.title = "@TITLE@: settings"; document.querySelector("h1").textContent = "Settings";
+  $("where").hidden = true; $("go").textContent = "Save"; $("back").hidden = false;
+  document.querySelector(".card > p").textContent = "Another AI service or model, or web search on or off. Saving starts @TITLE@ again, in a new tab.";
+}
+// The AI services: Blixild AI first, then the others; a model list for each, Blixild AI's known, another's asked of it
+// with the key (kept in this computer's keychain once it works).
+let services = [], service = "blixild", blixildModels = [], listed = [], current = {};
+const radios = (box, name, items, checked, on, pickFirst = true) => {   // pickFirst: the first one when none is checked
+  box.querySelectorAll("label").forEach((l) => l.remove());
+  for (const m of items) {
+    const l = document.createElement("label"); l.className = "choice";
+    l.innerHTML = `<input type="radio" name="${name}"> `;
+    l.firstChild.value = m.id; l.firstChild.checked = m.id === checked;
+    if (on) l.firstChild.addEventListener("change", () => on(m.id));
+    l.append(m.name); box.append(l);
+  }
+  if (pickFirst && items.length && !box.querySelector("input:checked")) box.querySelector("input").checked = true;
+};
+const showModels = (items, checked) => radios($("models"), "model", items, checked);
+async function pick(id) {
+  service = id; $("error").textContent = "";
+  const s = services.find((x) => x.id === id), blixild = id === "blixild";
+  $("key-label").textContent = `Your ${s.name} key`;
+  $("key-hint").innerHTML = (s.saved ? "A key is kept on this computer already: leave this empty to keep it, or paste another. " : "") +
+    `Kept in this computer's keychain, never in the folder. Get one at <a href="https://${s.site}" target="_blank" rel="noopener">${s.site}</a>` +
+    (blixild ? ": sign in, then Copy API key." : ".");
+  $("search-box").hidden = !blixild; $("check").hidden = blixild;
+  $("key").value = "";
+  // (the list shown again: another service without a kept key had hidden it, and back here it stayed hidden, 29 Nov 2026)
+  if (blixild) { $("models").hidden = false; return showModels(blixildModels, current.provider === "blixild" || !current.provider ? current.model : ""); }
+  $("models").hidden = !s.saved; showModels([], "");
+  if (s.saved) await loadModels(id);
+}
+async function loadModels(id) {   // a provider's models for the key kept on this computer
+  const r = await fetch(`/folderhand/provider-models?provider=${id}`).then((x) => x.json()).catch(() => ({ error: "The page lost its connection." }));
+  if (r.error) { $("error").textContent = r.error; $("models").hidden = true; return; }
+  listed = r.models; $("models").hidden = false; showModels(listed.map((m) => ({ id: m.id, name: m.name })), current.provider === id ? current.model : "");
+}
+$("check").addEventListener("click", async () => {
+  const key = $("key").value.trim();
+  $("error").textContent = "";
+  if (!key) { $("error").textContent = "Paste your key first."; return; }
+  $("check").disabled = true; $("check").textContent = "Checking...";
+  const r = await fetch("/folderhand/key", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: service, key }) })
+    .then((x) => x.json()).catch(() => ({ error: "The page lost its connection." }));
+  $("check").disabled = false; $("check").textContent = "Check the key";
+  if (r.error) { $("error").textContent = r.error; return; }
+  services.find((x) => x.id === service).saved = true; $("key").value = "";
+  listed = r.models; $("models").hidden = false; showModels(listed.map((m) => ({ id: m.id, name: m.name })), "");
+  $("key-hint").textContent = "The key works and is kept on this computer. Choose a model.";
+});
+Promise.all([fetch("/folderhand/providers").then((r) => r.json()), fetch("/folderhand/models").then((r) => r.json()),
+  fetch("/folderhand/status").then((r) => r.json())]).then(([p, m, st]) => {
+  services = p.providers; blixildModels = m.models; current = { model: m.current, provider: st.provider || "blixild" };
+  if (!current.model) current.model = "";
+  const chosen = st.provider || "blixild", others = services.filter((s) => s.id !== "blixild");
+  radios($("service-main"), "service", services.filter((s) => s.id === "blixild"), chosen, pick, !others.some((s) => s.id === chosen));
+  radios($("service-others"), "service", others, chosen, pick, false);
+  $("service-more").hidden = !others.length; $("service-more").open = others.some((s) => s.id === chosen);
+  pick(chosen);
+});
+// macOS's folder chooser, opened by the door on this computer; the folder comes back checked.
+$("choose").addEventListener("click", async () => {
+  $("error").textContent = ""; $("choose").disabled = true;
+  const r = await fetch("/folderhand/choose", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
+    .then((x) => x.json()).catch(() => ({ error: "The page lost its connection. Double-click @TITLE@ again." }));
+  $("choose").disabled = false;
+  if (r.error) $("error").textContent = r.error;
+  else if (r.folder) { folder = r.folder; $("folder").textContent = r.label; }
+});
+$("setup").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const key = $("key").value.trim(), model = (document.querySelector("input[name=model]:checked") || {}).value, blixild = service === "blixild";
+  const saved = (services.find((x) => x.id === service) || {}).saved;
+  $("error").textContent = "";
+  if (blixild && !key && !saved) { $("error").textContent = "Paste your key first."; return; }
+  if (!blixild && !model) { $("error").textContent = saved ? "Choose a model." : "Check your key first, then choose a model."; return; }
+  $("go").disabled = true; $("card").classList.add("working"); say(blixild && key ? "Checking your key..." : settingsMode ? "Saving..." : "Starting...");
+  const r = await fetch(settingsMode ? "/folderhand/settings" : "/folderhand/setup", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ provider: service, key: blixild ? key : "", model, search: blixild && $("search").checked, folder }) }).catch(() => null);
+  const res = r ? await r.json().catch(() => ({})) : { error: "The page lost its connection. Start again." };
+  if (!r || !r.ok) { $("card").classList.remove("working"); $("go").disabled = false; $("error").textContent = res.error || "That didn't work."; return; }
+  $("key").value = "";
+  if (settingsMode) { say("Saved. @TITLE@ starts again with them: a new tab opens in a moment. You can close this one."); return; }
+  await new Promise((ok) => setTimeout(ok, 1000));
+  follow();
+});
+</script>
+</body>
+</html>

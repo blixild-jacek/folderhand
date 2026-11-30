@@ -1,0 +1,776 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started with Folderhand</title>
+<!-- Folderhand's getting-started presentation (29 Nov 2026: start it "in the folder of your choice", the default key only, conversations
+     saved to the folder by themselves, rules in the app, "pick local folder only for getting started? Cloud drives in
+     the appendix?"). Every screenshot is from a real session of the folder as built (make.py start, and the guide's
+     own make.py for the Terminal); a mark sits where make.py measured the element (shots.js). Finder and macOS's folder
+     chooser are drawn from the real folder's listing (tools/finder.html): a headless browser can't take them. Arrow
+     keys move. -->
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div id="stage">
+
+<section class="slide cover">
+  <div class="text">
+    <img class="logo" src="../brand/folderhand-logo.svg" alt="Folderhand">
+    <p class="kicker">Getting started</p>
+    <h1>Your first job with Folderhand</h1>
+    <p class="lede">An AI helper for a folder of your files. Choose the folder, say what you need, and it reads,
+    makes and changes files there until the job is done.</p>
+    <div class="need">
+      <h3>You need</h3>
+      <ul><li>A Mac, with Apple silicon or Intel</li><li>A Blixild AI account: it comes with a key</li>
+      <li>A folder of your files on this Mac</li></ul>
+    </div>
+    <p class="meta">Folderhand 0.6.0 &middot; 36 steps &middot; about 10 minutes</p>
+  </div>
+  <div class="art" style="background-image:url(img/cover-getting-started.jpg)"></div>
+</section>
+
+<section class="slide wide one">
+  <h2>The whole way, at a glance</h2>
+  <div class="body diagram">
+    <svg viewBox="0 0 1150 215" role="img" aria-label="Five stages: copy your key, unzip Folderhand, double-click it and choose your folder, ask for things, then stop, come back and set rules.">
+      <g font-size="20" fill="#1d1d1b">
+        <g transform="translate(0,10)"><rect width="200" height="190" fill="#fff" stroke="#e3e1da"/><text x="20" y="44" font-size="34" font-weight="700" fill="#0f6e56">1</text><text x="20" y="92" font-weight="650">Copy your key</text><text x="20" y="124" font-size="16" fill="#6b6b66">from your Blixild AI</text><text x="20" y="146" font-size="16" fill="#6b6b66">dashboard</text><text x="20" y="176" font-size="15" fill="#6b6b66">Steps 1 and 2</text></g>
+        <g transform="translate(237,10)"><rect width="200" height="190" fill="#fff" stroke="#e3e1da"/><text x="20" y="44" font-size="34" font-weight="700" fill="#0f6e56">2</text><text x="20" y="92" font-weight="650">Unzip Folderhand</text><text x="20" y="124" font-size="16" fill="#6b6b66">and have your</text><text x="20" y="146" font-size="16" fill="#6b6b66">folder ready</text><text x="20" y="176" font-size="15" fill="#6b6b66">Steps 3 to 6</text></g>
+        <g transform="translate(474,10)"><rect width="200" height="190" fill="#fff" stroke="#e3e1da"/><text x="20" y="44" font-size="34" font-weight="700" fill="#0f6e56">3</text><text x="20" y="92" font-weight="650">Double-click</text><text x="20" y="124" font-size="16" fill="#6b6b66">choose your folder,</text><text x="20" y="146" font-size="16" fill="#6b6b66">paste the key</text><text x="20" y="176" font-size="15" fill="#6b6b66">Steps 7 to 18</text></g>
+        <g transform="translate(711,10)"><rect width="200" height="190" fill="#fff" stroke="#e3e1da"/><text x="20" y="44" font-size="34" font-weight="700" fill="#0f6e56">4</text><text x="20" y="92" font-weight="650">Ask for things</text><text x="20" y="124" font-size="16" fill="#6b6b66">answers and files,</text><text x="20" y="146" font-size="16" fill="#6b6b66">saved as you go</text><text x="20" y="176" font-size="15" fill="#6b6b66">Steps 19 to 25</text></g>
+        <g transform="translate(948,10)"><rect width="200" height="190" fill="#fff" stroke="#e3e1da"/><text x="20" y="44" font-size="34" font-weight="700" fill="#0f6e56">5</text><text x="20" y="92" font-weight="650">Stop, come back</text><text x="20" y="124" font-size="16" fill="#6b6b66">rules for jobs while</text><text x="20" y="146" font-size="16" fill="#6b6b66">you're away</text><text x="20" y="176" font-size="15" fill="#6b6b66">Steps 26 to 36</text></g>
+        <g stroke="#0f6e56" stroke-width="2" fill="none"><path d="M204 105 h28"/><path d="M441 105 h28"/><path d="M678 105 h28"/><path d="M915 105 h28"/></g>
+      </g>
+    </svg>
+    <p class="small" style="margin:10px 0 14px">Nothing gets installed on your Mac. Folderhand brings everything it needs in its own folder, and works only in the folder you choose.</p>
+    <div class="thumbs">
+      <figure><img src="img/setup-filled.png" alt="The welcome page with the folder chosen."><figcaption>The welcome page, your folder chosen (step 11)</figcaption></figure>
+      <figure><img src="img/view-files.png" alt="The Files column." style="object-position:top center"><figcaption>Your files, at the right (step 18)</figcaption></figure>
+      <figure><img src="img/rules-on.png" alt="The rules page with a rule on."><figcaption>A rule that runs by itself (step 31)</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="slide wide">
+  <h2>Two folders: Folderhand's, and yours</h2>
+  <div class="body">
+    <div class="diagram">
+      <svg viewBox="0 0 560 430" role="img" aria-label="The Folderhand folder holds the app; your folder holds your files, what Folderhand makes, the conversations and the rules.">
+        <rect x="1" y="30" width="230" height="240" fill="#fff" stroke="#dce2dd"/>
+        <path d="M1 30 V8 h70 l12 12 h0" fill="none" stroke="#dce2dd"/>
+        <text x="18" y="62" font-size="18" font-weight="650" fill="#232b26">Folderhand</text>
+        <text x="18" y="84" font-size="14" fill="#5c665f">where you unzipped it</text>
+        <text x="18" y="122" font-size="15" fill="#232b26">Folderhand.app</text>
+        <text x="18" y="146" font-size="15" fill="#232b26">Getting started.html</text>
+        <text x="18" y="170" font-size="15" fill="#232b26">start (for Terminal)</text>
+        <text x="18" y="208" font-size="14" fill="#5c665f">The app and its tools.</text>
+        <text x="18" y="228" font-size="14" fill="#5c665f">You don't work in here.</text>
+        <path d="M236 150 h70" stroke="#0f6e56" stroke-width="2.5"/><path d="M298 143 l9 7 -9 7" fill="none" stroke="#0f6e56" stroke-width="2.5"/>
+        <text x="244" y="138" font-size="14" fill="#0f6e56">works in</text>
+        <rect x="312" y="30" width="246" height="300" fill="#e6f2ea" stroke="#0f6e56" stroke-width="2"/>
+        <text x="330" y="62" font-size="18" font-weight="650" fill="#0f6e56">Your folder</text>
+        <text x="330" y="84" font-size="14" fill="#5c665f">for example Documents/Office</text>
+        <text x="330" y="122" font-size="15" fill="#232b26">Your files</text>
+        <text x="330" y="146" font-size="15" fill="#232b26">What Folderhand makes</text>
+        <text x="330" y="170" font-size="15" fill="#232b26">Conversations/, saved as</text>
+        <text x="330" y="190" font-size="15" fill="#232b26">you work</text>
+        <text x="330" y="214" font-size="15" fill="#232b26">RULES.md, if you set rules</text>
+        <text x="330" y="238" font-size="15" fill="#232b26">AGENTS.md, its instructions</text>
+        <text x="330" y="280" font-size="14" fill="#5c665f">It reads, makes and changes</text>
+        <text x="330" y="300" font-size="14" fill="#5c665f">files here. It never deletes.</text>
+        <text x="1" y="380" font-size="15" fill="#232b26">Getting started: a folder on this Mac, such as one in Documents.</text>
+        <text x="1" y="404" font-size="15" fill="#5c665f">A folder in iCloud Drive or Dropbox works too, and shares the work: appendix A.</text>
+      </svg>
+    </div>
+    <div>
+      <p>Folderhand comes as a folder of its own. You double-click the app in it, and then <b>choose the folder you want
+      help with</b>: one you already have, with your files in it.</p>
+      <p>Everything about that job stays in your folder: your files, the files Folderhand makes, and the conversations,
+      saved there by themselves as you work.</p>
+      <p class="small">You can switch to another folder any time (step 33). Folderhand never works on two at once.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Part 1: the key -->
+<section class="slide section">
+  <div>
+    <p class="kicker">Part 1</p>
+    <h1>Your key</h1>
+    <p class="lede">Folderhand thinks with Blixild AI's models. Your account comes with a key: copy it, and paste it in
+    step 13.</p>
+    <ol><li>Sign in at ai.blixild.com</li><li>Copy API key</li></ol>
+  </div>
+  <div class="art" style="background-image:url(img/safety.jpg)"></div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 1 of 36</p>
+    <h2>Sign in at ai.blixild.com</h2>
+    <p>Your dashboard opens. Your account came with a key, in the API key box.</p>
+    <ol class="notes"><li>The API key box. Only the key's first and last letters show.</li><li>Copy API key, for the next step.</li></ol>
+  </div>
+  <figure class="shot" data-shot="portal-dashboard"><img src="img/portal-dashboard.png" alt="The Blixild AI dashboard with its API key box.">
+    <i data-box="keys" data-n="1"></i><i data-box="copy" data-n="2" data-side="right"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 2 of 36</p>
+    <h2>Copy API key</h2>
+    <p>Press Copy API key. The whole key is now on your clipboard.</p>
+    <ol class="notes"><li>It says Copied.</li><li>The key it copied.</li></ol>
+    <p class="tip">Treat the key like a password: it uses your account. Folderhand keeps it in your Mac's keychain,
+    never in a folder.</p>
+  </div>
+  <figure class="shot" data-shot="portal-copied"><img src="img/portal-copied.png" alt="Copy API key pressed: Copied.">
+    <i data-box="copy" data-n="1" data-side="right"></i><i data-box="newest" data-n="2"></i></figure>
+</section>
+
+<!-- Part 2: Folderhand and your folder -->
+<section class="slide section">
+  <div>
+    <p class="kicker">Part 2</p>
+    <h1>Folderhand, and your folder</h1>
+    <p class="lede">Folderhand comes as one folder. Your work stays in a folder of your own.</p>
+    <ol start="3"><li>Unzip Folderhand</li><li>Look inside</li><li>Your folder</li><li>Your files in it</li></ol>
+  </div>
+  <div class="art" style="background-image:url(img/cover-use-cases.jpg)"></div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 3 of 36</p>
+    <h2>Unzip Folderhand</h2>
+    <p>Double-click the zip you downloaded. Finder unzips it beside the zip. Keep the folder where you like, for
+    example on your Desktop.</p>
+    <ol class="notes"><li>The zip, as it came.</li><li>The Folderhand folder, unzipped.</li></ol>
+  </div>
+  <figure class="shot" data-shot="finder-downloads"><img src="img/finder-downloads.png" alt="Finder, Downloads: the Folderhand zip and the unzipped Folderhand folder.">
+    <i data-box="Folderhand-0.6.0.zip" data-n="1" data-side="bottom"></i><i data-box="Folderhand" data-n="2" data-side="bottom"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 4 of 36</p>
+    <h2>Look inside</h2>
+    <p>The app is the one thing you need from here. The rest of Folderhand is kept out of sight.</p>
+    <ol class="notes"><li>Folderhand, the app you double-click.</li><li>This guide, as a page to open any time.</li><li>start, for Terminal (appendix B).</li><li>AGENTS.md, used when this folder itself is the one you work in.</li></ol>
+  </div>
+  <figure class="shot" data-shot="finder-folder"><img src="img/finder-folder.png" alt="Finder, inside the Folderhand folder.">
+    <i data-box="Folderhand.app" data-n="1" data-side="bottom"></i><i data-box="Getting started.html" data-n="2" data-side="bottom"></i><i data-box="start" data-n="3" data-side="bottom"></i><i data-box="AGENTS.md" data-n="4" data-side="bottom"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 5 of 36</p>
+    <h2>Your folder</h2>
+    <p>The folder you want help with. Here it's Office, in Documents. Any folder of yours on this Mac will do; make a
+    new one if you like.</p>
+    <ol class="notes"><li>Office, the folder for this guide.</li></ol>
+    <p class="tip">For getting started, use a folder on this Mac, not one in iCloud Drive, Dropbox or Google Drive.
+    Those share the work with others: appendix A.</p>
+  </div>
+  <figure class="shot" data-shot="finder-documents"><img src="img/finder-documents.png" alt="Finder, Documents: the Office folder.">
+    <i data-box="Office" data-n="1" data-side="bottom"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 6 of 36</p>
+    <h2>Your files in it</h2>
+    <p>The files you want help with. Here, the notes from a team meeting and a list of orders.</p>
+    <ol class="notes"><li>Your files. Folderhand reads only what a task needs, and never deletes or renames a file.</li></ol>
+  </div>
+  <figure class="shot" data-shot="finder-work"><img src="img/finder-work.png" alt="Finder: meeting-notes.txt and orders.csv in Office.">
+    <i data-box="meeting-notes.txt" data-n="1" data-side="bottom"></i><i data-box="orders.csv" data-n="1" data-side="bottom"></i></figure>
+</section>
+
+<!-- Part 3: the first start -->
+<section class="slide section">
+  <div>
+    <p class="kicker">Part 3</p>
+    <h1>The first start</h1>
+    <p class="lede">The first time on a Mac, a page asks four things. After that, a double-click is all it takes.</p>
+    <ol start="7"><li>Double-click Folderhand</li><li>The welcome page</li><li>Choose your folder</li><li>Pick it</li><li>Your folder, set</li><li>Choose a model</li><li>Paste your key</li><li>Start</li><li>The key checked</li><li>The safety check</li><li>It opens</li><li>Make room</li></ol>
+  </div>
+  <div class="art" style="background-image:url(img/cover-getting-started.jpg)"></div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 7 of 36</p>
+    <h2>Double-click Folderhand</h2>
+    <p>It opens in your web browser. No window of its own, no Terminal.</p>
+    <ol class="notes"><li>The app, in the Folderhand folder. Keep it there: it needs the folder it came in.</li></ol>
+    <p class="tip">If your Mac says it can't open it (a folder that came as a zip can be held back the first time),
+    start it once from Terminal (appendix B). After that the double-click works.</p>
+  </div>
+  <figure class="shot" data-shot="finder-app"><img src="img/finder-app.png" alt="Finder with the Folderhand app selected.">
+    <i data-box="Folderhand.app" data-n="1" data-side="bottom"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 8 of 36</p>
+    <h2>The welcome page</h2>
+    <p>The first time on a Mac, a short page asks how you want it. It runs on your own Mac, at an address only your
+    browser can open.</p>
+    <ol class="notes"><li>Its promise: only the folder you choose, and it never deletes your files.</li><li>The folder. Until you choose, it's the Folderhand folder itself.</li><li>The model, your key and web search, then Start.</li></ol>
+  </div>
+  <figure class="shot" data-shot="setup"><img src="img/setup.png" alt="Welcome to Folderhand: the folder, the model, the key and web search, with a Start button.">
+    <i data-box="promise" data-n="1"></i><i data-box="where" data-n="2"></i><i data-box="models" data-n="3"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 9 of 36</p>
+    <h2>Choose your folder</h2>
+    <p>Press Choose. Your Mac's own folder chooser opens.</p>
+    <ol class="notes"><li>Choose...</li></ol>
+  </div>
+  <figure class="shot" data-shot="setup-choose"><img src="img/setup-choose.png" alt="The Choose button beside the folder.">
+    <i data-box="choose" data-n="1" data-side="right"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 10 of 36</p>
+    <h2>Pick it, then Choose</h2>
+    <p>Find your folder, click it once, and press Choose. Folderhand gets that folder and nothing outside it.</p>
+    <ol class="notes"><li>Office, in Documents.</li><li>Choose.</li></ol>
+    <p class="tip">Not your whole home folder or Documents: a folder for one piece of work. Folderhand turns away the
+    home folder and macOS's own folders.</p>
+  </div>
+  <figure class="shot" data-shot="chooser"><img src="img/chooser.png" alt="macOS's folder chooser with Office selected and the Choose button.">
+    <i data-box="Office" data-n="1"></i><i data-box="__choose" data-n="2" data-side="top"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 11 of 36</p>
+    <h2>Your folder, set</h2>
+    <p>The page shows the folder you picked. Folderhand remembers it on this Mac: next time it opens straight there.</p>
+    <ol class="notes"><li>~/Documents/Office: Office, in your Documents.</li></ol>
+  </div>
+  <figure class="shot" data-shot="setup-folder"><img src="img/setup-folder.png" alt="The welcome page with ~/Documents/Office as the folder.">
+    <i data-box="where" data-n="1" data-side="bottom"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 12 of 36</p>
+    <h2>Choose a model</h2>
+    <p>The model is the AI that does the thinking. Qwen3.8 27B is a good start. You can switch any time, even in the
+    middle of a conversation.</p>
+    <ol class="notes"><li>Qwen3.8 27B, chosen.</li></ol>
+  </div>
+  <figure class="shot" data-shot="setup-model"><img src="img/setup-model.png" alt="The model list with Qwen3.8 27B chosen.">
+    <i data-box="qwen" data-n="1"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 13 of 36</p>
+    <h2>Paste your key</h2>
+    <p>Paste the key from step 2. It shows as dots.</p>
+    <ol class="notes"><li>The key field.</li><li>Where it's kept: your Mac's keychain, never the folder.</li></ol>
+  </div>
+  <figure class="shot" data-shot="setup-key"><img src="img/setup-key.png" alt="The key pasted, shown as dots.">
+    <i data-box="key" data-n="1"></i><i data-box="hint" data-n="2"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 14 of 36</p>
+    <h2>Leave web search off, and Start</h2>
+    <p>Web search lets the agent look things up on the web through Blixild AI. It's coming soon, so leave the box
+    empty.</p>
+    <ol class="notes"><li>Web search, off.</li><li>Start.</li></ol>
+  </div>
+  <figure class="shot" data-shot="setup-search"><img src="img/setup-search.png" alt="Web search unchecked and the Start button.">
+    <i data-box="search" data-n="1"></i><i data-box="start" data-n="2"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 15 of 36</p>
+    <h2>It checks your key</h2>
+    <p>A second or two. A key that doesn't work is turned away here with the reason, and you can paste it again.</p>
+    <ol class="notes"><li>Checking your key with Blixild AI.</li></ol>
+  </div>
+  <figure class="shot" data-shot="setup-checking-key"><img src="img/setup-checking-key.png" alt="Checking your key.">
+    <i data-box="say" data-n="1"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 16 of 36</p>
+    <h2>A safety check, about 20 seconds</h2>
+    <p>Before the agent starts for the first time on a Mac, Folderhand tries the locks around it: no deleting, no
+    reaching the internet on its own, no reading your key (step 36). It runs again only after an update.</p>
+    <ol class="notes"><li>Checking the sandbox on this computer.</li></ol>
+  </div>
+  <figure class="shot" data-shot="setup-sandbox"><img src="img/setup-sandbox.png" alt="Checking the sandbox on this computer, about 20 seconds.">
+    <i data-box="say" data-n="1"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 17 of 36</p>
+    <h2>Folderhand opens</h2>
+    <p>Three columns, and the same page every time you double-click.</p>
+    <ol class="notes"><li>Your conversations in this folder. New starts another.</li><li>The chat: type here what you need. The model is under the box.</li><li>Your folder's files. Click one to open it with your Mac's own app.</li><li>The bar: your folder, when it last saved, Rules and Stop.</li></ol>
+  </div>
+  <figure class="shot" data-shot="view"><img src="img/view.png" alt="Folderhand in the browser: conversations at the left, the chat in the middle, the folder's files at the right, and the bar along the top.">
+    <i data-box="sessions" data-n="1" data-side="right"></i><i data-box="prompt" data-n="2" data-side="top"></i><i data-box="files" data-n="3" data-side="left"></i><i data-box="header" data-n="4" data-side="bottom"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 18 of 36</p>
+    <h2>Your files, at the right</h2>
+    <p>The right column is your folder. Click a file and it opens in your Mac's own app: a note in TextEdit, a
+    spreadsheet in Numbers or Excel, a picture in Preview. Click a folder to look inside it.</p>
+    <ol class="notes"><li>Where you are: your folder's name, and the folders inside it.</li><li>A file. Click it to open it.</li><li>Open in Finder: your folder, in a Finder window.</li></ol>
+    <p class="tip">Files Folderhand can't safely open for you, such as programs and scripts, are shown in Finder instead.</p>
+  </div>
+  <figure class="shot" data-shot="view-files"><img src="img/view-files.png" alt="The Files column: Office, with meeting-notes.txt and orders.csv.">
+    <i data-box="crumbs" data-n="1" data-side="left"></i><i data-box="notes" data-n="2" data-side="left"></i><i data-box="reveal" data-n="3" data-side="left"></i></figure>
+</section>
+
+<!-- Part 4: the first task -->
+<section class="slide section">
+  <div>
+    <p class="kicker">Part 4</p>
+    <h1>Your first task</h1>
+    <p class="lede">Say what you need, as you would to a colleague. Your words go to Blixild AI's model; your files stay
+    in your folder, and the agent reads only what the task needs.</p>
+    <ol start="19"><li>Type it</li><li>It works on it</li><li>The answer</li><li>Ask for a file</li><li>Find the file</li><li>Saved as you go</li><li>The conversation, as a page</li></ol>
+  </div>
+  <div class="art" style="background-image:url(img/uc-letters.jpg)"></div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 19 of 36</p>
+    <h2>Type what you need</h2>
+    <p>Plain words. Name the file if you know it.</p>
+    <ol class="notes"><li>"Read meeting-notes.txt and list what we decided, in three short points."</li><li>Send, or press Return.</li></ol>
+  </div>
+  <figure class="shot" data-shot="task-typed"><img src="img/task-typed.png" alt="The request typed in the box.">
+    <i data-box="prompt" data-n="1" data-side="top"></i><i data-box="send" data-n="2" data-side="top"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 20 of 36</p>
+    <h2>It works on it</h2>
+    <p>You see each thing it does as it does it: what it read, what it searched, what it ran.</p>
+    <ol class="notes"><li>Your request, at the top of the conversation.</li></ol>
+  </div>
+  <figure class="shot" data-shot="task-working"><img src="img/task-working.png" alt="The agent at work on the request.">
+    <i data-box="asked" data-n="1"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 21 of 36</p>
+    <h2>The answer</h2>
+    <p>It read the notes and answered in three points, as asked.</p>
+    <ol class="notes"><li>What it did: looked for the file, then read it.</li><li>The answer.</li></ol>
+  </div>
+  <figure class="shot" data-shot="task-answer"><img src="img/task-answer.png" alt="The three decisions from the meeting notes.">
+    <i data-box="read" data-n="1"></i><i data-box="answer" data-n="2"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 22 of 36</p>
+    <h2>Ask it to make a file</h2>
+    <p>It doesn't only answer. Ask for something made, and the result lands in your folder, beside your files.</p>
+    <p>Here: <i>"Total the orders in orders.csv for each customer and save the totals to totals.csv."</i></p>
+    <ol class="notes"><li>It wrote totals.csv. Click the line to see what's in it. Below: what it did, in a few words.</li></ol>
+  </div>
+  <figure class="shot" data-shot="file-made"><img src="img/file-made.png" alt="The agent writing totals.csv and saying what it saved.">
+    <i data-box="write" data-n="1" data-side="right"></i></figure>
+</section>
+
+<section class="slide wide">
+  <p class="kicker">Step 23 of 36</p>
+  <h2>Find it in your folder</h2>
+  <div class="body">
+    <figure class="shot" data-shot="files-after" data-maxh="470"><img src="img/files-after.png" alt="The Files column now lists totals.csv and Conversations.">
+      <i data-box="totals" data-n="1" data-side="left"></i><i data-box="convs" data-n="2" data-side="left"></i></figure>
+    <div>
+      <p>The file is in your folder, beside your files: in the Files column <b>(1)</b>, where a click opens it in
+      Numbers, Excel or anything else, and in Finder.</p>
+      <p>Folderhand added one more folder <b>(2)</b>, Conversations: your conversations, saved as you work (next
+      step).</p>
+      <figure class="shot" data-shot="finder-after" data-maxh="260" style="margin-top:14px"><img src="img/finder-after.png" alt="Finder: totals.csv, Conversations and AGENTS.md now in Office.">
+        <i data-box="totals.csv" data-n="3" data-side="bottom"></i></figure>
+    </div>
+  </div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 24 of 36</p>
+    <h2>Saved as you go</h2>
+    <p>Nothing to press. Every half minute, Folderhand saves the conversations in your folder. The bar says when it
+    last did, and the left column lists them.</p>
+    <ol class="notes"><li>Your folder.</li><li>Saved, and the time.</li></ol>
+    <p class="tip">So they go wherever the folder goes, and are there even if your Mac turns off unexpectedly.</p>
+  </div>
+  <figure class="shot" data-shot="saved-bar"><img src="img/saved-bar.png" alt="The bar: Folderhand, ~/Documents/Office, Saved and the time, Rules, Stop.">
+    <i data-box="folder" data-n="1" data-side="bottom"></i><i data-box="saved" data-n="2" data-side="bottom"></i></figure>
+</section>
+
+<section class="slide wide">
+  <p class="kicker">Step 25 of 36</p>
+  <h2>The conversation, as a page you can read</h2>
+  <div class="body">
+    <figure class="shot" data-shot="finder-conversations" data-maxh="330"><img src="img/finder-conversations.png" alt="Finder: the Conversations folder with one page in it.">
+      <i data-box-first data-n="1"></i></figure>
+    <pre class="file" data-text="conversation-page"></pre>
+  </div>
+</section>
+
+<!-- Part 5: stop and come back -->
+<section class="slide section">
+  <div>
+    <p class="kicker">Part 5</p>
+    <h1>Stop, and come back</h1>
+    <p class="lede">Your conversations are in your folder, so you carry on where you left off.</p>
+    <ol start="26"><li>Stop</li><li>Come back</li></ol>
+  </div>
+  <div class="art" style="background-image:url(img/uc-away.jpg)"></div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 26 of 36</p>
+    <h2>Stop</h2>
+    <p>Press Stop in the bar and confirm. Your browser asks: <i id="confirm-words">"Stop Folderhand? The conversations
+    are saved in the folder."</i> Then the page says it has stopped, and you can close the tab.</p>
+    <ol class="notes"><li>Stop.</li></ol>
+    <p class="tip">Forgot to stop? With no Folderhand tab open for 30 minutes, and no rules on, it stops by itself.</p>
+  </div>
+  <figure class="shot" data-shot="stop-bar"><img src="img/stop-bar.png" alt="The bar with its Stop button.">
+    <i data-box="stop" data-n="1" data-side="bottom"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 27 of 36</p>
+    <h2>Come back</h2>
+    <p>Double-click Folderhand again. No questions this time: it opens your folder on your last conversation.</p>
+    <ol class="notes"><li>Your last conversation, as you left it, under the title Folderhand gave it.</li><li>The folder it opened: the one you chose.</li></ol>
+  </div>
+  <figure class="shot" data-shot="again"><img src="img/again.png" alt="Folderhand opened again on the last conversation in Office.">
+    <i data-box="session" data-n="1" data-side="right"></i><i data-box="folder" data-n="2" data-side="bottom"></i></figure>
+</section>
+
+<!-- Part 6: rules -->
+<section class="slide section">
+  <div>
+    <p class="kicker">Part 6</p>
+    <h1>Rules: jobs it does by itself</h1>
+    <p class="lede">When a file arrives in a folder, or at set times. You write them on a page, read them back, and
+    say yes. Nothing runs before that.</p>
+    <ol start="28"><li>Open Rules</li><li>Add a rule</li><li>Read it, say yes</li><li>Rules on</li><li>A rule at work</li></ol>
+  </div>
+  <div class="art" style="background-image:url(img/rules-clock.jpg)"></div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 28 of 36</p>
+    <h2>Open Rules</h2>
+    <p>Press Rules in the bar. The rules page opens in a new tab. There are none yet.</p>
+    <ol class="notes"><li>No rules yet.</li><li>Where you add one.</li></ol>
+  </div>
+  <figure class="shot" data-shot="rules-empty"><img src="img/rules-empty.png" alt="The rules page: no rules yet, and the form to add one.">
+    <i data-box="state" data-n="1"></i><i data-box="form" data-n="2"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 29 of 36</p>
+    <h2>Add a rule</h2>
+    <p>Choose when it runs, and say what to do, in plain words. Here: whenever a letter lands in inbox, a short
+    summary of it.</p>
+    <ol class="notes"><li>When: a file is added to the folder...</li><li>...inbox, inside Office. It's made for you.</li><li>What to do.</li><li>Add rule.</li></ol>
+  </div>
+  <figure class="shot" data-shot="rules-add"><img src="img/rules-add.png" alt="The form: when a file is added to inbox, what to do, Add rule.">
+    <i data-box="kind" data-n="1" data-side="top"></i><i data-box="dir" data-n="2" data-side="right"></i><i data-box="task" data-n="3"></i><i data-box="add" data-n="4"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 30 of 36</p>
+    <h2>Read it, then say yes</h2>
+    <p>The rule as Folderhand understood it. It waits for your yes, because it will run with your key without asking
+    you.</p>
+    <ol class="notes"><li>Waiting for your yes.</li><li>The rule, as understood.</li><li>Run these rules on this computer.</li></ol>
+    <p class="tip">Folderhand can read RULES.md but never change it. If anyone changes it, it waits for your yes again.</p>
+  </div>
+  <figure class="shot" data-shot="rules-waiting"><img src="img/rules-waiting.png" alt="The rule listed, waiting for a yes, and the Run these rules button.">
+    <i data-box="state" data-n="1"></i><i data-box="list" data-n="2"></i><i data-box="accept" data-n="3"></i></figure>
+</section>
+
+<section class="slide wide">
+  <p class="kicker">Step 31 of 36</p>
+  <h2>Rules on</h2>
+  <div class="body">
+    <figure class="shot" data-shot="rules-on" data-maxh="430"><img src="img/rules-on.png" alt="The rules page: on, one rule running, and Pause.">
+      <i data-box="state" data-n="1"></i><i data-box="pause" data-n="2"></i></figure>
+    <div>
+      <p>The rules run while Folderhand is open on this Mac, even with its tabs closed <b>(1)</b>. Pause stops them
+      <b>(2)</b>, and so does Stop in the bar.</p>
+      <figure class="shot" data-shot="bar-rules-on" style="margin-top:22px"><img src="img/bar-rules-on.png" alt="The bar: Rules on.">
+        <i data-box="rules" data-n="3" data-side="top"></i></figure>
+      <p class="small" style="margin-top:12px">Back in the conversation, the bar says Rules on <b>(3)</b>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide wide">
+  <p class="kicker">Step 32 of 36</p>
+  <h2>A rule at work</h2>
+  <div class="body">
+    <div>
+      <p>A supplier's letter was dropped into inbox. A minute later its summary was in summaries, and the run was listed
+      on the rules page <b>(1)</b>. Your Mac showed a notification too.</p>
+      <figure class="shot" data-shot="rules-ran" data-maxh="300"><img src="img/rules-ran.png" alt="The rules page's latest runs, with this run.">
+        <i data-box="runs" data-n="1"></i></figure>
+    </div>
+    <pre class="file" data-text="summary-text" style="max-height:470px"></pre>
+  </div>
+</section>
+
+<!-- Part 7: another folder -->
+<section class="slide section">
+  <div>
+    <p class="kicker">Part 7</p>
+    <h1>Another folder</h1>
+    <p class="lede">One folder at a time, and you can switch whenever you like. Each folder keeps its own conversations
+    and rules.</p>
+    <ol start="33"><li>The folder button</li><li>Pick another</li><li>It opens there</li></ol>
+  </div>
+  <div class="art" style="background-image:url(img/other-folder.jpg)"></div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 33 of 36</p>
+    <h2>The folder button</h2>
+    <p>Click your folder's name in the bar. The folder chooser opens again.</p>
+    <ol class="notes"><li>~/Documents/Office: click it.</li></ol>
+  </div>
+  <figure class="shot" data-shot="switch-bar"><img src="img/switch-bar.png" alt="The bar with the folder's name to click.">
+    <i data-box="folder" data-n="1" data-side="bottom"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 34 of 36</p>
+    <h2>Pick another folder</h2>
+    <p>Here, Bakery. Folderhand saves the conversations in Office, closes it, and opens Bakery in a new tab.</p>
+    <ol class="notes"><li>Bakery.</li><li>Choose.</li></ol>
+  </div>
+  <figure class="shot" data-shot="chooser-other"><img src="img/chooser-other.png" alt="The folder chooser with Bakery selected.">
+    <i data-box="Bakery" data-n="1"></i><i data-box="__choose" data-n="2" data-side="top"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Step 35 of 36</p>
+    <h2>It opens there</h2>
+    <p>A fresh start in Bakery. Office keeps its conversations and rules for when you come back to it.</p>
+    <ol class="notes"><li>Now in Bakery.</li><li>Bakery's files, in the right column.</li></ol>
+  </div>
+  <figure class="shot" data-shot="switched"><img src="img/switched.png" alt="Folderhand open in Bakery.">
+    <i data-box="folder" data-n="1" data-side="bottom"></i><i data-box="files" data-n="2" data-side="left"></i></figure>
+</section>
+
+<section class="slide wide">
+  <p class="kicker">Step 36 of 36</p>
+  <h2>Why it's safe to say yes</h2>
+  <div class="body">
+    <div class="diagram">
+      <svg viewBox="0 0 560 420" role="img" aria-label="Your Mac holds a locked room with the agent and your folder; the key is added outside the room on the way to Blixild AI; other websites need your yes.">
+        <rect x="1" y="1" width="558" height="418" fill="#fff" stroke="#e3e1da"/>
+        <text x="20" y="34" font-size="18" font-weight="650" fill="#1d1d1b">Your Mac</text>
+        <rect x="20" y="56" width="300" height="230" fill="#e7f1ed" stroke="#0f6e56" stroke-width="2"/>
+        <text x="38" y="86" font-size="17" font-weight="650" fill="#0f6e56">The locked room</text>
+        <text x="38" y="118" font-size="15" fill="#1d1d1b">The agent and every program it starts</text>
+        <rect x="38" y="138" width="264" height="58" fill="#fff" stroke="#e3e1da"/>
+        <text x="54" y="164" font-size="15" fill="#1d1d1b">Your folder: read, make, change.</text>
+        <text x="54" y="184" font-size="15" fill="#1d1d1b">Never delete or rename.</text>
+        <text x="38" y="226" font-size="15" fill="#6b6b66">No key in here.</text>
+        <text x="38" y="248" font-size="15" fill="#6b6b66">Can't change its own rules or yours.</text>
+        <text x="38" y="270" font-size="15" fill="#6b6b66">Can't write outside your folder.</text>
+        <rect x="360" y="120" width="180" height="104" fill="#fff" stroke="#1d1d1b"/>
+        <text x="376" y="148" font-size="16" font-weight="650" fill="#1d1d1b">The filter</text>
+        <text x="376" y="172" font-size="14" fill="#1d1d1b">adds your key on</text>
+        <text x="376" y="192" font-size="14" fill="#1d1d1b">the way out, writes</text>
+        <text x="376" y="212" font-size="14" fill="#1d1d1b">down every request</text>
+        <path d="M320 172 h36" stroke="#0f6e56" stroke-width="2"/><path d="M350 166 l8 6 -8 6" fill="none" stroke="#0f6e56" stroke-width="2"/>
+        <rect x="360" y="312" width="180" height="70" fill="#1d1d1b"/>
+        <text x="376" y="342" font-size="16" font-weight="650" fill="#fff">Blixild AI</text>
+        <text x="376" y="364" font-size="14" fill="#e3e1da">the model's servers</text>
+        <path d="M450 226 v80" stroke="#0f6e56" stroke-width="2"/><path d="M444 298 l6 8 6-8" fill="none" stroke="#0f6e56" stroke-width="2"/>
+        <text x="20" y="330" font-size="15" fill="#1d1d1b">Any other website:</text>
+        <text x="20" y="352" font-size="15" fill="#1d1d1b">your Mac asks you first, with the</text>
+        <text x="20" y="374" font-size="15" fill="#1d1d1b">agent's reason. Deny, once, or</text>
+        <text x="20" y="396" font-size="15" fill="#1d1d1b">for this session.</text>
+      </svg>
+    </div>
+    <div>
+      <p>macOS itself keeps the agent inside a locked room. In there:</p>
+      <ul style="padding-left:22px;margin:0">
+        <li style="margin-bottom:8px"><b>It works only in your folder.</b> It can't read or write anything else of yours.</li>
+        <li style="margin-bottom:8px"><b>It can't delete or rename your files.</b> It makes new ones and changes files, so keep copies of anything precious, as you would anyway.</li>
+        <li style="margin-bottom:8px"><b>It can't reach the internet on its own.</b> It talks to Blixild AI. Any other site brings up a question on your screen first.</li>
+        <li style="margin-bottom:8px"><b>It never holds your key</b>, and can't change its own rules or your RULES.md.</li>
+        <li><b>Everything it sent and got back</b> is kept in a log on your Mac, out of its reach: ~/Library/Logs/folderhand.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide cover">
+  <div class="text">
+    <img class="logo" src="../brand/folderhand-logo.svg" alt="Folderhand">
+    <p class="kicker">That's it</p>
+    <h1>Now hand it something real</h1>
+    <p class="lede">Turn a folder of photos into smaller copies for a website. Clean up a messy spreadsheet and add
+    monthly totals. Read a pile of letters and list every deadline. Describe a chore you do every Friday.</p>
+    <div class="need">
+      <h3>Next</h3>
+      <ul><li>The use-cases presentation shows these done, step by step</li><li>Appendix A: share a folder through a cloud drive</li><li>Appendix B: Folderhand from Terminal</li></ul>
+    </div>
+  </div>
+  <div class="art" style="background-image:url(img/cover-use-cases.jpg)"></div>
+</section>
+
+<!-- Appendix A: cloud drives -->
+<section class="slide section appendix">
+  <div>
+    <p class="kicker">Appendix A</p>
+    <h1>Sharing through a cloud drive</h1>
+    <p class="lede">iCloud Drive, Dropbox, Google Drive or OneDrive: choose a folder there instead, and the work goes
+    to your other Macs and to the people you share it with.</p>
+    <ol><li>Your folder, or a shared one</li><li>Working together on one</li></ol>
+  </div>
+  <div class="art" style="background-image:url(img/cloud-share.jpg)"></div>
+</section>
+
+<section class="slide wide appendix">
+  <p class="kicker">Appendix A.1</p>
+  <h2>A folder on your Mac, or in a cloud drive</h2>
+  <div class="body">
+    <div class="card-box green">
+      <h3>A folder on this Mac</h3>
+      <p class="small" style="margin-bottom:10px">For getting started, and for work that's yours alone.</p>
+      <ul>
+        <li>Your files, what Folderhand makes and the conversations stay on this Mac.</li>
+        <li>Only you see them, on this Mac.</li>
+        <li>Backed up like any folder, by Time Machine if you use it.</li>
+      </ul>
+    </div>
+    <div class="card-box">
+      <h3>A folder in a cloud drive</h3>
+      <p class="small" style="margin-bottom:10px">iCloud Drive, Dropbox, Google Drive, OneDrive.</p>
+      <ul>
+        <li>The cloud drive copies the whole folder to your other Macs and to everyone you share it with.</li>
+        <li>That includes the conversations, and what Folderhand read from your files while you talked.</li>
+        <li>Each person uses their own Folderhand and their own key; keys never go into the folder.</li>
+        <li>One person at a time.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="diagram" style="margin-top:26px">
+    <svg viewBox="0 0 1150 170" role="img" aria-label="On the left, one Mac with Folderhand and its folder. On the right, two Macs, each with its own Folderhand and key, sharing one folder through a cloud drive.">
+      <g font-size="16" fill="#232b26">
+        <rect x="0" y="10" width="520" height="150" fill="#fff" stroke="#dce2dd"/>
+        <text x="18" y="40" font-weight="650">This Mac</text>
+        <rect x="18" y="58" width="150" height="80" fill="#fff" stroke="#232b26"/><text x="32" y="88" font-weight="650">Folderhand</text><text x="32" y="112" font-size="14" fill="#5c665f">your key, here</text>
+        <path d="M172 98 h56" stroke="#0f6e56" stroke-width="2.5"/><path d="M220 91 l9 7 -9 7" fill="none" stroke="#0f6e56" stroke-width="2.5"/>
+        <rect x="236" y="58" width="266" height="80" fill="#e6f2ea" stroke="#0f6e56" stroke-width="2"/><text x="252" y="88" font-weight="650" fill="#0f6e56">Documents/Office</text><text x="252" y="112" font-size="14" fill="#5c665f">files, results, conversations</text>
+        <rect x="560" y="10" width="590" height="150" fill="#fff" stroke="#dce2dd"/>
+        <rect x="578" y="58" width="150" height="80" fill="#fff" stroke="#232b26"/><text x="592" y="40" font-weight="650">Your Mac</text><text x="592" y="88" font-weight="650">Folderhand</text><text x="592" y="112" font-size="14" fill="#5c665f">your key</text>
+        <rect x="982" y="58" width="150" height="80" fill="#fff" stroke="#232b26"/><text x="996" y="40" font-weight="650">A colleague's Mac</text><text x="996" y="88" font-weight="650">Folderhand</text><text x="996" y="112" font-size="14" fill="#5c665f">their own key</text>
+        <rect x="770" y="58" width="170" height="80" fill="#e6f2ea" stroke="#0f6e56" stroke-width="2"/><text x="786" y="88" font-weight="650" fill="#0f6e56">Shared folder</text><text x="786" y="112" font-size="14" fill="#5c665f">synced by the drive</text>
+        <g stroke="#0f6e56" stroke-width="2.5" fill="none"><path d="M732 98 h32"/><path d="M756 91 l9 7 -9 7"/><path d="M978 98 h-32"/><path d="M954 91 l-9 7 9 7"/></g>
+        <text x="770" y="40" font-size="14" fill="#5c665f">one at a time</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section class="slide wide appendix">
+  <p class="kicker">Appendix A.2</p>
+  <h2>Working together on a shared folder</h2>
+  <div class="body">
+    <ol style="margin:0;padding-left:24px;font-size:19px">
+      <li style="margin-bottom:10px"><b>Share the folder</b> in the cloud drive, as you share any folder there.</li>
+      <li style="margin-bottom:10px"><b>Keep it downloaded</b> on each Mac (in Finder: right-click it, Keep Downloaded or Make available offline), and let it finish syncing before you start.</li>
+      <li style="margin-bottom:10px"><b>Each person chooses it</b> in their own Folderhand: Choose on the welcome page, or the folder button in the bar; in the chooser, the cloud drive is in the sidebar.</li>
+      <li style="margin-bottom:10px"><b>One at a time.</b> If someone else has it open, Folderhand asks first. Two people at once overwrite each other's conversations.</li>
+      <li><b>Rules run only where someone said yes</b>: each person's yes is for their own Mac, and any change to RULES.md waits for a new one.</li>
+    </ol>
+    <div style="align-self:center">
+      <div class="dialog" role="img" aria-label="The question when someone else has the folder open.">
+        <div class="t">Folderhand</div>
+        <p id="in-use-words" style="margin:0"></p>
+        <div class="buttons"><span class="default">Cancel</span><span>Open anyway</span></div>
+      </div>
+      <p class="small" style="margin-top:12px">Folderhand's own words, for a folder a colleague had open for half an
+      hour.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Appendix B: Terminal -->
+<section class="slide step appendix">
+  <div class="words">
+    <p class="kicker">Appendix B</p>
+    <h2>Folderhand from Terminal</h2>
+    <p>Open Terminal (press Command and Space, type Terminal, press Return). Type <code>zsh</code> and a space, drag
+    the start file from the Folderhand folder into the window, press Return. The first time, it asks the welcome
+    page's questions one by one.</p>
+    <ol class="notes"><li>zsh, a space, and the start file dragged in.</li></ol>
+    <p class="tip">On your own folder: add <code>--folder</code>, a space, and drag your folder in after the start file.
+    Then <code>-c</code> carries on with the last conversation, <code>watch</code> runs RULES.md in this window,
+    <code>settings</code> asks the questions again.</p>
+  </div>
+  <figure class="shot dark" data-shot="start-command"><img src="../guide/img/start-command.png" alt="Terminal with the start command typed.">
+    <i data-at="0.5,40,51,24" data-n="1" data-side="right"></i></figure>
+</section>
+
+</div>
+<div id="nav"><button id="prev" aria-label="Previous slide">Back</button><span id="count"></span><button id="next" aria-label="Next slide">Next</button></div>
+<script src="shots.js"></script>
+<script>
+  // The words Folderhand's own tools gave on the demo Mac (make.py): the folder-in-use question and Stop's confirmation.
+  (() => {
+    const s = window.SHOTS || {};
+    if (s["in-use-words"] && s["in-use-words"].text) document.getElementById("in-use-words").textContent = s["in-use-words"].text;
+    if (s.stopped && s.stopped.confirm) document.getElementById("confirm-words").textContent = `"${s.stopped.confirm}"`;
+    // The Conversations page made in step 25: the first one Finder lists is the one marked.
+    const c = s["finder-conversations"], first = c && Object.keys(c.boxes || {})[0];
+    const m = document.querySelector("[data-box-first]");
+    if (m && first) { m.dataset.box = first; m.removeAttribute("data-box-first"); }
+  })();
+</script>
+<script src="deck.js"></script>
+</body>
+</html>

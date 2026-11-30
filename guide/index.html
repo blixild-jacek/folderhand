@@ -1,0 +1,240 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started with @TITLE@</title>
+<!-- brand -->
+<style>
+  /* Folderhand's brand, Blixild's style (brand; build.sh puts its typefaces and logos inside this page). */
+  :root {
+    --ink: #232B26; --soft: #5C665F; --line: #DCE2DD; --paper: #FBFBF8; --card: #ffffff; --accent: #0F6E56;
+    --wash: #E6F2EA; --code: #EEF1EE; --warn: #8a5a12; --warn-wash: #fbf3e4; --dlg: #ececec;
+    --sans: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    --serif: "Newsreader", Georgia, serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --ink: #e8ece9; --soft: #a9b3ac; --line: #2f3833; --paper: #141816; --card: #1b201d;
+      --accent: #5DCAA5; --wash: #1d2b23; --code: #222925; --warn: #e2b46a; --warn-wash: #2a2418; --dlg: #2b2f2d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 19px/1.55 var(--serif); }
+  main { max-width: 820px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font: 800 40px/1.12 var(--sans); margin: 0 0 12px; letter-spacing: -0.02em; }
+  h2 { font: 800 26px/1.2 var(--sans); margin: 56px 0 8px; display: flex; gap: 12px; align-items: baseline; letter-spacing: -0.01em; }
+  h2 .n { flex: none; width: 32px; height: 32px; background: var(--accent); color: var(--paper);
+    font: 800 17px var(--sans); display: inline-flex; align-items: center; justify-content: center; position: relative; top: -2px; }
+  h3 { font: 800 19px var(--sans); margin: 28px 0 4px; }
+  img.logo { display: block; height: 30px; margin: 0 0 40px; }
+  img.logo.dark { display: none; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) img.logo.light { display: none; }
+    :root:not([data-theme="light"]) img.logo.dark { display: block; } }
+  p, li { color: var(--ink); }
+  a { color: var(--accent); }
+  .lede { font-size: 20px; color: var(--soft); margin: 0 0 24px; }
+  .need { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 24px 0 0; }
+  .need div { background: var(--card); border: 1px solid var(--line); padding: 14px 16px; }
+  .need b { display: block; font: 800 18px var(--sans); }
+  code, kbd { font-family: ui-monospace, Menlo, monospace; font-size: 0.88em; background: var(--code);
+    border-radius: 5px; padding: 1px 6px; }
+  kbd { border: 1px solid var(--line); }
+  pre { background: var(--code); padding: 14px 16px; overflow-x: auto; font-size: 14px; line-height: 1.5; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  figure { margin: 20px 0 8px; }
+  figure img { width: 100%; height: auto; display: block; }
+  figure.browser img { border: 1px solid var(--line); }
+  figcaption { font-size: 14px; color: var(--soft); margin-top: 6px; }
+  .tip { background: var(--wash); padding: 12px 16px; margin: 16px 0; }
+  .note { background: var(--warn-wash); color: var(--ink); padding: 12px 16px; margin: 16px 0; }
+  .note b { color: var(--warn); }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 12px 0; }
+  td { border-top: 1px solid var(--line); padding: 8px 6px; vertical-align: top; }
+  td:first-child { white-space: nowrap; }
+  ul.safe { padding-left: 20px; }
+  .dialog { max-width: 470px; margin: 20px auto 8px; background: var(--dlg); border-radius: 12px; padding: 18px 20px 16px;
+    box-shadow: 0 0 0 0.5px rgba(0,0,0,.25), 0 12px 34px rgba(0,0,0,.22); font: 13.5px/1.45 -apple-system, BlinkMacSystemFont, sans-serif; }
+  .dialog .head { display: flex; gap: 12px; align-items: center; font-weight: 600; margin-bottom: 10px; }
+  .dialog .head svg { flex: none; }
+  .dialog p { margin: 0 0 8px; color: var(--ink); }
+  .dialog .site { font-weight: 600; }
+  .dialog .k { color: var(--soft); }
+  .dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .dialog .buttons span { border-radius: 6px; padding: 3px 12px; background: var(--card); border: 1px solid var(--line); }
+  .dialog .buttons .default { background: #0a66d8; border-color: #0a66d8; color: #fff; }
+  footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+  @media (max-width: 600px) { h1 { font-size: 30px; } td:first-child { white-space: normal; } }
+</style>
+</head>
+<body>
+<main>
+
+<img class="logo light" src="logo.svg" alt="@TITLE@"><img class="logo dark" src="logo-dark.svg" alt="@TITLE@">
+<h1>Getting started with @TITLE@</h1>
+<p class="lede">An AI helper for a folder of your files. You choose the folder and say what you need; it reads your
+files, writes new ones, runs small programs and keeps going until the job is done. Five minutes from here, it's working
+for you.</p>
+
+<div class="need">
+  <div><b>A Mac</b>with an Apple chip or an Intel processor.</div>
+  <div><b>A @AI_NAME@ key</b>from <a href="https://@AI_SITE@">@AI_SITE@</a>: sign in, then Copy API key.</div>
+  <div><b>A folder of your files</b>on this Mac, the one you want help with. Or drop your files into this
+  @TITLE@ folder and work here.</div>
+</div>
+
+<h2><span class="n">1</span>Double-click @TITLE@</h2>
+<p>In the folder, double-click <b>@TITLE@</b>. It opens in your browser. Nothing gets installed on your Mac: everything
+the agent needs is already inside the folder.</p>
+<p>The first time on each Mac, a page asks how you want it: the folder to work in (press <b>Choose</b> and pick the
+folder with your files; until you do, it's this @TITLE@ folder), the model (the AI that does the thinking; Qwen3.8 27B is
+a good start, and you can switch later), your @AI_NAME@ key, and web search (coming soon, so leave it off). Get the key
+at @AI_SITE@: sign in, then Copy API key. @TITLE@ checks it with @AI_NAME@ and keeps it in your Mac's Keychain, never in a
+folder.</p>
+<figure class="browser"><img src="../decks/img/setup-filled.png" alt="The first-start page in the browser: Welcome to @TITLE@, the folder chosen, the model list, the key field and Start.">
+<figcaption>The first start on a Mac: choose your folder, paste your key, press Start. For a start, pick a folder on
+this Mac; one in iCloud Drive or Dropbox shares the work (step 4).</figcaption></figure>
+<p>Then it runs a quick safety check of about 20 seconds (more about the safety in step 6), and opens.</p>
+<figure class="browser"><img src="../decks/img/view.png" alt="@TITLE@ in the browser: your conversations at the left, the chat in the middle, your folder's files at the right, and the bar along the top.">
+<figcaption>Three columns: your conversations in this folder, the chat, and your folder's files, which open in your
+Mac's own apps when you click them. The bar along the top: your folder (click it to open another), when the
+conversations were last saved, Rules, and Stop. With no tab open for 30 minutes, and no rules on, it stops by
+itself.</figcaption></figure>
+<p>Your conversations save themselves in your folder every half minute: a page for each in <code>Conversations</code>,
+which you can open and read, and the full record in the hidden <code>.@NAME@</code> folder. Double-click @TITLE@ again
+and it opens your folder on your last conversation, or the same page if it's still running.</p>
+
+<h2><span class="n">2</span>Or start it from Terminal</h2>
+<p>If you like the Terminal, or your Mac won't open @TITLE@ the first time (it can say so when the folder came as a zip
+from someone; after one start from the Terminal, the double-click works): open the Terminal app (press <kbd>⌘</kbd>
+<kbd>Space</kbd>, type <i>Terminal</i> and press Return), type <code>zsh</code> and a space, drag the <b>start</b> file
+from the @TITLE@ folder into the window, and press Return.</p>
+<figure><img src="img/start-command.png" alt="Terminal with the start command typed: zsh, a space and the path of the start file in the @TITLE@ folder.">
+<figcaption>Dragging the file types its full path for you.</figcaption></figure>
+<p>The first time on each Mac, it asks in the window how you want it. Press Return to keep the suggested answer.</p>
+<ul>
+  <li><b>Model:</b> the AI that does the thinking. Qwen3.8 27B is a good start; you can switch later.</li>
+  <li><b>Console:</b> the agent right in this Terminal window.</li>
+  <li><b>Browser:</b> the same agent in a browser tab, which is easier to read. You can have both.</li>
+  <li><b>Web search:</b> coming soon. Answer <code>n</code> for now.</li>
+  <li><b>Local models:</b> models from Ollama or LM Studio, if one runs on your Mac. Answer <code>n</code> unless it does.</li>
+</ul>
+<p>Then paste your @AI_NAME@ key and press Return. Nothing shows as you paste: that's on purpose. The agent checks the
+key with @AI_NAME@ and keeps it in your Mac's Keychain, never in the folder, so the folder can travel without it.</p>
+<figure><img src="img/key-accepted.png" alt="The first start: the model list, the console, browser and web search questions answered, then the @AI_NAME@ key pasted (nothing shows) and accepted.">
+<figcaption>The key was pasted after "Your @AI_NAME@ key". Nothing shows, and the next line says it works.</figcaption></figure>
+<p>Last, it runs a quick safety check of about 20 seconds (more about the safety in step 6). Then it starts.</p>
+<figure><img src="img/checking.png" alt="Terminal after the start: the sandbox check passed and the browser view's address.">
+</figure>
+
+<h2><span class="n">3</span>Ask it for something</h2>
+<p>Type what you need, as you would to a colleague, and press Return. Your words go to @AI_NAME@'s model; the files
+stay in the folder, and the agent reads only what the task needs. Here we asked about the meeting notes that were in
+the folder:</p>
+<figure><img src="img/console.png" alt="The agent in Terminal, answering with the three decisions from meeting-notes.txt.">
+<figcaption>The console: the agent read meeting-notes.txt and answered.</figcaption></figure>
+<p>The browser tab shows the same conversation, because it's the same agent:</p>
+<figure class="browser"><img src="img/browser-view.png" alt="The same conversation in the browser view.">
+<figcaption>The browser view, at an address on your own Mac.</figcaption></figure>
+<p>It doesn't only answer. Ask it to make something, and the result lands in the folder, beside your files:</p>
+<figure><img src="img/console-file.png" alt="The agent totaling the orders per customer from orders.csv and saving totals.csv.">
+<figcaption>"Total the orders in orders.csv for each customer and save the totals to totals.csv."</figcaption></figure>
+<p>After each task it also updates <code>HANDOFF.md</code>, a short note in the folder of what was asked, what was done
+and what's still open, so whoever opens the folder next knows where things stand.</p>
+<div class="tip"><b>Things to try:</b> turn a folder of photos into smaller copies for a website; clean up a messy
+spreadsheet and add monthly totals; read twenty PDFs and list the dates in them; describe a chore you do every Friday
+and ask for a small program that does it.</div>
+<p>To stop, press <kbd>Control</kbd> <kbd>C</kbd> in Terminal. Your conversation is saved in the folder. Next time, run
+<code>zsh</code> + the start file again; <code>zsh … start -c</code> carries on with the last conversation.</p>
+
+<h2><span class="n">4</span>Share the work</h2>
+<p>The folder you work in holds the work: your files, what the agent made and the conversations. Share it through
+iCloud Drive, Dropbox, Google Drive or OneDrive, and each person chooses it in their own @TITLE@, with their own
+@AI_NAME@ key, and picks up where the last one left off. Or, if you work in this @TITLE@ folder itself, send it as a zip
+(in Finder: right-click it, Compress): the agent goes with it.</p>
+<p>One of you at a time: if someone else has the folder open, the agent tells you who, and asks before it starts.</p>
+<figure><img src="img/in-use.png" alt="The agent saying a colleague has had the folder open for half an hour, and asking whether to open it anyway.">
+</figure>
+<div class="note"><b>Worth knowing:</b> your conversations travel with the folder, and so does anything the agent read
+from your files while you talked. Pass the folder only to people who may see that.</div>
+
+<h2><span class="n">5</span>Let it work while you're away</h2>
+<p>Press <b>Rules</b> in the bar. On the rules page, say when a job runs (when a file arrives in a folder, or at set
+times) and what to do, in plain words; read it back as @TITLE@ understood it, and press <b>Run these rules</b>. They run
+while @TITLE@ is open on your Mac, even with its tabs closed, and the bar says <b>Rules on</b>.</p>
+<figure class="browser"><img src="../decks/img/rules-waiting.png" alt="The rules page: a rule for new files in inbox, as understood, waiting for a yes.">
+<figcaption>A rule written on the rules page, waiting for your yes.</figcaption></figure>
+<p>The rules live in a file named <code>RULES.md</code> in your folder, one rule a heading, with what to do under it.
+You can also write it yourself (or edit it on the rules page, under RULES.md as text):</p>
+<pre><code># Rules for this folder
+
+## When a file is added to inbox/
+Read the new file and write a short summary of it to summaries/, named like the file. If it asks us to do
+something, list what and by when at the end of the summary.
+
+## Every weekday at 08:00
+Look at what changed in this folder since yesterday and update NEWS.md with a few lines about it.</code></pre>
+<p>Other starts you can use: <code>When a file changes in orders/</code>, <code>Every 2 hours</code>,
+<code>Every Monday at 09:00</code>. Add <code>Sites: example.com</code> for websites the agent may use while you're away,
+and <code>Limit: 40 runs a day</code> if you want a cap.</p>
+<p>From Terminal instead: start the agent with <code>watch</code> at the end: <code>zsh</code>, the start file, a space,
+<code>watch</code>. It shows the rules as it understood them, and runs nothing until you type <code>yes</code>.</p>
+<figure><img src="img/watch-rules.png" alt="The watching agent listing the rules it understood and asking to type yes.">
+</figure>
+<p>From then on it keeps an eye on the folder as long as the window stays open. Here a supplier's letter was dropped
+into <code>inbox/</code>, and a summary with the deadline appeared in <code>summaries/</code>:</p>
+<figure><img src="img/watch-run.png" alt="The watching agent noticing the new file in inbox and finishing the summary.">
+</figure>
+<p>Each run is written down in <code>.@NAME@/runs</code> and shows as a Mac notification. If anyone changes
+RULES.md, the rules wait until you say yes again, so nobody can quietly add work that runs on your Mac and your key.</p>
+
+<h2><span class="n">6</span>Why it's safe to say yes</h2>
+<p>macOS itself keeps the agent, and every program it starts, inside a locked room. In there:</p>
+<ul class="safe">
+  <li><b>It can't delete or rename your files.</b> It can make new ones and change files, so keep copies of anything
+  precious, as you would anyway.</li>
+  <li><b>It can't reach the internet on its own.</b> It talks to @AI_NAME@. Any other website pops up a question on
+  your screen first. The question names the site and the program on your Mac that's asking. Then it says, in the
+  agent's own words, what it wants there and why, with the command it's running and the request of yours it's working
+  on. If the agent gave no reason, the question says that too. Deny it, allow it once, or allow it while the agent
+  runs.</li>
+  <li><b>It never holds your key.</b> The key is added on the way out, outside the locked room.</li>
+  <li><b>It can't change its own rules,</b> its tools, your RULES.md, or plant a file that runs when someone
+  double-clicks it.</li>
+  <li><b>It's checked before it starts.</b> The 20-second check you saw tests these locks on your Mac every time the
+  agent's rules change.</li>
+</ul>
+<p>Here is how it went in a real conversation, where we asked for the title of a web page. The agent first said why,
+and opencode, the program it runs in, asked in its own window:</p>
+<figure><img src="img/console-web.png" alt="The agent saying it will open example.com to read the page title, and the question Permission required: WebFetch https://example.com, with Allow once, Allow always and Reject.">
+<figcaption>The agent's reason, then the first question, in the console.</figcaption></figure>
+<p>Allowed there, your Mac asks too, with the same reason in it. This is the question the agent can't answer for
+you:</p>
+<div class="dialog" role="img" aria-label="The question the agent asks before it reaches another website.">
+  <div class="head"><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><path d="M17 2 L32 28 H2 Z" fill="#f5c400" stroke="#c99a00" stroke-width="1.5" stroke-linejoin="round"/><rect x="15.6" y="10" width="2.8" height="10" rx="1.2" fill="#1d1d1d"/><circle cx="17" cy="23.6" r="1.6" fill="#1d1d1d"/></svg>@TITLE@: network</div>
+  <p>@TITLE@ wants to connect to:</p>
+  <p class="site">example.com:443</p>
+  <p><span class="k">Asked by:</span> opencode, the program the agent runs in<br><span class="k">The agent says:</span> I'll open example.com to read its home page title, since you asked me to check it.<br><span class="k">It is running:</span> webfetch: https://example.com<br><span class="k">Your request:</span> What is the title of the home page at example.com?</p>
+  <p>Allow it only if this fits what you asked.</p>
+  <div class="buttons"><span class="default">Deny</span><span>Allow once</span><span>Allow this session</span></div>
+</div>
+<p>Everything it sent to @AI_NAME@ and got back is kept in a log on your Mac, out of the agent's reach:
+<code>~/Library/Logs/@NAME@</code>.</p>
+
+<h2>All the commands</h2>
+<table>
+  <tr><td><code>zsh … start</code></td><td>Start the agent: the browser tab and the console, as you chose.</td></tr>
+  <tr><td><code>zsh … start -c</code></td><td>Carry on with the last conversation.</td></tr>
+  <tr><td><code>zsh … start run "…"</code></td><td>One task, from start to finish, without the chat.</td></tr>
+  <tr><td><code>zsh … start watch</code></td><td>Work while you're away, on the rules in RULES.md.</td></tr>
+  <tr><td><code>zsh … start settings</code></td><td>Choose the model, console, browser and web search again.</td></tr>
+  <tr><td><code>zsh … start check</code></td><td>Run the safety check again.</td></tr>
+</table>
+<p><code>…</code> is the folder: drag the start file into Terminal and it's filled in for you.</p>
+
+<footer>This guide is in the folder too, as Getting started.html. @TITLE@, a community project. Your key and your account: <a href="https://@AI_SITE@">@AI_SITE@</a>.</footer>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,452 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folderhand use cases</title>
+<!-- Folderhand's use-cases presentation. A small bakery's week,
+     run for real by make.py cases on the folder as built: every screenshot from that run, every result the file the
+     agent made (its text kept in shots.js), every picture drawn by Blixild AI's image model. Since 29 Nov 2026 the
+     bakery's folder is its own (~/Documents/Bakery, chosen for the app) and job 5's rule is written and accepted on the
+     rules page, with no Terminal. Arrow keys move. -->
+<link rel="stylesheet" href="deck.css">
+<style>
+  pre.file { margin: 0; padding: 14px 16px; background: var(--paper); border: 1px solid var(--line); font: 13.5px/1.45 ui-monospace, Menlo, monospace;
+    white-space: pre-wrap; overflow: hidden; max-height: 470px; }
+  .md table, .csv table { border-collapse: collapse; width: 100%; font-size: 15px; background: var(--paper); }
+  .csv table { font-size: 14px; }
+  .csv td, .csv th { padding: 3px 8px; }
+  .more { font-size: 14px; color: var(--muted); margin-top: 6px; }
+  .md th, .md td, .csv th, .csv td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+  .md th, .csv th { background: #f1f1ee; font-weight: 650; }
+  .md h1, .md h2, .md h3 { font-size: 20px; margin: 0 0 8px; }
+  .md p, .md li { font-size: 16px; margin: 0 0 6px; }
+  .md ul, .md ol { padding-left: 22px; margin: 0 0 8px; }
+  .result-img { width: 100%; border: 1px solid var(--line); background: #fff; display: block; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 18px; align-items: start; }
+  .three { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 32px; margin-top: 18px; align-items: start; }
+  .alt { display: grid; grid-template-columns: 96px 1fr 96px 1fr; gap: 12px 14px; font-size: 14.5px; line-height: 1.35; align-items: center; margin-top: 14px; }
+  .alt img { width: 96px; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+  .quote { font-size: 22px; line-height: 1.4; border-left: 4px solid var(--accent); padding: 4px 0 4px 18px; margin: 18px 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<section class="slide cover">
+  <div class="text">
+    <img class="logo" src="../brand/folderhand-logo.svg" alt="Folderhand">
+    <p class="kicker">Use cases</p>
+    <h1>A week of jobs from a small bakery</h1>
+    <p class="lede">Five things people hand Folderhand, done for real in the bakery's own folder, step by step.</p>
+    <div class="need">
+      <h3>The jobs</h3>
+      <ul><li>Photos for the website</li><li>The expenses, cleaned up</li><li>Every deadline in the letters</li>
+      <li>A flyer, with a picture drawn for it</li><li>Orders that arrive while nobody's at the desk</li></ul>
+    </div>
+    <p class="meta">Folderhand 0.6.0 &middot; every screenshot and result from one real run</p>
+  </div>
+  <div class="art" style="background-image:url(img/cover-use-cases.jpg)"></div>
+</section>
+
+<section class="slide wide one">
+  <h2>How every job goes</h2>
+  <div class="body diagram">
+    <svg viewBox="0 0 1150 420" role="img" aria-label="You write what you need; Folderhand works in the folder on your Mac and asks Blixild AI's model to think; the results land in the folder.">
+      <g font-size="18" fill="#1d1d1b">
+        <rect x="0" y="40" width="250" height="250" fill="#fff" stroke="#e3e1da"/>
+        <text x="22" y="80" font-weight="650" font-size="21">You</text>
+        <text x="22" y="118">say what you need,</text><text x="22" y="142">in plain words, in</text><text x="22" y="166">the browser</text>
+        <text x="22" y="230" fill="#6b6b66" font-size="16">"Make smaller copies</text><text x="22" y="252" fill="#6b6b66" font-size="16">of the photos..."</text>
+        <rect x="320" y="20" width="470" height="290" fill="#e7f1ed" stroke="#0f6e56" stroke-width="2"/>
+        <text x="344" y="58" font-weight="650" font-size="21" fill="#0f6e56">Folderhand, on your Mac</text>
+        <text x="344" y="92" font-size="16">reads, runs small programs, writes files,</text><text x="344" y="114" font-size="16">and shows you each step</text>
+        <rect x="344" y="140" width="420" height="146" fill="#fff" stroke="#e3e1da"/>
+        <text x="364" y="174" font-weight="650">Your folder: Documents/Bakery</text>
+        <text x="364" y="204" font-size="16">photos/   letters/   expenses.csv</text>
+        <text x="364" y="232" font-size="16" fill="#0f6e56">+ web/   deadlines.md   chart.svg   flyer.html</text>
+        <text x="364" y="266" font-size="15" fill="#6b6b66">never deleted, never renamed</text>
+        <rect x="860" y="40" width="290" height="250" fill="#1d1d1b"/>
+        <text x="884" y="80" font-weight="650" font-size="21" fill="#fff">Blixild AI</text>
+        <text x="884" y="118" fill="#e3e1da">the model thinks: what</text><text x="884" y="142" fill="#e3e1da">to read, what to run,</text><text x="884" y="166" fill="#e3e1da">what to write</text>
+        <text x="884" y="230" fill="#e3e1da" font-size="16">and draws the pictures</text>
+        <g stroke="#0f6e56" stroke-width="2.5" fill="none">
+          <path d="M254 165 h60"/><path d="M306 158 l9 7 -9 7"/>
+          <path d="M794 140 h60"/><path d="M846 133 l9 7 -9 7"/>
+          <path d="M856 200 h-60"/><path d="M804 193 l-9 7 9 7"/>
+        </g>
+      </g>
+      <text x="0" y="360" font-size="17" fill="#6b6b66">Your words, and what the agent reads from your files for the task, go to Blixild AI's model. What it makes, and the conversations, stay in your folder.</text>
+      <text x="0" y="388" font-size="17" fill="#6b6b66">Any other website needs your yes first.</text>
+    </svg>
+  </div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">The folder</p>
+    <h2>Monday morning</h2>
+    <p>The bakery's own folder, Bakery in Documents: this season's photos, the letters that came in, and a spreadsheet
+    of expenses typed in a hurry over three months. It was chosen once on Folderhand's first start, so a double-click
+    opens Folderhand there.</p>
+    <ol class="notes"><li>Photos from the camera, for the new website.</li><li>Five letters with things to do.</li><li>The expenses.</li></ol>
+  </div>
+  <figure class="shot" data-shot="uc-folder"><img src="img/uc-folder.png" alt="Finder: the bakery's folder with photos, letters and expenses.csv.">
+    <i data-box="photos" data-n="1" data-side="top"></i><i data-box="letters" data-n="2" data-side="top"></i><i data-box="expenses.csv" data-n="3" data-side="top"></i></figure>
+</section>
+
+<!-- 1. Photos -->
+<section class="slide section">
+  <div>
+    <p class="kicker">Job 1</p>
+    <h1>Photos for the website</h1>
+    <p class="lede">Six photos straight from the camera, too big for a web page. They need smaller copies, and a
+    sentence each for people who can't see them.</p>
+    <p class="small" id="photo-sizes"></p>
+  </div>
+  <div class="grid-photos" style="align-self:center">
+    <img src="sample/photos/cinnamon-buns.jpg" alt=""><img src="sample/photos/croissants.jpg" alt=""><img src="sample/photos/plum-tart.jpg" alt="">
+    <img src="sample/photos/rye-bread.jpg" alt=""><img src="sample/photos/shop.jpg" alt=""><img src="sample/photos/sourdough.jpg" alt="">
+  </div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Job 1, step 1</p>
+    <h2>Say what you need</h2>
+    <p class="quote" data-ask="uc-photos"></p>
+    <ol class="notes"><li>Typed in plain words, then Send.</li></ol>
+  </div>
+  <figure class="shot" data-shot="uc-photos-typed"><img src="img/uc-photos-typed.png" alt="The request typed in Folderhand.">
+    <i data-box="prompt" data-n="1" data-side="top"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Job 1, step 2</p>
+    <h2>It works through the photos</h2>
+    <p>It looks at what's in photos/, makes the copies with a tool that comes with every Mac, and opens each photo to
+    see what's in it. Each step shows as it happens.</p>
+    <ol class="notes"><li>Your request; its steps follow below it.</li></ol>
+  </div>
+  <figure class="shot" data-shot="uc-photos-steps"><img src="img/uc-photos-steps.png" alt="The agent's steps on the photos.">
+    <i data-box="asked" data-n="1"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Job 1, step 3</p>
+    <h2>Done, with a short report</h2>
+    <p>At the end it says what it made and where: all six photos in web/ at 1200 pixels wide, a sentence for each in
+    web/alt-text.md, and its note for whoever opens the folder next, HANDOFF.md, written.</p>
+  </div>
+  <figure class="shot" data-shot="uc-photos-answer"><img src="img/uc-photos-answer.png" alt="The agent's report on the photos."></figure>
+</section>
+
+<section class="slide wide">
+  <p class="kicker">Job 1, the result</p>
+  <h2>Six web copies, a fraction of the size</h2>
+  <div class="two">
+    <figure class="shot" data-shot="uc-web-finder"><img src="img/uc-web-finder.png" alt="Finder: the web folder with six smaller photos and alt-text.md."></figure>
+    <div id="size-table"></div>
+  </div>
+</section>
+
+<section class="slide wide">
+  <p class="kicker">Job 1, the result</p>
+  <h2>A sentence for each photo</h2>
+  <p class="small">web/alt-text.md, as the agent wrote it after looking at each photo. Websites show these to people
+  who use a screen reader.</p>
+  <div class="alt" id="alt-text"></div>
+</section>
+
+<!-- 2. Expenses -->
+<section class="slide section">
+  <div>
+    <p class="kicker">Job 2</p>
+    <h1>The expenses, cleaned up</h1>
+    <p class="lede">Three months typed in a hurry: dates three ways, dollar signs and commas, "Flour", "flour " and
+    "FLOUR", and one row typed twice.</p>
+    <pre class="file" data-input="expenses.csv" data-lines="12" style="max-height:300px"></pre>
+  </div>
+  <div class="art" style="background-image:url(img/uc-expenses.jpg)"></div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Job 2, step 1</p>
+    <h2>Say what's wrong and what you want</h2>
+    <p class="quote" data-ask="uc-expenses" style="font-size:17px"></p>
+  </div>
+  <figure class="shot" data-shot="uc-expenses-typed"><img src="img/uc-expenses-typed.png" alt="The expenses request typed in Folderhand.">
+    <i data-box="prompt" data-n="1" data-side="top"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Job 2, step 2</p>
+    <h2>It writes a small program and runs it</h2>
+    <p>For data like this it writes a few lines of code that do the cleaning, runs them, and checks the result.</p>
+    <ol class="notes"><li>Your request; its steps below it.</li></ol>
+  </div>
+  <figure class="shot" data-shot="uc-expenses-steps"><img src="img/uc-expenses-steps.png" alt="The agent's steps on the expenses.">
+    <i data-box="asked" data-n="1"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Job 2, step 3</p>
+    <h2>Its report</h2>
+    <p>Three files made: the clean copy with 24 rows (dates, amounts and categories in one form, the row typed twice and a
+    blank line gone), the monthly totals, and the chart. It also says how it read dates like 03/09/2026: day first,
+    since 28/10/2026 in the same file can only be read that way.</p>
+  </div>
+  <figure class="shot" data-shot="uc-expenses-answer"><img src="img/uc-expenses-answer.png" alt="The agent's report on the expenses."></figure>
+</section>
+
+<section class="slide wide">
+  <p class="kicker">Job 2, the result</p>
+  <h2>Monthly totals, and a chart</h2>
+  <div class="three">
+    <img class="result-img" src="img/results/chart.svg" alt="chart.svg, the bar chart the agent drew.">
+    <div class="csv" data-made="monthly.csv" data-rows="13"></div>
+  </div>
+</section>
+
+<!-- 3. Letters -->
+<section class="slide section">
+  <div>
+    <p class="kicker">Job 3</p>
+    <h1>Every deadline in the letters</h1>
+    <p class="lede">The mill, the landlord, the city, the insurer and the winter market each want something by a date.
+    Some cost money if missed.</p>
+    <ol id="letter-list" style="color:var(--muted)"></ol>
+  </div>
+  <div class="art" style="background-image:url(img/uc-letters.jpg)"></div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Job 3, step 1</p>
+    <h2>Ask for the list</h2>
+    <p class="quote" data-ask="uc-letters"></p>
+  </div>
+  <figure class="shot" data-shot="uc-letters-steps"><img src="img/uc-letters-steps.png" alt="The agent reading the letters.">
+    <i data-box="asked" data-n="1"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Job 3, step 2</p>
+    <h2>Its report</h2>
+    <p>deadlines.md, made from all five letters, soonest first, with the dates listed right in the answer.</p>
+  </div>
+  <figure class="shot" data-shot="uc-letters-answer"><img src="img/uc-letters-answer.png" alt="The agent's report on the letters."></figure>
+</section>
+
+<section class="slide wide one">
+  <p class="kicker">Job 3, the result</p>
+  <h2>deadlines.md, soonest first</h2>
+  <div class="md" data-made="deadlines.md" style="margin-top:14px"></div>
+</section>
+
+<!-- 4. Flyer -->
+<section class="slide section">
+  <div>
+    <p class="kicker">Job 4</p>
+    <h1>A flyer for the bake sale</h1>
+    <p class="lede">A picture drawn for it by Blixild AI's image model, and a page ready to print.</p>
+    <p class="quote" data-ask="uc-flyer" style="font-size:17px"></p>
+  </div>
+  <div class="art" id="flyer-picture"></div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Job 4, step 1</p>
+    <h2>It asks for a picture</h2>
+    <p>The agent has an image command: it describes the picture to Blixild AI's image model and saves what comes back
+    in images/. Every picture carries marks that say it was made by AI.</p>
+    <ol class="notes"><li>Your request; its steps below it.</li></ol>
+  </div>
+  <figure class="shot" data-shot="uc-flyer-steps"><img src="img/uc-flyer-steps.png" alt="The agent making the picture and the flyer.">
+    <i data-box="asked" data-n="1"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Job 4, step 2</p>
+    <h2>Its report</h2>
+    <p>It checked the picture's size, then built the flyer: A4 portrait, the picture on top, the headline, the date,
+    time and place, and a note on how to print it.</p>
+  </div>
+  <figure class="shot" data-shot="uc-flyer-answer"><img src="img/uc-flyer-answer.png" alt="The agent's report on the flyer."></figure>
+</section>
+
+<section class="slide wide">
+  <p class="kicker">Job 4, the result</p>
+  <h2>flyer.html, opened in a browser</h2>
+  <div class="two">
+    <img class="result-img" src="img/uc-flyer-page.png" alt="The flyer page as it prints." style="max-height:540px;width:auto;justify-self:center">
+    <div><p>Open it and print it on A4, or send it as it is. Ask for changes in plain words: "make the date bigger",
+    "add our phone number", "a version in Polish".</p></div>
+  </div>
+</section>
+
+<!-- 5. While away -->
+<section class="slide section">
+  <div>
+    <p class="kicker">Job 5</p>
+    <h1>Orders that arrive while nobody's at the desk</h1>
+    <p class="lede">A rule, written once on the rules page: when an order lands in orders/, add it to the baking list
+    under the day it's needed.</p>
+    <p class="small">Nothing to install, no Terminal: the rule runs while Folderhand is open on the shop's Mac.</p>
+  </div>
+  <div class="art" style="background-image:url(img/uc-away.jpg)"></div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Job 5, step 1</p>
+    <h2>Write the rule</h2>
+    <p>Rules in the bar opens the rules page. When, which folder, and what to do, in plain words.</p>
+    <ol class="notes"><li>When a file is added to...</li><li>...orders, made for it in Bakery.</li><li>What to do with each new order.</li><li>Add rule.</li></ol>
+  </div>
+  <figure class="shot" data-shot="uc-rules-add"><img src="img/uc-rules-add.png" alt="The rules page's form: a file added to orders, and what to do.">
+    <i data-box="kind" data-n="1"></i><i data-box="dir" data-n="2" data-side="right"></i><i data-box="task" data-n="3"></i><i data-box="add" data-n="4"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Job 5, step 2</p>
+    <h2>Read it back, say yes</h2>
+    <p>The rule as Folderhand understood it. Nothing runs until the person at this Mac says yes, since it will run
+    with their key without asking.</p>
+    <ol class="notes"><li>The rule, as understood.</li><li>Run these rules on this computer.</li></ol>
+  </div>
+  <figure class="shot" data-shot="uc-rules-waiting"><img src="img/uc-rules-waiting.png" alt="The rule listed, waiting for a yes.">
+    <i data-box="list" data-n="1"></i><i data-box="accept" data-n="2"></i></figure>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">Job 5, step 3</p>
+    <h2>An order arrives</h2>
+    <p>A cafe's order email was saved into orders/. Folderhand noticed it, read it and updated the baking list. The
+    rules page keeps a list of every run, under Latest runs.</p>
+    <ol class="notes"><li>The rules are on: running on this Mac.</li><li>The rule that fired.</li></ol>
+    <pre class="file" data-input="orders/hill-street-cafe.txt" style="font-size:12px;max-height:230px"></pre>
+  </div>
+  <figure class="shot" data-shot="uc-rules-on"><img src="img/uc-rules-on.png" alt="The rules page: on, the rule running on this computer.">
+    <i data-box="state" data-n="1"></i><i data-box="list" data-n="2"></i></figure>
+</section>
+
+<section class="slide wide one">
+  <p class="kicker">Job 5, the result</p>
+  <h2>baking-list.md</h2>
+  <div class="md" data-made="baking-list.md" style="margin-top:14px"></div>
+</section>
+
+<section class="slide step">
+  <div class="words">
+    <p class="kicker">The folder, Friday</p>
+    <h2>Everything in one place</h2>
+    <p>What Folderhand made this week sits beside the bakery's own files, with every conversation saved as it went.
+    Nothing was deleted or renamed. In Folderhand's Files column, a click opens any of it in your Mac's own app.</p>
+    <ol class="notes"><li>The web copies of the photos.</li><li>The deadlines.</li><li>The flyer.</li><li>The baking list the rule keeps.</li><li>Every conversation, as a page.</li></ol>
+  </div>
+  <figure class="shot" data-shot="uc-after"><img src="img/uc-after.png" alt="Finder: the bakery's folder at the end of the week.">
+    <i data-box="web" data-n="1" data-side="top"></i><i data-box="deadlines.md" data-n="2" data-side="top"></i><i data-box="flyer.html" data-n="3" data-side="left"></i><i data-box="baking-list.md" data-n="4" data-side="top"></i><i data-box="Conversations" data-n="5" data-side="top"></i></figure>
+</section>
+
+<section class="slide cover">
+  <div class="text">
+    <img class="logo" src="../brand/folderhand-logo.svg" alt="Folderhand">
+    <p class="kicker">Your turn</p>
+    <h1>What would you hand it?</h1>
+    <p class="lede">A folder of invoices to total. Twenty PDFs to search for dates. Product photos to resize every week.
+    A chore you do every Friday, written down once as a rule.</p>
+    <div class="need">
+      <h3>Start here</h3>
+      <ul><li>The getting-started presentation: from the zip to the first finished job</li></ul>
+    </div>
+  </div>
+  <div class="art" style="background-image:url(img/cover-getting-started.jpg)"></div>
+</section>
+
+</div>
+<div id="nav"><button id="prev" aria-label="Previous slide">Back</button><span id="count"></span><button id="next" aria-label="Next slide">Next</button></div>
+<script src="shots.js"></script>
+<script>
+  // The files the agent made and the inputs it was given, from the run (make.py cases keeps their text in shots.js).
+  (() => {
+    const S = window.SHOTS || {}, made = (S.files || {}).text || {}, inputs = (S.inputs || {}).text || {};
+    const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>");
+    const md = (text) => {   // headings, lists, tables and paragraphs: what these files use
+      const out = [], lines = text.split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        const l = lines[i];
+        if (/^\|/.test(l)) {
+          const rows = [];
+          while (i < lines.length && /^\|/.test(lines[i])) rows.push(lines[i++]);
+          i--;
+          const cells = (r) => r.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+          const body = rows.filter((r) => !/^\|[\s:|-]+\|$/.test(r));
+          out.push("<table>" + body.map((r, j) => "<tr>" + cells(r).map((c) => j ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`).join("") + "</tr>").join("") + "</table>");
+        } else if (/^#+ /.test(l)) out.push(`<h3>${inline(l.replace(/^#+ /, ""))}</h3>`);
+        else if (/^\s*[-*] /.test(l)) out.push(`<ul><li>${inline(l.replace(/^\s*[-*] /, ""))}</li></ul>`);
+        else if (l.trim()) out.push(`<p>${inline(l)}</p>`);
+      }
+      return out.join("").replace(/<\/ul><ul>/g, "");
+    };
+    const csv = (text, max) => {
+      const all = text.trim().split("\n"), rows = all.slice(0, max + 1).map((r) => r.split(","));
+      const more = all.length - 1 - max;
+      return "<table>" + rows.map((r, j) => "<tr>" + r.map((c) => j ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join("") + "</tr>").join("") + "</table>" +
+        (more > 0 ? `<p class="more">and ${more} more rows in the file</p>` : "");
+    };
+    for (const e of document.querySelectorAll("[data-made]")) {
+      const t = made[e.dataset.made];
+      if (!t) { e.textContent = `(${e.dataset.made} was not made in this run)`; continue; }
+      e.innerHTML = e.classList.contains("csv") ? csv(t, Number(e.dataset.rows || 20)) : md(t);
+    }
+    for (const e of document.querySelectorAll("[data-input]")) {
+      const t = inputs[e.dataset.input] || "";
+      e.textContent = e.dataset.lines ? t.split("\n").slice(0, Number(e.dataset.lines)).join("\n") + "\n..." : t;
+    }
+    for (const e of document.querySelectorAll("[data-ask]")) e.textContent = `"${((S.asks || {}).text || {})[e.dataset.ask] || ""}"`;
+    const letters = (S.inputs || {}).letters || {};
+    document.getElementById("letter-list").innerHTML = Object.keys(letters).map((f) => `<li>letters/${esc(f)}</li>`).join("");
+    const sizes = (S.files || {}).sizes || {}, kb = (b) => `${Math.round(b / 1024)} KB`;
+    const photos = Object.keys(sizes).filter((k) => k.startsWith("photos/"));
+    if (photos.length) {
+      const a = sizes[photos[0]];
+      document.getElementById("photo-sizes").textContent = `Each ${a.w} x ${a.h} pixels, ${photos.map((p) => kb(sizes[p].bytes)).join(", ")}.`;
+    }
+    const rows = photos.map((p) => {
+      const name = p.slice(7), web = Object.keys(sizes).find((k) => k.startsWith("web/") && k.slice(4).replace(/\.\w+$/, "") === name.replace(/\.\w+$/, ""));
+      const w = web ? sizes[web] : null;
+      return `<tr><td>${esc(name)}</td><td>${sizes[p].w} x ${sizes[p].h}, ${kb(sizes[p].bytes)}</td><td>${w ? `${w.w} x ${w.h}, ${kb(w.bytes)}` : "not made"}</td></tr>`;
+    });
+    document.getElementById("size-table").innerHTML = `<table class="plain"><tr><th>Photo</th><th>From the camera</th><th>For the web</th></tr>${rows.join("")}</table>`;
+    // alt-text.md: one line per photo; shown beside the web copy it describes.
+    const alt = made["web/alt-text.md"] || "", webs = Object.keys(sizes).filter((k) => k.startsWith("web/"));
+    const box = document.getElementById("alt-text");
+    for (const w of webs) {
+      const base = w.slice(4).replace(/\.\w+$/, ""), line = alt.split("\n").find((l) => l.includes(base));
+      if (!line) continue;
+      box.insertAdjacentHTML("beforeend", `<img src="img/results/${esc(w)}" alt=""><div>${inline(line.replace(/^\s*[-*]\s*/, ""))}</div>`);
+    }
+    const pics = (S.files || {}).pictures || [];
+    if (pics.length) {
+      const f = document.getElementById("flyer-picture");
+      f.style.backgroundImage = `url("img/results/${pics[0]}")`;
+    }
+  })();
+</script>
+<script src="deck.js"></script>
+</body>
+</html>

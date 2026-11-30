@@ -1,0 +1,55 @@
+{
+  "_": "The AI providers besides Blixild AI that the kit's agent can use with a person's own key, so there is no lock-in to Blixild AI. One line of one file adds a provider: read by fallback-agent-providers.js, which the network filter (fallback-agent-net.js) and the agent's tools (fallback-agent-tools.js) both load. base: the service's address, as the SDK calls it. sdk: the package opencode has bundled for it (the agent has no npm). auth: how its key goes in a request (bearer: Authorization; x-api-key: Anthropic's; x-goog-api-key: Google's); the filter adds it, the sandbox only has a placeholder. paths: the only paths the filter passes (regexes on the whole upstream path), so the agent can reach a model but not the account's other calls (files, fine-tunes, keys). models: how its model list is asked (list: path, and the headers it needs; shape: data = {data:[{id}]}, google = {models:[{name, supportedGenerationMethods}]}), the ids kept and dropped by regex (the text models, not its embeddings, speech or pictures). limit: the context and output sizes opencode is told for every model of it, which are cautious (it has no models.dev list; a model with more room still works).",
+  "providers": {
+    "openai": {
+      "name": "OpenAI",
+      "site": "platform.openai.com/api-keys",
+      "sdk": "@ai-sdk/openai",
+      "base": "https://api.openai.com/v1",
+      "auth": "bearer",
+      "paths": ["^/v1/(responses|chat/completions)$", "^/v1/models$"],
+      "models": { "list": { "path": "/models", "shape": "data" }, "keep": "^(gpt-|o[0-9]|chatgpt-)", "drop": "(audio|realtime|transcribe|tts|image|search|embedding|moderation|instruct|codex|preview|diarize)" },
+      "limit": { "context": 128000, "output": 16384 }
+    },
+    "anthropic": {
+      "name": "Anthropic",
+      "site": "console.anthropic.com/settings/keys",
+      "sdk": "@ai-sdk/anthropic",
+      "base": "https://api.anthropic.com/v1",
+      "auth": "x-api-key",
+      "paths": ["^/v1/messages(/count_tokens)?$", "^/v1/models$"],
+      "models": { "list": { "path": "/models", "shape": "data", "headers": { "anthropic-version": "2023-06-01" } }, "keep": "^claude-", "drop": "^$" },
+      "limit": { "context": 200000, "output": 8192 }
+    },
+    "google": {
+      "name": "Google Gemini",
+      "site": "aistudio.google.com/apikey",
+      "sdk": "@ai-sdk/google",
+      "base": "https://generativelanguage.googleapis.com/v1beta",
+      "auth": "x-goog-api-key",
+      "paths": ["^/v1beta/models/[A-Za-z0-9._-]+:(generateContent|streamGenerateContent|countTokens)$", "^/v1beta/models(/[A-Za-z0-9._-]+)?$"],
+      "models": { "list": { "path": "/models?pageSize=200", "shape": "google" }, "keep": "^gemini-", "drop": "(embedding|image|tts|audio|live|aqa|learnlm|robotics)" },
+      "limit": { "context": 200000, "output": 8192 }
+    },
+    "mistral": {
+      "name": "Mistral",
+      "site": "console.mistral.ai/api-keys",
+      "sdk": "@ai-sdk/openai-compatible",
+      "base": "https://api.mistral.ai/v1",
+      "auth": "bearer",
+      "paths": ["^/v1/chat/completions$", "^/v1/models$"],
+      "models": { "list": { "path": "/models", "shape": "data" }, "keep": "^(mistral|ministral|magistral|devstral|codestral|pixtral)", "drop": "(embed|moderation|ocr|voxtral|transcribe)" },
+      "limit": { "context": 128000, "output": 8192 }
+    },
+    "openrouter": {
+      "name": "OpenRouter",
+      "site": "openrouter.ai/settings/keys",
+      "sdk": "@ai-sdk/openai-compatible",
+      "base": "https://openrouter.ai/api/v1",
+      "auth": "bearer",
+      "paths": ["^/api/v1/chat/completions$", "^/api/v1/models$"],
+      "models": { "list": { "path": "/models", "shape": "data" }, "keep": "^(anthropic|openai|google|deepseek|qwen|meta-llama|mistralai|x-ai|moonshotai|z-ai)/", "drop": "(embed|:free$|audio|image|preview|beta|instruct)", "max": 60 },
+      "limit": { "context": 128000, "output": 8192 }
+    }
+  }
+}

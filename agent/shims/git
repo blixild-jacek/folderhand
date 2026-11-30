@@ -1,0 +1,28 @@
+#!/bin/sh
+# Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
+# SPDX-License-Identifier: Apache-2.0
+# git (and, as python3, python3) for the agent without Apple's install prompt: the first one on PATH after this
+# folder, macOS's own in /usr/bin only where the Command Line Tools or Xcode are installed (without them it is a stub
+# that asks to install them); otherwise a quiet failure. fallback-agent.sh puts this folder first on PATH, so
+# Safehouse's and opencode's own git lookups never bring up the prompt on a Mac without the tools (the portable
+# folder). Shell built-ins only. FALLBACK_AGENT_XCODE_SELECT: another
+# xcode-select, to try a Mac without the tools (opencode-fence-check.sh).
+# The program found is run with this folder off PATH: macOS's /usr/bin/python3 itself runs the first python3 on PATH,
+# which was this file again, for ever (27 Nov 2026: the agent hung at its start on a Mac with the Command Line Tools
+# and no other Python; git doesn't do that, but gets the same PATH).
+me=${0##*/}
+here=$(cd "${0%/*}" && pwd -P)
+IFS=:
+rest=
+for d in $PATH; do
+  [ "$(cd "$d" 2>/dev/null && pwd -P)" = "$here" ] || rest=${rest:+$rest:}$d
+done
+for d in $rest; do
+  [ -x "$d/$me" ] && [ ! -d "$d/$me" ] || continue
+  case "$d" in /usr/bin) "${FALLBACK_AGENT_XCODE_SELECT:-/usr/bin/xcode-select}" -p >/dev/null 2>&1 || continue ;; esac
+  PATH=$rest
+  export PATH
+  exec "$d/$me" "$@"
+done
+echo "$me: not on this Mac (macOS's Command Line Tools aren't installed)" >&2
+exit 127

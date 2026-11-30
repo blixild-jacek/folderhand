@@ -1,0 +1,115 @@
+/* Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Folderhand's presentations (getting-started.html, use-cases.html): one 1280 x 720 slide at a time, scaled to the
+   window (deck.js); every slide a page when printed. Folderhand's brand in Blixild's style (brand/): Bricolage Grotesque for headings, Newsreader for text, no
+   monospace outside code; Blixild's ink, paper, wax and hairlines, Folderhand's own green; square corners. */
+@import url("../brand/fonts.css");
+:root {
+  --bg: #FBFBF8; --paper: #ffffff; --ink: #232B26; --muted: #5C665F; --line: #DCE2DD; --accent: #0F6E56;
+  --wash: #E6F2EA; --mark: #0F6E56; --code: #EEF1EE;
+  --sans: "Bricolage Grotesque", system-ui, sans-serif; --serif: "Newsreader", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #2a2a28; }
+body { font: 21px/1.42 var(--serif); color: var(--ink); }
+#stage { position: fixed; left: 50%; top: calc(50% - 16px); width: 1280px; height: 720px; transform-origin: 50% 50%; }
+.slide { position: absolute; inset: 0; background: var(--bg); overflow: hidden; display: none; padding: 52px 64px 56px; }
+.slide.on { display: block; }
+.slide h1 { font: 800 54px/1.06 var(--sans); margin: 0 0 18px; letter-spacing: -0.02em; }
+.slide h2 { font: 800 34px/1.12 var(--sans); margin: 0 0 14px; letter-spacing: -0.015em; }
+.slide p { margin: 0 0 12px; }
+.slide .lede { font-size: 24px; color: var(--muted); }
+.slide .small { font-size: 16px; color: var(--muted); }
+.slide code { font: 0.86em ui-monospace, Menlo, monospace; background: var(--code); padding: 1px 6px; border-radius: 4px; }
+.slide b { font-weight: 650; }
+.slide a { color: var(--accent); }
+.kicker { font-size: 18px; color: var(--accent); margin: 0 0 10px; font-weight: 500; }
+.foot { position: absolute; left: 64px; right: 64px; bottom: 20px; display: flex; justify-content: space-between;
+  align-items: center; font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+.foot img { height: 18px; display: block; }
+img.logo { height: 44px; display: block; margin: 0 0 34px; }
+
+/* The cover and section slides: a picture from the image model on the right. The cover's words in a column of their
+   own: the logo, the title, one sentence, then what you need and how long it takes at its foot. */
+.cover { display: none; padding: 0; }
+.cover.on { display: grid; grid-template-columns: 600px 1fr; }
+.cover .text { padding: 60px 56px 46px 72px; display: flex; flex-direction: column; }
+.cover .text img.logo { margin-bottom: 64px; align-self: flex-start; }
+.cover .art { background-size: cover; background-position: right center; border-left: 1px solid var(--line); }   /* the pictures keep their subject on the right */
+.cover h1 { font-size: 56px; line-height: 1.04; margin-bottom: 22px; }
+.cover .lede { font-size: 23px; line-height: 1.4; }
+.need { margin-top: auto; border-top: 1px solid var(--line); padding-top: 16px; }
+.need h3 { font: 700 13px var(--sans); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 10px; }
+.need ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 18px; }
+.need li { display: flex; gap: 12px; align-items: baseline; }
+.need li::before { content: ""; width: 9px; height: 9px; background: var(--accent); flex: none; }
+.cover .meta { font: 500 14px var(--sans); color: var(--muted); margin: 16px 0 0; }
+.section.on { display: grid; grid-template-columns: 1fr 520px; gap: 48px; align-items: center; }
+.section .art { height: 100%; background-size: cover; background-position: center; border: 1px solid var(--line); }
+.section ol { margin: 8px 0 0; padding-left: 26px; color: var(--muted); }
+
+/* A step: the words on the left, the screenshot with its marks on the right. */
+.step.on { display: grid; grid-template-columns: 330px 1fr; gap: 40px; align-items: start; }
+.step .words { padding-top: 6px; }
+.step ol.notes { margin: 18px 0 0; padding: 0; list-style: none; counter-reset: n; font-size: 18px; }
+.step ol.notes li { position: relative; padding: 0 0 12px 38px; counter-increment: n; }
+.step ol.notes li::before { content: counter(n); position: absolute; left: 0; top: 2px; width: 26px; height: 26px;
+  background: var(--mark); color: #fff; font: 800 15px/26px var(--sans); text-align: center; }
+.step .tip { margin-top: 14px; padding: 10px 14px; background: var(--wash); font-size: 16px; }
+
+figure.shot { position: relative; margin: 0; border: 1px solid var(--line); background: var(--paper); align-self: center;
+  justify-self: center; max-width: 100%; }   /* its width set by deck.js from the picture's shape, so it fits the slide */
+figure.shot img { display: block; width: 100%; height: auto; }
+pre.file { margin: 0; padding: 18px 22px; background: var(--paper); border: 1px solid var(--line); font: 15px/1.45 ui-monospace, Menlo, monospace;
+  white-space: pre-wrap; overflow: hidden; max-height: 520px; }
+pre.file .name { display: block; font: 700 14px var(--sans); color: var(--muted); margin-bottom: 10px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+.card-box { border: 1px solid var(--line); background: var(--paper); padding: 20px 22px; }
+.card-box h3 { font: 800 20px var(--sans); margin: 0 0 10px; }
+.card-box ul { margin: 0; padding-left: 20px; font-size: 18px; }
+.card-box li { margin-bottom: 6px; }
+.card-box.green { border-color: var(--accent); background: var(--wash); }
+.appendix .kicker { color: var(--muted); }
+.thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 10px; }
+.thumbs figure { margin: 0; }
+.thumbs img { display: block; width: 100%; height: 150px; object-fit: cover; object-position: top center; border: 1px solid var(--line); background: var(--paper); }
+.thumbs figcaption { font-size: 15px; color: var(--muted); margin-top: 8px; }
+figure.shot.dark { border-color: #111; }
+figure.shot .box { position: absolute; border: 3px solid var(--mark); pointer-events: none; }
+figure.shot .badge { position: absolute; width: 30px; height: 30px; background: var(--mark); color: #fff;
+  font: 800 16px/30px var(--sans); text-align: center; pointer-events: none; outline: 3px solid #fff; }
+figure.shot figcaption { position: absolute; left: 0; right: 0; top: 100%; margin-top: 8px; font-size: 15px; color: var(--muted); }
+
+/* A wide picture, a diagram or a result. */
+.wide .body { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; margin-top: 18px; }
+.wide.one .body { grid-template-columns: 1fr; }
+.diagram svg { display: block; width: 100%; height: auto; }
+.diagram text { font-family: var(--serif); }
+.diagram text[font-weight] { font-family: var(--sans); font-weight: 800; }
+table.plain { border-collapse: collapse; width: 100%; font-size: 17px; }
+table.plain td, table.plain th { border-top: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
+table.plain th { font: 800 16px var(--sans); border-top: 0; }
+.grid-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.grid-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.dialog { background: #ececec; border-radius: 12px; padding: 18px 20px 16px; font: 15px/1.45 -apple-system, sans-serif;
+  border: 1px solid #c9c9c9; max-width: 520px; }
+.dialog .t { font-weight: 650; margin-bottom: 8px; }
+.dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.dialog .buttons span { border-radius: 6px; padding: 3px 14px; background: #fff; border: 1px solid #c9c9c9; }
+.dialog .buttons .default { background: #0a66d8; border-color: #0a66d8; color: #fff; }
+
+/* The controls under the slide (not printed). */
+#nav { position: fixed; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 12px; align-items: center;
+  font: 13px var(--sans); color: #cfcfca; }
+#nav button { font: inherit; background: none; border: 1px solid #55554f; color: #e8e8e3; padding: 3px 12px; cursor: pointer; }
+
+@media print {
+  @page { size: 1280px 720px; margin: 0; }
+  html, body { background: none; height: auto; }
+  #stage { position: static; transform: none !important; width: 1280px; height: auto; }
+  .slide { position: relative; display: block; width: 1280px; height: 720px; page-break-after: always; }
+  .cover { display: grid; grid-template-columns: 600px 1fr; }
+  .section { display: grid; grid-template-columns: 1fr 520px; gap: 48px; align-items: center; }
+  .step { display: grid; grid-template-columns: 330px 1fr; gap: 40px; align-items: start; }
+  #nav { display: none; }
+}

@@ -1,0 +1,15 @@
+#!/bin/zsh
+# Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
+# SPDX-License-Identifier: Apache-2.0
+# The Folderhand app's whole program (app/app, built into FOLDER/TITLE.app/Contents/MacOS/NAME by build.sh):
+# start the folder's launcher in app mode, in the background, and return, so nothing waits on the app. The launcher
+# does the rest: the first start in the browser, the sandbox check, the agent, the browser view with its Stop bar, and
+# its own log. It finds the folder by its own place:
+# TITLE.app sits in the folder (a copy macOS runs from elsewhere, App Translocation, is phase 2's).
+app=${0:A:h:h:h}
+launch=${app:h}/.@NAME@/agent/launch
+if [[ ! -f $launch ]]; then
+  /usr/bin/osascript -e 'display alert "@TITLE@" message "Keep @TITLE@ in its folder, next to the files it works on, and open it from there."'
+  exit 1
+fi
+/bin/zsh "$launch" app < /dev/null > /dev/null 2>&1 &!

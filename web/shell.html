@@ -1,0 +1,110 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@TITLE@: @FOLDER@</title>
+<!-- The browser view as Folderhand's own page: three columns (conversations, chat, the
+folder, whose files open in the Mac's own apps) under Folderhand's header. Served by the kit's door
+(fallback-agent-tools.js web-door) for the page itself, after the first start: the header with the brand, the folder, when
+the conversations were last saved, Rules and Stop; the conversations of this folder on the left; the chat in the middle,
+which is opencode's page for the folder (shell.js sets its layout and the door trims it, inner.js) in a frame; the
+folder's files on the right, which open in the Mac's own apps. The names are filled in by the door. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M0 0H13L18 5H32V32H0Z' fill='%230F6E56'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/folderhand/brand.css">
+<style>
+  :root { --bg: #FBFBF8; --card: #fff; --text: #232B26; --muted: #5C665F; --line: #DCE2DD; --accent: #0F6E56; --mint: #5DCAA5; --tint: #E3F1EB; --hover: #F1F4F1;
+    --bar: #232B26; --barText: #FBFBF8; --left: 252px; --right: 300px;
+    --sans: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; --serif: "Newsreader", Georgia, serif; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #131010; --card: #1a1f1c; --text: #eef1ee; --muted: #a6b0a9; --line: #2f3632; --accent: #5DCAA5; --tint: #1f3a31; --hover: #232a26;
+    --bar: #0d100e; --barText: #eef1ee; } }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 var(--serif); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  #app { display: grid; grid-template-rows: 48px minmax(0, 1fr); height: 100%; }
+  header { display: flex; align-items: center; gap: 10px; padding: 0 12px 0 16px; background: var(--bar); color: var(--barText); }
+  .brand { display: flex; align-items: center; gap: 9px; font: 800 17px var(--sans); letter-spacing: -0.01em; margin-right: 6px; }
+  .brand svg { display: block; }
+  .tab { display: none; border: 0; background: transparent; padding: 6px 10px; font: 600 13px var(--sans); color: var(--barText); }
+  #folder { border: 0; background: transparent; font: 400 15px var(--serif); color: #c9d1cb; text-decoration: underline dotted; text-underline-offset: 4px;
+    padding: 4px 6px; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #saved { font: 500 13px var(--sans); color: #9fb0a5; }
+  .grow { flex: 1; }
+  .hbtn { border: 0; background: transparent; padding: 6px 12px; font: 600 14px var(--sans); color: var(--barText); display: flex; gap: 7px; align-items: center; }
+  .hbtn:hover { background: rgba(255,255,255,.08); }
+  .dot { width: 8px; height: 8px; background: var(--mint); display: none; }
+  .on .dot { display: block; }
+  #stop { border: 0; background: var(--barText); color: var(--bar); padding: 6px 16px; font: 700 14px var(--sans); margin-left: 4px; }
+  main { display: grid; grid-template-columns: var(--left) minmax(0, 1fr) var(--right); min-height: 0; position: relative; }
+  aside { background: var(--card); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  #sessions { border-right: 1px solid var(--line); }
+  #files { border-left: 1px solid var(--line); }
+  .colhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 14px 10px; }
+  .colhead h2 { margin: 0; font: 800 16px var(--sans); letter-spacing: -0.01em; }
+  .small { border: 1px solid var(--line); background: transparent; padding: 4px 10px; font: 600 13px var(--sans); }
+  .small:hover { background: var(--hover); }
+  .list { flex: 1; overflow-y: auto; min-height: 0; padding: 0 8px 12px; }
+  .row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px 8px; min-width: 0; }
+  .row:hover { background: var(--hover); }
+  .row.active { background: var(--tint); }
+  .row .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+  .row .m { flex: none; font: 500 12px var(--sans); color: var(--muted); }
+  .session { display: block; padding: 8px 10px; }
+  .session .t { display: block; font-weight: 500; }
+  .session .m { display: block; margin-top: 1px; }
+  .empty { color: var(--muted); padding: 10px 10px; font-size: 14px; }
+  .crumbs { display: flex; flex-wrap: wrap; gap: 2px; padding: 0 14px 8px; font: 600 13px var(--sans); color: var(--muted); }
+  .crumbs button { border: 0; background: transparent; padding: 2px 4px; color: var(--muted); }
+  .crumbs button:hover { color: var(--text); text-decoration: underline; }
+  .crumbs button:last-child { color: var(--text); }
+  .hint { padding: 0 14px 8px; font-size: 13px; color: var(--muted); }
+  .ico { flex: none; width: 20px; height: 20px; display: grid; place-items: center; }
+  .ico svg { display: block; }
+  #toast { margin: 0 8px 10px; padding: 8px 10px; background: var(--tint); font: 500 13px var(--sans); display: none; }
+  #chat { min-width: 0; min-height: 0; background: var(--bg); }
+  iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
+  @media (max-width: 1180px) { :root { --left: 210px; --right: 250px; } }
+  @media (max-width: 900px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+    .tab { display: block; }
+    aside { position: absolute; top: 0; bottom: 0; width: min(86vw, 320px); z-index: 5; display: none; box-shadow: 0 0 24px rgba(0,0,0,.25); }
+    #sessions { left: 0; } #files { right: 0; }
+    .show-left #sessions, .show-right #files { display: flex; }
+    #folder { max-width: 22vw; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M0 0H13L18 5H32V32H0Z" fill="#5DCAA5"/></svg>@TITLE@</div>
+    <button class="tab" id="tab-left">Conversations</button><button class="tab" id="tab-right">Files</button>
+    <button id="folder" title="Open another folder">@FOLDER@</button>
+    <span id="saved"></span>
+    <span class="grow"></span>
+    <button class="hbtn" id="rules"><span class="dot"></span><span id="rules-text">Rules</span></button>
+    <button class="hbtn" id="settings" title="The AI service, the model and web search">Settings</button>
+    <button class="hbtn" id="folderhand-undo-button" title="Put the files the last task changed back as they were">Undo last task</button>
+    <button id="stop">Stop</button>
+  </header>
+  <main>
+    <aside id="sessions">
+      <div class="colhead"><h2>Conversations</h2><button class="small" id="new">New</button></div>
+      <div class="list" id="session-list"></div>
+    </aside>
+    <section id="chat"></section>
+    <aside id="files">
+      <div class="colhead"><h2>Files</h2><button class="small" id="reveal" title="Show this folder in Finder">Open in Finder</button></div>
+      <div class="crumbs" id="crumbs"></div>
+      <div class="hint">Click a file to open it with your Mac's own app.</div>
+      <div id="toast" role="status"></div>
+      <div class="list" id="file-list"></div>
+    </aside>
+  </main>
+</div>
+<script src="/folderhand/shell.js"></script>
+<script src="/folderhand/undo.js"></script>
+</body>
+</html>

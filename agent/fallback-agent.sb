@@ -1,0 +1,97 @@
+;; Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
+;; SPDX-License-Identifier: Apache-2.0
+;; The fallback agent's own sandbox rules, appended last to Agent Safehouse's profile (vendor/agent-safehouse-0.13.1,
+;; deny-default: only what opencode, git and the toolchains need, reads outside the work folder refused), so where they
+;; overlap these win (the later rule wins). They replace rules that only matched command text: files and network
+;; are held by the kernel, with approved fetches let in. fallback-agent.sh fills in @BLX@ (this file's folder) and @PORT@ (fallback-agent-net.js's port) at
+;; each start; WORK_DIR (the work folder, or the fence check's throwaway repository) and HOME_DIR come from Safehouse.
+;; Checked by opencode-fence-check.sh sandbox.
+
+;; Deletes: none in the work folder, whatever the program (rm, python, node). A rename counts as a delete of its
+;; source and of a file it replaces, so mv and sed -i are refused too, and so are git switch, checkout, stash, merge
+;; and reset where they would replace a file (opencode.json refuses them first, so they never run half-way). Inside
+;; the work folder git may replace its own files (index, HEAD, branch heads, locks) but never delete its stored
+;; commits (objects, packs), its record of where each branch was (logs) or its settings (config): a deleted .git
+;; keeps what is needed to find every commit again. Rebuildable folders may go.
+(deny file-write-unlink (subpath WORK_DIR))
+(allow file-write-unlink
+  (require-all (subpath WORK_DIR)
+    (require-any
+      (regex #"/\.git/")
+      (regex #"/node_modules/")
+      (regex #"/__pycache__/")
+      (regex #"/\.pytest_cache/"))))
+(deny file-write-unlink
+  (regex #"/\.git/(objects|logs)$")
+  (regex #"/\.git/objects/([0-9a-f][0-9a-f]|pack)$")
+  (regex #"/\.git/objects/[0-9a-f][0-9a-f]/[0-9a-f]+$")
+  (regex #"/\.git/objects/pack/pack-")
+  (regex #"/\.git/logs/")
+  (regex #"/\.git/config$"))
+
+;; Its own rules, and every file that could widen them or run outside this sandbox later, never written: this
+;; folder (the launcher, these rules, the network filter, opencode.json, the fence check, Safehouse),
+;; every start's own folder (*-agent-run.* in the temporary folder: these rules filled in, opencode's settings, the
+;; session it continues; one agent could otherwise change another's, found 27 Nov 2026), the kit folder's own part
+;; (.@NAME@, the agent's name filled in by fallback-agent.sh: its tools, the opencode it runs on, the conversations
+;; everyone in the folder shares), its
+;; start file and its RULES.md (what the 24/7 mode runs unattended: only its person writes it), the folder's other
+;; top files a person opens (agent/top-files, filled in as @TOPFILES@ by fallback-agent.sh: the guide and the app,
+;; whose program runs outside this sandbox on a double-click), any app bundle (.app, in any case), and any file macOS
+;; runs in Terminal on a double-click (.command, .tool, .terminal), so the agent can't leave a person something that
+;; runs outside this sandbox when they start it (27 Nov 2026; the top files and bundles 30 Nov 2026),
+;; any opencode.json or .opencode (a project's overrides the global rules; plugins are code opencode runs),
+;; opencode's own config folder, AGENTS.md, CLAUDE.md, .claude, git hooks, a repository's git settings
+;; (core.hooksPath), Safehouse's folder settings.
+(deny file-write*
+  (subpath "@BLX@")
+  (regex #"/[a-z-]+-agent-run\.[A-Za-z0-9]+(/|$)")
+  (regex #"/\.@NAME@(/|$)")
+  (literal (string-append WORK_DIR "/start"))
+  (literal (string-append WORK_DIR "/RULES.md"))
+  @TOPFILES@
+  (regex #"\.[Aa][Pp][Pp](/|$)")
+  (regex #"\.(command|tool|terminal)$")
+  (regex #"/opencode\.jsonc?$")
+  (regex #"/\.opencode(/|$)")
+  (regex #"/(AGENTS|CLAUDE)\.md$")
+  (regex #"/\.claude(/|$)")
+  (regex #"/\.githooks(/|$)")
+  (regex #"/\.git/hooks(/|$)")
+  (regex #"/\.git/config$")
+  (regex #"/\.safehouse$")
+  (home-subpath "/.config/opencode")
+  (home-subpath "/.opencode")
+  (home-literal "/.opencode.json")
+  (home-subpath "/.config/safehouse"))
+
+;; Tokens Safehouse lets agents read for their git hosting and package tools; this agent needs none of them.
+(deny file-read* file-write*
+  (home-subpath "/.config/gh") (home-subpath "/.cache/gh") (home-subpath "/.local/share/gh")
+  (home-subpath "/.local/state/gh")
+  (home-subpath "/.config/glab-cli") (home-subpath "/.cache/glab-cli") (home-subpath "/.local/share/glab-cli")
+  (home-subpath "/.local/state/glab-cli")
+  (home-literal "/.npmrc")
+  (home-subpath "/.local/share/uv/credentials"))
+
+;; Network: out only to fallback-agent-net.js on 127.0.0.1:@PORT@ (api.blixild.com, and a host the person allows in
+;; its dialog). No other address, no DNS (its socket is refused like any other), no Unix socket (Docker, ssh-agent), no
+;; other program on this Mac. The deny names what it covers: Seatbelt lets a rule that names its target beat a bare
+;; one whatever the order, and Safehouse's allows name theirs (tested 27 Nov 2026: a bare deny here left direct
+;; connections and DNS open). Not covered: a program can still listen on every network interface (a deny on binding
+;; didn't hold in the same test; Safehouse's notes say Seatbelt can't tell 127.0.0.1 from the rest there), so a
+;; device on the office network could connect in while the agent runs; macOS's firewall is what closes that.
+(deny network-outbound
+  (remote ip)
+  (remote unix-socket (path-regex #"^/"))
+  (literal "/private/var/run/mDNSResponder"))
+(allow network-outbound (remote ip "localhost:@PORT@"))
+
+;; No driving other apps (an app started through them runs outside this sandbox, and could answer the dialog), and
+;; no Keychain through its command-line tool.
+(deny appleevent-send)
+(deny lsopen)
+(deny process-exec
+  (literal "/usr/bin/osascript")
+  (literal "/usr/bin/open")
+  (literal "/usr/bin/security"))

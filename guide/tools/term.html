@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Terminal render</title>
+<!-- One recorded moment of a real session (make.py: captures/SCENE.bin up to the snap's byte), drawn by xterm.js in
+     Terminal's default light look, for the getting started guide's screenshots. Not part of the guide itself. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+<style>
+  body { margin: 0; padding: 24px; background: #e9ebee; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+  #window { display: inline-block; border-radius: 10px; overflow: hidden; background: #fff;
+    box-shadow: 0 0 0 0.5px rgba(0,0,0,.25), 0 10px 30px rgba(0,0,0,.18); }
+  #bar { height: 28px; background: #ececec; border-bottom: 1px solid #d6d6d6; position: relative; }
+  #bar .dots { position: absolute; left: 12px; top: 8px; display: flex; gap: 8px; }
+  #bar .dots span { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  #bar .title { text-align: center; font-size: 13px; line-height: 28px; color: #4d4d4d; }
+  #term { padding: 6px 4px 4px 8px; }
+</style>
+</head>
+<body>
+<div id="window">
+  <div id="bar"><div class="dots"><span style="background:#ff5f57"></span><span style="background:#febc2e"></span><span style="background:#28c840"></span></div>
+  <div class="title" id="title">Terminal</div></div>
+  <div id="term"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const scene = q.get("scene"), snap = q.get("snap");
+  const meta = await (await fetch(`../captures/${scene}.json`)).json();
+  const bytes = new Uint8Array(await (await fetch(`../captures/${scene}.bin`)).arrayBuffer());
+  const upto = meta.snaps[snap];
+  document.getElementById("title").textContent = `Terminal — zsh — ${meta.cols}×${meta.rows}`;
+  const term = new Terminal({
+    cols: meta.cols, rows: meta.rows, fontFamily: "Menlo, Monaco, monospace", fontSize: 13, lineHeight: 1.15,
+    cursorBlink: false, allowProposedApi: true,
+    theme: { background: "#ffffff", foreground: "#1d1d1d", cursor: "#1d1d1d", selectionBackground: "#b3d7ff",
+      black: "#000000", red: "#c91b00", green: "#00a600", yellow: "#a59a00", blue: "#0225c7", magenta: "#c930c7",
+      cyan: "#00a6b2", white: "#c7c7c7", brightBlack: "#686868", brightRed: "#ff6e67", brightGreen: "#2fb43e",
+      brightYellow: "#a59a00", brightBlue: "#6871ff", brightMagenta: "#ff77ff", brightCyan: "#2fb0c0",
+      brightWhite: "#ffffff" },
+  });
+  term.open(document.getElementById("term"));
+  // Cropped to the lines in use (a full-screen program uses them all), so a short moment isn't mostly white.
+  term.write(bytes.slice(0, upto), () => setTimeout(() => {
+    const buf = term.buffer.active;
+    let last = buf.cursorY + buf.viewportY;
+    for (let y = buf.length - 1; y > last; y--) if (buf.getLine(y).translateToString(true).trim()) { last = y; break; }
+    const used = Math.min(meta.rows, last - buf.viewportY + 2);
+    const rowPx = document.querySelector(".xterm-rows").getBoundingClientRect().height / meta.rows;
+    const box = document.getElementById("term");
+    box.style.height = `${Math.ceil(used * rowPx) + 10}px`; box.style.overflow = "hidden";
+    window.rendered = true;
+  }, 300));
+})();
+</script>
+</body>
+</html>

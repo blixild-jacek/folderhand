@@ -1,0 +1,148 @@
+#!/bin/zsh
+# Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
+# SPDX-License-Identifier: Apache-2.0
+# build.sh   builds the kit's folder for Blixild AI customers: one folder that holds the agent, opencode for both
+# kinds of Mac, the sandbox and the tools, started with `zsh FOLDER/start` and installing nothing, for Apple silicon and
+# Intel Macs. Built from the agent's own files in agent/ (one source); only NAME, profile.zsh, launch, start and install.sh are the kit's own
+# (and names.zsh, which reads the names for the scripts here).
+# The agent's name is written only in NAME: the folder, its own part
+# (.NAME), the zip and the @TITLE@-style names in start, install.sh and the guide all come from it, through
+# fallback-agent-env.zsh. Writes dist/TITLE-VERSION.zip and dist/install.sh (the one line that puts the folder on a
+# Mac), with the version and the zip's SHA-256 written into it, and prints the kit's rules ID: the full check's passes
+# for that ID go in fence-passed.shipped (check.sh --full).
+# opencode comes from ~/Library/Caches/fallback-agent-kit, filled from its GitHub release when missing and refused
+# unless each zip's SHA-256 is the one below (GitHub's record and opencode's own Homebrew tap agree on both). So does
+# ripgrep, which opencode's search tools need and otherwise fetch from GitHub at a first start, so a person's first
+# start asked to reach github.com with no reason to show (found 27 Nov 2026): the version opencode 1.14.33 fetches, its SHA-256s as the release's own .sha256 files give them (the Apple
+# silicon rg is byte for byte the one opencode fetched itself).
+set -eu
+src=${0:A:h}
+BLX=$src/agent
+version=$(<"$src/VERSION")
+source "$src/names.zsh" || exit 1   # the kit's names (AGENT_TITLE ...), exported
+# The names into a kit file that has @TITLE@, @NAME@, @AI_NAME@ or @AI_SITE@ in it (start, install.sh, the guide, the
+# app's Info.plist and program). The app's first-start page and bar (web/) keep theirs: the door fills them as it serves.
+fill() { sed -e "s|@TITLE@|$AGENT_TITLE|g" -e "s|@NAME@|$AGENT_NAME|g" -e "s|@AI_NAME@|$AI_NAME|g" -e "s|@AI_SITE@|$AI_SITE|g" \
+  -e "s|@TOPFILES@|${(j: :)${(@qq)top}}|g" "$@"; }
+# The folder's own files at its top, the ones an update replaces and a rollback swaps back (install.sh, launch's
+# rollback): named here only, written into the folder as agent/top-files and filled into install.sh.
+top=(start "Getting started.html" "$AGENT_TITLE.app")
+out=$src/dist
+OPENCODE_VERSION=1.14.33
+typeset -A ZIP SHA
+ZIP=(arm64 opencode-darwin-arm64.zip x86_64 opencode-darwin-x64.zip)
+SHA=(arm64 ae9142115ca1998941ce41ee379e502c13a7b4861c80fd5c1a70477a5f85dba3
+     x86_64 56c252b0bd20a430e8b3d39e31763af717540d07a14963fb36421f3abdfe7f86)
+cache="$HOME/Library/Caches/fallback-agent-kit/opencode-$OPENCODE_VERSION"   # the engine's name: kept across renames
+RG_VERSION=15.1.0
+typeset -A RG_ARCH RG_SHA
+RG_ARCH=(arm64 aarch64 x86_64 x86_64)
+RG_SHA=(arm64 378e973289176ca0c6054054ee7f631a065874a352bf43f0fa60ef079b6ba715
+        x86_64 64811cb24e77cac3057d6c40b63ac9becf9082eedd54ca411b475b755d334882)
+rgcache="$HOME/Library/Caches/fallback-agent-kit/ripgrep-$RG_VERSION"
+
+fetch() {   # fetch FILE URL SHA256: into the cache once; refused unless its SHA-256 is the pinned one
+  local file=$1 url=$2 sum=$3
+  if [[ ! -f $file ]]; then
+    mkdir -p "${file:h}"
+    curl -fsSL -o "$file.part" "$url"
+    mv "$file.part" "$file"
+  fi
+  [[ $(shasum -a 256 "$file" | cut -d' ' -f1) == $sum ]] || { print -u2 "build.sh: $file: checksum doesn't match"; exit 1; }
+}
+for arch in arm64 x86_64; do
+  fetch "$cache/${ZIP[$arch]}" "https://github.com/anomalyco/opencode/releases/download/v$OPENCODE_VERSION/${ZIP[$arch]}" ${SHA[$arch]}
+  [[ -x $cache/$arch/opencode ]] || unzip -q -o "$cache/${ZIP[$arch]}" opencode -d "$cache/$arch"
+  rg=ripgrep-$RG_VERSION-${RG_ARCH[$arch]}-apple-darwin
+  fetch "$rgcache/$rg.tar.gz" "https://github.com/BurntSushi/ripgrep/releases/download/$RG_VERSION/$rg.tar.gz" ${RG_SHA[$arch]}
+  [[ -x $rgcache/$arch/rg ]] || { mkdir -p "$rgcache/$arch" && tar -xzf "$rgcache/$rg.tar.gz" -C "$rgcache/$arch" --strip-components 1; }
+done
+
+stage=$(mktemp -d -t "$AGENT_NAME-build")
+trap '[[ $stage == */$AGENT_NAME-build.* ]] && command rm -rf "$stage"' EXIT
+F=$stage/$AGENT_TITLE
+K=$F/$AGENT_PART
+A=$K/agent
+mkdir -p "$A/vendor" "$K/opencode/arm64" "$K/opencode/x86_64" "$K/licenses" "$out"
+cp "$BLX"/{fallback-agent.sh,fallback-agent-env.zsh,fallback-agent.sb,fallback-agent-net.js,fallback-agent-tools.js,fallback-agent-watch.js} "$A/"
+cp "$BLX/fallback-agent-history.js" "$A/"   # the folder's history, for Undo (the door, launch and the watcher use it)
+cp "$BLX"/{fallback-agent-image.js,fallback-agent-web.js} "$A/"   # the agent's image and web commands (shims/ runs them)
+cp "$BLX"/{fallback-agent-providers.js,providers.json} "$A/"   # the other AI providers: the catalog, and the module the filter and the tools read it with
+cp "$BLX"/{opencode.json,opencode-quiet.zsh,opencode-fence-check.sh,agent-instructions.md} "$A/"
+cp "$BLX"/{fallback-agent-restore.py,fallback-agent-task.py,fallback-agent-task-card.md} "$A/"   # where git is there
+cp -R "$BLX/shims" "$A/"
+cp -R "$BLX/vendor/agent-safehouse-0.13.1" "$A/vendor/"
+cp "$src/profile.zsh" "$src/NAME" "$src/launch" "$A/"
+fill "$src/install.sh" > "$A/install.sh"   # updates the folder from inside it later; version and checksum unused there
+[[ -f $src/fence-passed.shipped ]] && cp "$src/fence-passed.shipped" "$A/"
+fill "$src/start" > "$F/start"
+cp -R "$src/web" "$A/web"   # the app's first-start page and bar, served by the door
+# Folderhand's brand on its own pages (brand, Blixild's style): the logos, and one stylesheet with the two typefaces inside it (their Latin files), so a page
+# needs nothing from outside the folder. The door serves them; the guide takes them in below.
+cp "$src/brand/$AGENT_NAME-logo.svg" "$A/web/logo.svg"
+cp "$src/brand/$AGENT_NAME-logo-light.svg" "$A/web/logo-dark.svg"
+for fam file in "Bricolage Grotesque" bricolage-grotesque "Newsreader" newsreader; do
+  woff=("$src/brand/fonts/$file-latin-"[0-9a-f]*.woff2)
+  print -r -- "@font-face { font-family: '$fam'; font-weight: 400 800; font-display: swap; src: url(data:font/woff2;base64,$(base64 -i $woff[1])) format('woff2'); }"
+done > "$A/web/brand.css"
+print -rl -- $top > "$A/top-files"
+# The app: TITLE.app in the folder, a program that starts
+# the launcher in app mode (app/app), its Info.plist, its icon (app/make-icon.py draws it when missing). Signed for
+# itself here (ad hoc): signing with the Developer ID and notarizing are phase 2.
+APP="$F/$AGENT_TITLE.app"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+fill "$src/app/app" > "$APP/Contents/MacOS/$AGENT_NAME"
+fill "$src/app/Info.plist" | sed "s|@VERSION@|$version|g" > "$APP/Contents/Info.plist"
+[[ -s $src/app/icon.icns ]] || python3 -I "$src/app/make-icon.py" "$src/app/icon.icns" > /dev/null
+cp "$src/app/icon.icns" "$APP/Contents/Resources/$AGENT_NAME.icns"
+chmod +x "$APP/Contents/MacOS/$AGENT_NAME"
+codesign --force --sign - "$APP" 2> /dev/null || { print -u2 "build.sh: the app couldn't be signed"; exit 1; }
+cp "$cache/arm64/opencode" "$K/opencode/arm64/"
+cp "$cache/x86_64/opencode" "$K/opencode/x86_64/"
+cp "$rgcache/arm64/rg" "$K/opencode/arm64/"     # beside opencode, so on the agent's PATH: found, never fetched
+cp "$rgcache/x86_64/rg" "$K/opencode/x86_64/"
+cp "$rgcache/arm64/LICENSE-MIT" "$K/licenses/ripgrep-LICENSE-MIT.txt"
+cp "$src/licenses/opencode-LICENSE.txt" "$K/licenses/opencode-LICENSE.txt"
+cp "$BLX/vendor/agent-safehouse-0.13.1/LICENSE" "$K/licenses/agent-safehouse-LICENSE.txt"
+cp "$src"/brand/fonts/OFL-*.txt "$K/licenses/"   # the typefaces inside its pages (SIL Open Font License)
+print -r -- "$version" > "$K/VERSION"
+chmod +x "$F/start" "$A/launch" "$A/"*.sh "$A/shims/git" "$K/opencode/"*/opencode "$K/opencode/"*/rg
+BUN_BE_BUN=1 "$K/opencode/$(uname -m)/opencode" "$A/fallback-agent-tools.js" folder init "$F"   # AGENTS.md, sessions/
+# The getting started guide (guide/index.html, its screenshots from guide/make.py, and since 0.6.0 some of the
+# presentations' from decks/make.py, named ../decks/img/...) as one file at the folder's top, the pictures inside it, so
+# it opens anywhere and travels with the folder.
+fill "$src/guide/index.html" > "$stage/guide.html"
+GUIDE=$src/guide WEB=$A/web PAGE=$stage/guide.html OUT="$F/Getting started.html" BUN_BE_BUN=1 "$K/opencode/$(uname -m)/opencode" -e '
+  const fs = require("fs"), dir = process.env.GUIDE, web = process.env.WEB;
+  try {
+    const page = fs.readFileSync(process.env.PAGE, "utf8").replace(/src="((?:\.\.\/decks\/)?img\/[^"]+\.png)"/g, (m, f) =>
+      `src="data:image/png;base64,${fs.readFileSync(dir + "/" + f).toString("base64")}"`)
+      .replace(/src="(logo(-dark)?\.svg)"/g, (m, f) => `src="data:image/svg+xml;base64,${fs.readFileSync(web + "/" + f).toString("base64")}"`)
+      .replace("<!-- brand -->", () => `<style>${fs.readFileSync(web + "/brand.css", "utf8")}</style>`);
+    fs.writeFileSync(process.env.OUT, page);
+  } catch (e) { console.error(String(e)); }'
+# Without all its pictures (guide/make.py takes them from a folder built first), the folder is built without it, said
+# here and failed by check.sh, which wants it there.
+if [[ ! -s "$F/Getting started.html" ]]; then
+  print -u2 "build.sh: built WITHOUT the getting started guide: a picture in guide/img is missing (guide/make.py)"
+elif grep -q -e 'src="img/' -e 'src="../decks/' -e 'src="logo' -e '<!-- brand -->' "$F/Getting started.html"; then
+  print -u2 "build.sh: the guide still points at img/, a logo or the brand: not built"; exit 1
+fi
+
+# Every name filled in, in the files built from templates (fallback-agent.sb's @NAME@ is filled at each start).
+if grep -lE '@(TITLE|NAME|AI_NAME|AI_SITE|TOPFILES)@' "$F/start" "$A/install.sh" "$F/"*.html(N) "$APP/Contents/MacOS/$AGENT_NAME" ||
+   grep -lE '@[A-Z_]+@' "$APP/Contents/Info.plist"; then print -u2 "build.sh: the files above have a name left unfilled: not built"; exit 1; fi
+
+# Nothing of this Mac's in the kit: not the builder's home folder, no private network hosts (programs left out).
+if grep -rlIE -e "$HOME/" -e '100\.[0-9]+\.[0-9]+\.[0-9]+' "$F" | grep -v LICENSE; then
+  print -u2 "build.sh: the files above name something of this Mac's: not built"; exit 1
+fi
+
+zip=$out/${AGENT_TITLE// /-}-$version.zip
+rm -f "$zip"
+(cd "$stage" && ditto -c -k --keepParent "$AGENT_TITLE" "$zip")
+sum=$(shasum -a 256 "$zip" | cut -d' ' -f1)
+fill "$src/install.sh" | sed -e "s/@VERSION@/$version/" -e "s/@ZIP@/${zip:t}/" -e "s/@ZIP_SHA256@/$sum/" > "$out/install.sh"
+print "folder:    ${zip#$src/} ($(( $(stat -f %z "$zip") / 1024 / 1024 )) MB zipped, $(du -sm "$F" | cut -f1) MB unzipped, sha256 $sum)"
+print "installer: ${out#$src/}/install.sh"
+print "rules ID:  $(PATH="$K/opencode/$(uname -m):$PATH" "$A/fallback-agent.sh" --rules-id)"
