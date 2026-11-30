@@ -97,8 +97,8 @@ With Folderhand, anyone can hand one a folder.
 * **A locked room on your Mac.** macOS itself keeps the agent from deleting your files or going anywhere online
   without asking you first.
 * **No subscription, no lock-in.** Pay only for what the AI model does, to Blixild AI or to OpenAI, Anthropic, Google
-  Gemini, Mistral or OpenRouter, with your own key for each. Your work stays ordinary files in your folder, so if you
-  stop, you keep everything.
+  Gemini, Mistral or OpenRouter, with your own key for each. Or use a model server of your own, on your network or
+  anywhere else. Your work stays ordinary files in your folder, so if you stop, you keep everything.
 * **An undo for the agent's last task.** The files it changed go back as they were, and the files it made are moved
   aside into a folder you can open. Nothing is deleted.
 
@@ -124,7 +124,7 @@ flowchart TB
     agent[Folderhand: opencode and its tools] <-->|reads and writes, never deletes| files[(Your files)]
   end
   agent --> gate{{The gate, outside the locked room: adds your key}}
-  gate --> ai[Blixild AI, or a model on your own Mac]
+  gate --> ai[The AI model you chose: Blixild AI, another service, your own server, or your Mac]
   gate -.->|only after your yes| web[Any other website]
 ```
 
@@ -184,10 +184,15 @@ Five minutes from here, it's working for you.
 ### Prerequisites
 
 * A Mac with an Apple chip or an Intel processor.
-* A Blixild AI key from [ai.blixild.com][blixild-ai-url]: sign in, then Copy API key. A new account comes with $1 of
-  credit, and you top up from $5 when you want more. There's no monthly fee.
-* Optional: a model running on your own Mac in [Ollama][ollama-url] or [LM Studio][lmstudio-url], with its context
-  length set to 32k or more.
+* An AI model to do the thinking. One of these is enough:
+  * A Blixild AI key from [ai.blixild.com][blixild-ai-url]: sign in, then Copy API key. A new account comes with $1 of
+    credit, and you top up from $5 when you want more. There's no monthly fee.
+  * Your own key for OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter, billed by them.
+  * A server of your own that speaks the OpenAI API, such as vLLM, llama.cpp, Ollama or LiteLLM, on your network, your
+    tailnet or the internet: its address, and its key if it asks for one.
+  * A model running on your own Mac in [Ollama][ollama-url] or [LM Studio][lmstudio-url].
+
+  Whichever you choose, give the model a context of 32k or more: less is too short for the agent's work.
 
 ### Installation
 
@@ -211,8 +216,8 @@ Five minutes from here, it's working for you.
    ![The Folderhand folder in Finder: the app, the start file, the guide and your own files][folder-screenshot]
 
 2. Double-click **Folderhand** in the folder. It opens in your browser. The first time on each Mac, a page asks for the
-   AI service (Blixild AI, or another with your own key), its model (the AI that does the thinking) and your key, and
-   checks the key before it keeps it. Settings, in the page's header, changes them later.
+   AI service (Blixild AI, another with your own key, or your own server's address), its model (the AI that does the
+   thinking) and your key, and checks them before it keeps them. Settings, in the page's header, changes them later.
 
    ![The first start on a Mac: choose a model, paste your key, press Start][setup-screenshot]
 
@@ -387,6 +392,7 @@ control and audit logs, look at a managed service instead.
 - [x] Pictures drawn on request, with every key
 - [ ] A signed app that macOS opens on the first double-click
 - [x] Other AI providers
+- [x] A model server of your own, on your network or the internet
 - [ ] Windows
 
 See the [open issues][issues-url] for the full list of proposed features and known problems.

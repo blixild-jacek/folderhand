@@ -22,7 +22,10 @@
 //                                (provider/model) the model, and the title model too when it isn't Blixild AI's
 //   models SRC [PROVIDER]        the models in SRC, one a line: id, tab, name; or a provider's text models for the key
 //                                in the keychain (providers.json)
-//   providers                    the other providers, one a line: id, name, where a key is made (providers.json)
+//   providers                    the other providers, one a line: id, name, where a key is made, and "own" for a server
+//                                of the person's own (its address asked, a key optional) or "key" (providers.json)
+//   own-save                     a server of the person's own: its address and a key (or an empty line) on stdin, asked
+//                                for its models and kept (ownSave); prints how many, or why not (exit 1)
 //   key-check | key-save [PROVIDER]
 //                                a key on stdin (Blixild AI's, or PROVIDER's), tested against the service (key-save:
 //                                then saved in the keychain, unseen): prints how many models answer,
@@ -158,6 +161,8 @@ async function localContexts(id, port, models) {
   } catch {}
   return ctx;
 }
+// What opencode is told of a model whose context its server names: that context, and an answer of a quarter of it at most.
+const limitFor = (ctx) => ({ context: ctx, output: Math.min(8192, Math.floor(ctx / 4)) });
 async function localModels(c) {
   const found = [], empty = [], short = [];
   for (const [id, name, port, env] of LOCAL) {
@@ -171,7 +176,7 @@ async function localModels(c) {
     const ctx = await localContexts(id, port, listed);
     c.provider[id] = { npm: "@ai-sdk/openai-compatible", name, options: { baseURL: `{env:${env}}`, apiKey: "local" },
       models: Object.fromEntries(listed.map((m) => [m, ctx[m] > 0
-        ? { name: m, limit: { context: ctx[m], output: Math.min(8192, Math.floor(ctx[m] / 4)) } } : { name: m }])) };
+        ? { name: m, limit: limitFor(ctx[m]) } : { name: m }])) };
     c.enabled_providers = [...(c.enabled_providers || []), id];
     found.push(`${listed.length} in ${label}`);
     for (const m of listed) if (ctx[m] > 0 && ctx[m] < 32768) short.push(`${m} in ${label} (${Math.round(ctx[m] / 1024)}k)`);
@@ -190,13 +195,14 @@ async function otherProviders(c, list, proxy, placeholder, choice) {
   const [chosenProvider, ...rest] = (choice || "").split("/"), chosenModel = rest.join("/");
   for (const id of on) {
     if (id === "blixild") continue;
-    const p = prov.providers[id], key = process.env[prov.keyVar(id)] || keychainKey(prov.keyItem(id));
-    const listed = key ? await prov.listModels(id, key) : { ok: false, message: "no key in the keychain" };
+    const p = prov.providers[id], key = process.env[prov.keyVar(id)] || keychainKey(prov.keyItem(id)), base = prov.baseOf(id);
+    if (!base) { console.error(`${p.name}: no address kept on this computer; left out.`); continue; }
+    const listed = key || p.keyOptional ? await prov.listModels(id, key) : { ok: false, message: "no key in the keychain" };
     const found = listed.ok ? listed.models : [];
     if (!listed.ok) console.error(`${p.name}: ${listed.message}; only the model chosen is offered.`);
     if (chosenProvider === id && chosenModel && !found.some((m) => m.id === chosenModel)) found.push({ id: chosenModel, name: chosenModel });
-    c.provider[id] = { npm: p.sdk, name: p.name, options: { baseURL: `${proxy}/${id}${new URL(p.base).pathname.replace(/\/+$/, "")}`, apiKey: placeholder },
-      models: Object.fromEntries(found.map((m) => [m.id, { name: m.name, limit: p.limit }])) };
+    c.provider[id] = { npm: p.sdk, name: p.name, options: { baseURL: `${proxy}/${id}${new URL(base).pathname.replace(/\/+$/, "")}`, apiKey: placeholder },
+      models: Object.fromEntries(found.map((m) => [m.id, { name: m.name, limit: m.context ? limitFor(m.context) : p.limit }])) };
   }
   c.enabled_providers = [...on.filter((id) => id === "blixild" || c.provider[id]), ...(c.enabled_providers || []).filter((id) => !prov.providers[id] && id !== "blixild")];
   if (choice) c.model = choice;
@@ -238,7 +244,7 @@ async function models(src, provider) {
     const p = prov.providers[provider];
     if (!p) { console.error(`no provider ${provider}`); process.exit(2); }
     const key = process.env[prov.keyVar(provider)] || keychainKey(prov.keyItem(provider));
-    const r = key ? await prov.listModels(provider, key) : { ok: false, message: "no key in the keychain" };
+    const r = key || p.keyOptional ? await prov.listModels(provider, key) : { ok: false, message: "no key in the keychain" };
     if (!r.ok) { console.error(r.message); process.exit(1); }
     for (const m of r.models) process.stdout.write(`${m.id}\t${m.name}\n`);
     return;
@@ -246,7 +252,7 @@ async function models(src, provider) {
   for (const m of modelList(src)) process.stdout.write(`${m.id}\t${m.name}\n`);
 }
 function providersList() {
-  for (const [id, p] of Object.entries(prov.providers)) process.stdout.write(`${id}\t${p.name}\t${p.site}\n`);
+  for (const [id, p] of Object.entries(prov.providers)) process.stdout.write(`${id}\t${p.name}\t${p.site}\t${p.own ? "own" : "key"}\n`);
 }
 // A key tested against the model service: { ok, count } or { ok: false, message }. The Terminal's first start (key-check,
 // key-save) and the app's (the door's /folderhand/setup) both use it.
@@ -269,6 +275,20 @@ async function checkKey(key, provider = "blixild") {
 // Manager through PowerShell's standard input).
 function saveKey(key, provider = "blixild") {
   return sys.saveKey(provider === "blixild" ? need("AI_KEY_ITEM") : prov.keyItem(provider), need("AGENT_NAME"), key);
+}
+// A server of the person's own (providers.json's own entry): its address made plain and asked for its models, with the key
+// given, else the one kept for that same address (never an old server's key for a new address); then the address kept and
+// the key kept, or removed when a new address came without one. { ok, models } or { ok: false, message }.
+async function ownSave(address, key) {
+  const a = prov.ownAddress(address);
+  if (!a) return { ok: false, message: `that isn't an address ${need("AGENT_TITLE")} can use: write it like http://192.168.1.40:8000/v1` };
+  const before = prov.ownBase(), same = a === before;
+  const useKey = key || (same ? keychainKey(prov.keyItem("own")) : "");
+  if (!prov.saveOwnBase(a)) return { ok: false, message: "couldn't keep the address on this computer" };
+  const res = await prov.listModels("own", useKey);
+  if (!res.ok) { if (before) prov.saveOwnBase(before); else try { fs.unlinkSync(path.join(need("AGENT_HOME"), "own-server")); } catch {} return res; }
+  if (key ? !saveKey(key, "own") : !same && !sys.deleteKey(prov.keyItem("own"))) return { ok: false, message: "couldn't keep the key in this computer's keychain" };
+  return res;
 }
 async function keyCheck(save, provider = "blixild") {
   const key = fs.readFileSync(0, "utf8").trim(), res = await checkKey(key, provider);
@@ -543,21 +563,29 @@ async function providerApi(p, req) {
     // which keys are kept, in one look (on Windows each look is a PowerShell start: six took several seconds, 30 Nov 2026)
     const kept = sys.savedKeys([need("AI_KEY_ITEM"), ...Object.keys(prov.providers).map((id) => prov.keyItem(id))]);
     const out = [{ id: "blixild", name: need("AI_NAME"), site: process.env.AI_SITE || "", saved: kept.has(need("AI_KEY_ITEM")) }];
-    for (const [id, v] of Object.entries(prov.providers)) out.push({ id, name: v.name, site: v.site, saved: kept.has(prov.keyItem(id)) });
+    for (const [id, v] of Object.entries(prov.providers)) {
+      // a server of the person's own: kept when its address is (a key is optional), the address shown to change it
+      if (v.own) { const address = prov.ownBase(); out.push({ id, name: v.name, site: "", own: true, address, saved: !!address }); continue; }
+      out.push({ id, name: v.name, site: v.site, saved: kept.has(prov.keyItem(id)) });
+    }
     return j({ providers: out });
   }
   if (p === "/folderhand/key" && req.method === "POST") {
     const b = await req.json().catch(() => ({}));
     const id = String(b.provider || ""), key = String(b.key || "").trim();
     if (!prov.providers[id]) return j({ error: "No such AI provider." }, 400);
+    if (prov.providers[id].own) {
+      const res = await ownSave(String(b.address || ""), key);
+      return res.ok ? j({ ok: true, models: res.models, address: prov.ownBase() }) : j({ error: `${res.message[0].toUpperCase()}${res.message.slice(1)}.` }, 400);
+    }
     const res = await checkKey(key, id);
     if (!res.ok) return j({ error: `The key didn't work (${res.message}). Check it and try again.` }, 400);
     if (!saveKey(key, id)) return j({ error: "Couldn't save the key in this computer's keychain." }, 500);
     return j({ ok: true, models: res.models });
   }
   if (p === "/folderhand/provider-models" && req.method === "GET") {
-    const id = new URL(req.url).searchParams.get("provider") || "", key = prov.providers[id] ? keychainKey(prov.keyItem(id)) : "";
-    if (!key) return j({ error: "No key for it on this computer yet." }, 400);
+    const id = new URL(req.url).searchParams.get("provider") || "", p = prov.providers[id], key = p ? keychainKey(prov.keyItem(id)) : "";
+    if (p && p.own ? !prov.ownBase() : !key) return j({ error: p && p.own ? "No address for it on this computer yet." : "No key for it on this computer yet." }, 400);
     const res = await prov.listModels(id, key);
     return res.ok ? j({ models: res.models }) : j({ error: res.message }, 502);
   }
@@ -582,7 +610,7 @@ async function chooseService(b) {
     return { value: { provider, model: ids.includes(b.model) ? b.model : ids[0], search: !!b.search }, count };
   }
   if (!prov.providers[provider]) return { error: "No such AI provider.", status: 400 };
-  if (!keychainKey(prov.keyItem(provider))) return { error: "Check its key first.", status: 400 };
+  if (prov.providers[provider].own ? !prov.ownBase() : !keychainKey(prov.keyItem(provider))) return { error: prov.providers[provider].own ? "Check your server first." : "Check its key first.", status: 400 };
   const model = String(b.model || "");
   if (!/^[A-Za-z0-9._:/-]{1,120}$/.test(model)) return { error: "Choose a model.", status: 400 };
   return { value: { provider, model, search: false } };
@@ -921,6 +949,10 @@ const usage = () => { console.error("usage: see the top of fallback-agent-tools.
   if (cmd === "providers") return providersList();
   if (cmd === "key-check") return keyCheck(false, sub);
   if (cmd === "key-save") return keyCheck(true, sub);
+  if (cmd === "own-save") {
+    const [address = "", key = ""] = fs.readFileSync(0, "utf8").split(/\r?\n/).map((l) => l.trim());
+    return ownSave(address, key).then((r) => { if (!r.ok) { console.log(r.message); process.exit(1); } process.stdout.write(`${r.models.length}\n`); });
+  }
   if (cmd === "web-door" && /^\d+$/.test(sub || "") && /^\d+$/.test(rest[0] || "")) return webDoor(Number(sub), Number(rest[0]));
   if (cmd === "folder" && sub === "check" && rest[0]) {
     const why = folderProblem(rest[0]);

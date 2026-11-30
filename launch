@@ -108,12 +108,12 @@ options() {
 # The key: the person's own, tested against the service it is for (Blixild AI's, or another provider's: key_step ID)
 # and saved in their Keychain (never on a command line).
 key_step() {
-  local id=${1:-blixild} key= code try name=$AI_NAME site=$AI_SITE how="sign in, then Copy API key" line
+  local id=${1:-blixild} key= code try name=$AI_NAME site=$AI_SITE how="sign in, then Copy API key" line f
   if [[ $id == blixild ]]; then
     if [[ -n ${BLIXILD_API_KEY:-} ]] && ask "Use the $AI_NAME key in BLIXILD_API_KEY?" Y; then key=$BLIXILD_API_KEY; fi
   else
-    for line in "${(@f)$(js "$AGENT/fallback-agent-tools.js" providers)}"; do
-      [[ ${line%%$'\t'*} == $id ]] && { name=${${line#*$'\t'}%%$'\t'*}; site=${line##*$'\t'}; how="make a key there"; }
+    for line in "${(@f)$(js "$AGENT/fallback-agent-tools.js" providers)}"; do   # id, name, site, kind
+      f=("${(@ps:\t:)line}"); [[ $f[1] == $id ]] && { name=$f[2]; site=$f[3]; how="make a key there"; }
     done
   fi
   for try in 1 2 3; do
@@ -135,20 +135,50 @@ key_step() {
   [[ -n $key ]] || { print -u2 "No working key: get one at $site, then start again."; return 1; }
   print "✓ the key works ($code models), saved in your Keychain"
 }
+# A server of the person's own (providers.json's own entry): its address, and its key if it asks for one (typed hidden),
+# asked for its models and kept (fallback-agent-tools.js own-save, which the app's page uses too); an address kept
+# before may be kept as it is.
+own_step() {
+  local address= key= out was= try
+  [[ -s $AGENT_HOME/own-server ]] && was=$(<"$AGENT_HOME/own-server")
+  (( yes )) && { [[ -n $was ]] || print -u2 "No address for your own server on this Mac."; [[ -n $was ]]; return; }
+  [[ -n $was ]] && ask "  Keep $was?" Y && return 0
+  for try in 1 2 3; do
+    print -n "  Its address (like http://192.168.1.40:8000/v1): " > /dev/tty; read -r address < /dev/tty
+    stty -echo < /dev/tty
+    print -n "  Its key, if it asks for one (Return for none): " > /dev/tty; read -r key < /dev/tty
+    stty echo < /dev/tty; print > /dev/tty
+    if out=$(print -r -- "$address"$'\n'"$key" | js "$AGENT/fallback-agent-tools.js" own-save); then print "✓ your server answers ($out models)"; return 0; fi
+    print "${(U)out[1]}${out[2,-1]}. Try again."
+  done
+  return 1
+}
 # Whether a provider's key is already in this Mac's Keychain (Blixild AI's may also be in BLIXILD_API_KEY).
-have_key() { [[ $1 == blixild ]] && { [[ -n ${BLIXILD_API_KEY:-} && $yes == 0 ]] || [[ -n $(agent_key) ]]; return; }; [[ -n $(provider_key $1) ]]; }
+# A server of the person's own (providers.json's entry "own") is ready when its address is kept (a key is optional).
+have_key() {
+  [[ $1 == blixild ]] && { [[ -n ${BLIXILD_API_KEY:-} && $yes == 0 ]] || [[ -n $(agent_key) ]]; return; }
+  [[ $1 == own ]] && { [[ -s $AGENT_HOME/own-server ]]; return; }
+  [[ -n $(provider_key $1) ]]
+}
+# What a provider turned on needs before a start: a server of the person's own its address, any other its key.
+provider_step() { [[ $1 == own ]] && { own_step; return; }; key_step $1; }
 
 # Other AI providers, beside Blixild AI's models: a yes for each one, its key (asked, tested against the service and saved in the
 # Keychain), then the model the agent starts with, from every provider turned on. Sets PROVIDER, PROVIDERS and MODEL.
 other_providers() {
-  local lines=("${(@f)$(js "$AGENT/fallback-agent-tools.js" providers)}") line id name site on=blixild choices=() n i mark names=()
-  for line in $lines; do names+=${${line#*$'\t'}%%$'\t'*}; done
-  print "\nOther AI providers: the agent can also use ${(j:, :)names} (each with your own key, billed by them), beside $AI_NAME's models." > /dev/tty
+  local lines=("${(@f)$(js "$AGENT/fallback-agent-tools.js" providers)}") line id name site kind f on=blixild choices=() n i mark names=()
+  for line in $lines; do f=("${(@ps:\t:)line}"); [[ $f[4] == own ]] || names+=$f[2]; done
+  print "\nOther AI providers: the agent can also use ${(j:, :)names} (each with your own key, billed by them), or a server of your own, beside $AI_NAME's models." > /dev/tty
   ask "Other AI providers too?" N || { PROVIDER=blixild PROVIDERS=blixild; return; }
   for line in $lines; do
-    id=${line%%$'\t'*} name=${${line#*$'\t'}%%$'\t'*} site=${line##*$'\t'}
-    ask "  $name (a key from $site)?" N || continue
-    have_key $id || key_step $id || continue
+    f=("${(@ps:\t:)line}"); id=$f[1] name=$f[2] site=$f[3] kind=$f[4]
+    if [[ $kind == own ]]; then   # a server of the person's own: an address, a key only if it asks for one
+      ask "  $name (any server that speaks the OpenAI API: vLLM, llama.cpp, Ollama, LiteLLM, on your network or the internet)?" N || continue
+      own_step || continue
+    else
+      ask "  $name (a key from $site)?" N || continue
+      have_key $id || key_step $id || continue
+    fi
     on+=,$id
   done
   ask "Keep $AI_NAME's models too?" Y || on=${on#blixild}; on=${on#,}
@@ -293,7 +323,7 @@ if (( ! app )); then
   fi
   # a key for each AI provider turned on (Blixild AI's only where the settings say Blixild AI)
   PROVIDERS=blixild; source "$SETTINGS"
-  for id in ${(s:,:)PROVIDERS}; do have_key $id || key_step $id || exit 1; done
+  for id in ${(s:,:)PROVIDERS}; do have_key $id || provider_step $id || exit 1; done
   settled || exit 1
 fi
 if [[ ${1:-} == watch ]]; then

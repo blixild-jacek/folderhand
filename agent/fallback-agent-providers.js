@@ -20,7 +20,12 @@
 //     .pathAllowed(p, up)  whether the upstream path may pass (p.paths)
 //     .baseOf(id)          the address of a provider's service: the catalog's, or, for check.sh, a stand-in on this
 //                          Mac when FALLBACK_AGENT_PROVIDER_PORT_ID names its port (plain HTTP, same path, still a key)
-//     .listModels(id, key) the text models a provider lists for a key: { ok, models: [{ id, name }] } or { ok: false, message }
+//     .listModels(id, key) the text models a provider lists for a key: { ok, models: [{ id, name, context? }] } or { ok: false, message }
+//     .ownAddress(text)    the address of a server of the person's own (providers.json's own entry) as typed, made plain
+//                          (http:// when no scheme, /v1 when no path), or null when it isn't one
+//     .ownBase()           that address as kept on this computer (AGENT_HOME/own-server), or "" when none is
+//     .saveOwnBase(url)    keeps it there; written by the door and the Terminal's settings, outside the folder and the
+//                          sandbox, so the agent can't point its own route elsewhere
 
 const fs = require("fs");
 const path = require("path");
@@ -29,12 +34,42 @@ const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, "providers.json"
 // No prototype: an id such as "constructor" or "__proto__" is no provider (a lookup on a plain object would find one).
 const providers = Object.assign(Object.create(null), catalog.providers);
 for (const [id, p] of Object.entries(providers)) {
-  if (!/^[a-z][a-z0-9]*$/.test(id) || !/^https:\/\/[a-z0-9.-]+(\/[A-Za-z0-9._/-]*)?$/.test(p.base) ||
+  if (!/^[a-z][a-z0-9]*$/.test(id) || !(p.own === true ? p.base === undefined : /^https:\/\/[a-z0-9.-]+(\/[A-Za-z0-9._/-]*)?$/.test(p.base)) ||
       !["bearer", "x-api-key", "x-goog-api-key"].includes(p.auth) || !Array.isArray(p.paths) || !p.paths.length)
     throw new Error(`providers.json: ${id} is not a usable entry`);
 }
 
+// A server of the person's own: the address they typed on this computer, any address (their network, their tailnet, this
+// computer, the internet) and plain HTTP too, as they chose it. Only a scheme, a host, a port and a path: no name and
+// password in it, no query, nothing the agent wrote (the file is outside the folder and the sandbox).
+function ownAddress(text) {
+  let t = String(text || "").trim();
+  if (!t) return null;
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(t)) t = `http://${t}`;
+  let u;
+  try { u = new URL(t); } catch { return null; }
+  if (!["http:", "https:"].includes(u.protocol) || u.username || u.password || u.search || u.hash) return null;
+  if (!/^([A-Za-z0-9-]+\.)*[A-Za-z0-9-]+$|^\[[0-9a-fA-F:.]+\]$/.test(u.hostname)) return null;
+  const p = u.pathname.replace(/\/+$/, "");
+  if (!/^(\/[A-Za-z0-9._~-]+)*$/.test(p)) return null;
+  return `${u.protocol}//${u.host}${p || "/v1"}`;
+}
+const ownFile = () => path.join(process.env.AGENT_HOME || "", "own-server");
+function ownBase() {
+  if (!process.env.AGENT_HOME) return "";
+  try { return ownAddress(fs.readFileSync(ownFile(), "utf8")) || ""; } catch { return ""; }
+}
+function saveOwnBase(url) {
+  const a = ownAddress(url);
+  if (!a || !process.env.AGENT_HOME) return false;
+  fs.mkdirSync(process.env.AGENT_HOME, { recursive: true });
+  fs.writeFileSync(ownFile() + ".new", a + "\n", { mode: 0o600 });
+  fs.renameSync(ownFile() + ".new", ownFile());
+  return true;
+}
+
 function baseOf(id) {
+  if (providers[id].own) return ownBase();
   // The stand-in only with the check's own switch (FALLBACK_AGENT_YES): a person's start never has it set, so a stray
   // variable could not send their key in plain HTTP to a port the agent listens on.
   const p = providers[id], port = process.env.FALLBACK_AGENT_YES === "1" && process.env[`FALLBACK_AGENT_PROVIDER_PORT_${id.toUpperCase()}`];
@@ -45,6 +80,7 @@ const keyItem = (id) => `${process.env.AGENT_KEY_PREFIX || "agent-"}${id}`;   //
 // (OpenAI's organization and project headers too: they could bill another project the key can reach.)
 const authNames = ["authorization", "proxy-authorization", "x-api-key", "x-goog-api-key", "api-key", "openai-organization", "openai-project"];
 function authHeaders(p, key) {
+  if (!key) return {};   // a server of the person's own that asks for no key (keyOptional)
   if (p.auth === "bearer") return { Authorization: `Bearer ${key}` };
   return { [p.auth]: key };
 }
@@ -88,20 +124,31 @@ function bodyRefusal(obj) {
 }
 // The request path as written must equal its normal form: a path with dot segments, doubled slashes or %-coding is
 // refused, not read as one that would pass.
+// A server of the person's own: the paths after its address's own path (/v1/chat/completions for http://host:8000/v1).
 function pathAllowed(p, upstream) {
   const bare = upstream.split("?")[0];
-  return normalPath(upstream) === bare && p.paths.some((re) => new RegExp(re).test(bare));
+  if (normalPath(upstream) !== bare) return false;
+  let tested = bare;
+  if (p.own) {
+    const base = ownBase();
+    const at = base ? new URL(base).pathname.replace(/\/+$/, "") : null;
+    if (at === null || !bare.startsWith(at + "/")) return false;
+    tested = bare.slice(at.length);
+  }
+  return p.paths.some((re) => new RegExp(re).test(tested));
 }
 
 // A provider's text models for a key, asked outside the sandbox (the key never goes in): { ok, models } or { ok: false,
 // message }. Its models' ids kept and dropped by the catalog's regexes; a Google model counts when it can generate content.
 async function listModels(id, key) {
-  const p = providers[id], m = p.models, url = new URL(baseOf(id).replace(/\/+$/, "") + m.list.path);
+  const p = providers[id], m = p.models, base = baseOf(id);
+  if (!base) return { ok: false, message: `${p.name}: no address kept on this computer` };
+  const url = new URL(base.replace(/\/+$/, "") + m.list.path);
   let r;
   try {   // (redirect: error: a key is never sent on to another host)
     r = await fetch(url, { headers: { ...authHeaders(p, key), ...(m.list.headers || {}) }, redirect: "error", signal: AbortSignal.timeout(20000) });
-  } catch (e) { return { ok: false, message: `${p.name} didn't answer (${e.name})` }; }
-  if (r.status === 401 || r.status === 403) return { ok: false, message: `${p.name} refused the key (${r.status})` };
+  } catch (e) { return { ok: false, message: `${p.name} didn't answer (${e.code || e.name})` }; }
+  if (r.status === 401 || r.status === 403) return { ok: false, message: key ? `${p.name} refused the key (${r.status})` : `${p.name} asks for a key (${r.status})` };
   if (r.status !== 200) return { ok: false, message: `${p.name} answered ${r.status}` };
   let data;
   try { data = await r.json(); } catch { return { ok: false, message: `${p.name} answered in a form this doesn't know` }; }
@@ -109,13 +156,15 @@ async function listModels(id, key) {
   if (m.list.shape === "google") {
     found = (data.models || []).filter((x) => (x.supportedGenerationMethods || []).includes("generateContent"))
       .map((x) => ({ id: String(x.name || "").replace(/^models\//, ""), name: x.displayName }));
-  } else found = (data.data || []).map((x) => ({ id: x.id, name: x.display_name }));
+  // (the context where the server names it: vLLM's max_model_len, others' context_length; for a server of the person's
+  // own, the catalog's cautious limit otherwise)
+  } else found = (data.data || []).map((x) => ({ id: x.id, name: x.display_name, context: Number(x.max_model_len || x.context_length) || 0 }));
   const keep = new RegExp(m.keep), drop = new RegExp(m.drop);
   const models = found.filter((x) => typeof x.id === "string" && /^[A-Za-z0-9._:/-]{1,120}$/.test(x.id) && keep.test(x.id) && !drop.test(x.id))
-    .map((x) => ({ id: x.id, name: x.name || x.id })).sort((a, b) => (a.id < b.id ? 1 : -1));
+    .map((x) => ({ id: x.id, name: x.name || x.id, ...(x.context > 0 ? { context: x.context } : {}) })).sort((a, b) => (a.id < b.id ? 1 : -1));
   if (m.max) models.length = Math.min(models.length, m.max);
   if (!models.length) return { ok: false, message: `${p.name} lists no text models for this key` };
   return { ok: true, models };
 }
 
-module.exports = { providers, baseOf, keyItem, keyVar, authHeaders, authNames, bodyRefusal, normalPath, pathAllowed, listModels };
+module.exports = { providers, baseOf, keyItem, keyVar, authHeaders, authNames, bodyRefusal, normalPath, pathAllowed, listModels, ownAddress, ownBase, saveOwnBase };

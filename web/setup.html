@@ -9,7 +9,8 @@
 <!-- The same page is the Settings page (/folderhand/settings, from the page's header): the AI service, model and web
 search again, without the folder; Save ends this start and the app starts again with them, in a new tab. The AI service:
 Blixild AI's models and key as ever, or another provider of
-providers.json with the person's own key, tested here before its models are offered. -->
+providers.json with the person's own key, tested here before its models are offered, or a server of the person's own
+(providers.json's own entry): its address and, if it asks for one, its key, asked for its models before they are offered. -->
 <!-- The first start on a computer, in the browser instead of the Terminal: the folder it works in (macOS's
 own chooser, opened by the door), the model, the key, web search. Served by the kit's door (fallback-agent-tools.js
 web-door) behind the start's password; the @NAME@-style names are filled in by the door from fallback-agent-env.zsh.
@@ -29,9 +30,13 @@ reaches the folder or a file. -->
   <h1>Welcome to @TITLE@</h1>
   <p>@PROMISE@</p>
   <form id="setup">
-    <!-- Blixild AI in sight, the other services folded under it; open when one of them is the chosen one. -->
+    <!-- Blixild AI in sight, the other services folded under it, named in the fold's label (a person missed them as
+    "Other AI services" alone, 30 Nov 2026); open when one of them is the chosen one. -->
     <fieldset id="service"><legend>AI service</legend><div id="service-main"></div>
       <details class="more" id="service-more"><summary>Other AI services</summary><div id="service-others"></div></details></fieldset>
+    <div id="own-box" hidden style="margin-bottom: 18px;"><label class="title" for="address">Its address</label>
+      <input id="address" type="text" autocomplete="off" spellcheck="false" placeholder="http://192.168.1.40:8000/v1" style="width: 100%;">
+      <div class="hint">A server that speaks the OpenAI API (vLLM, llama.cpp, Ollama, LiteLLM, or an agent of yours behind such an API), on this computer, your network or the internet. Only the agent's model calls go to it, through the gate.</div></div>
     <fieldset id="models"><legend>Model</legend></fieldset>
     <label class="title" for="key" id="key-label">Your @AI_NAME@ key</label>
     <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
@@ -102,8 +107,12 @@ const showModels = (items, checked) => radios($("models"), "model", items, check
 async function pick(id) {
   service = id; $("error").textContent = "";
   const s = services.find((x) => x.id === id), blixild = id === "blixild";
-  $("key-label").textContent = `Your ${s.name} key`;
-  $("key-hint").innerHTML = (s.saved ? "A key is kept on this computer already: leave this empty to keep it, or paste another. " : "") +
+  $("own-box").hidden = !s.own; $("address").value = s.address || "";
+  $("check").textContent = s.own ? "Check the server" : "Check the key";
+  $("key-label").textContent = s.own ? "Its key, if it asks for one" : `Your ${s.name} key`;
+  if (s.own) $("key-hint").textContent = "Kept in @KEYSTORE@, never in the folder. Leave it empty if your server asks for no key" +
+    (s.saved ? ", or to keep the one kept for this address." : ".");
+  else $("key-hint").innerHTML = (s.saved ? "A key is kept on this computer already: leave this empty to keep it, or paste another. " : "") +
     `Kept in @KEYSTORE@, never in the folder. Get one at <a href="https://${s.site}" target="_blank" rel="noopener">${s.site}</a>` +
     (blixild ? ": sign in, then Copy API key." : ".");
   $("search-box").hidden = !blixild; $("check").hidden = blixild;
@@ -119,17 +128,18 @@ async function loadModels(id) {   // a provider's models for the key kept on thi
   listed = r.models; $("models").hidden = false; showModels(listed.map((m) => ({ id: m.id, name: m.name })), current.provider === id ? current.model : "");
 }
 $("check").addEventListener("click", async () => {
-  const key = $("key").value.trim();
+  const key = $("key").value.trim(), s = services.find((x) => x.id === service), address = $("address").value.trim(), label = $("check").textContent;
   $("error").textContent = "";
-  if (!key) { $("error").textContent = "Paste your key first."; return; }
+  if (s.own ? !address : !key) { $("error").textContent = s.own ? "Write your server's address first." : "Paste your key first."; return; }
   $("check").disabled = true; $("check").textContent = "Checking...";
-  const r = await fetch("/folderhand/key", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: service, key }) })
+  const r = await fetch("/folderhand/key", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: service, key, ...(s.own ? { address } : {}) }) })
     .then((x) => x.json()).catch(() => ({ error: "The page lost its connection." }));
-  $("check").disabled = false; $("check").textContent = "Check the key";
+  $("check").disabled = false; $("check").textContent = label;
   if (r.error) { $("error").textContent = r.error; return; }
-  services.find((x) => x.id === service).saved = true; $("key").value = "";
+  s.saved = true; $("key").value = "";
+  if (s.own) { s.address = r.address; $("address").value = r.address; }
   listed = r.models; $("models").hidden = false; showModels(listed.map((m) => ({ id: m.id, name: m.name })), "");
-  $("key-hint").textContent = "The key works and is kept on this computer. Choose a model.";
+  $("key-hint").textContent = s.own ? "Your server answers, and its address is kept on this computer. Choose a model." : "The key works and is kept on this computer. Choose a model.";
 });
 Promise.all([fetch("/folderhand/providers").then((r) => r.json()), fetch("/folderhand/models").then((r) => r.json()),
   fetch("/folderhand/status").then((r) => r.json())]).then(([p, m, st]) => {
@@ -140,6 +150,9 @@ Promise.all([fetch("/folderhand/providers").then((r) => r.json()), fetch("/folde
   radios($("service-main"), "service", services.filter((s) => s.id === "blixild"), chosen, pick, !others.some((s) => s.id === chosen));
   radios($("service-others"), "service", others, chosen, pick, false);
   $("service-more").hidden = !others.length; $("service-more").open = others.some((s) => s.id === chosen);
+  const keyed = others.filter((s) => !s.own).map((s) => s.name), own = others.some((s) => s.own);
+  $("service-more").querySelector("summary").textContent = `Other AI services: ${keyed.length ? `your own key for ${keyed.join(", ")}` : ""}` +
+    `${keyed.length && own ? ", or " : ""}${own ? "your own server" : ""}`;
   pick(chosen);
 });
 $("setup").addEventListener("submit", async (ev) => {
@@ -148,7 +161,8 @@ $("setup").addEventListener("submit", async (ev) => {
   const saved = (services.find((x) => x.id === service) || {}).saved;
   $("error").textContent = "";
   if (blixild && !key && !saved) { $("error").textContent = "Paste your key first."; return; }
-  if (!blixild && !model) { $("error").textContent = saved ? "Choose a model." : "Check your key first, then choose a model."; return; }
+  const own = (services.find((x) => x.id === service) || {}).own;
+  if (!blixild && !model) { $("error").textContent = saved ? "Choose a model." : own ? "Check your server first, then choose a model." : "Check your key first, then choose a model."; return; }
   $("go").disabled = true; $("card").classList.add("working"); say(blixild && key ? "Checking your key..." : settingsMode ? "Saving..." : "Starting...");
   const r = await fetch(settingsMode ? "/folderhand/settings" : "/folderhand/setup", { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ provider: service, key: blixild ? key : "", model, search: blixild && $("search").checked, local: $("local").checked }) }).catch(() => null);

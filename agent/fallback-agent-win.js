@@ -110,7 +110,7 @@ async function main(argv) {
   // 2. the keys
   const providers = (env.FALLBACK_AGENT_PROVIDERS || "blixild").split(",").filter(Boolean);
   const blixild = providers.includes("blixild") && !check;
-  const filterEnv = { ...env, BUN_BE_BUN: "1" };
+  const filterEnv = { ...env, BUN_BE_BUN: "1", AGENT_HOME: N.AGENT_HOME };   // (AGENT_HOME: where a server of the person's own is kept)
   delete filterEnv.BLIXILD_API_KEY;
   if (blixild) {
     const key = env.BLIXILD_API_KEY || sys.readKey(N.AI_KEY_ITEM);
@@ -119,7 +119,7 @@ async function main(argv) {
   }
   for (const id of providers.filter((p) => p !== "blixild")) {
     const key = sys.readKey(prov.keyItem(id));
-    if (!key) die(`no key for ${id} in Credential Manager (${prov.keyItem(id)})`);
+    if (!key && !(prov.providers[id] || {}).keyOptional) die(`no key for ${id} in Credential Manager (${prov.keyItem(id)})`);
     filterEnv[prov.keyVar(id)] = key;
   }
 

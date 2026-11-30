@@ -83,15 +83,13 @@ if [[ ${FALLBACK_AGENT_GATE:-1} != 0 ]]; then
 fi
 # The AI providers turned on (the kit's settings: Blixild AI and/or the others of providers.json, each with the person's
 # own key from the Keychain). Blixild AI's key is needed only where it is turned on; another provider's goes to the
-# network filter alone (its environment), never to the sandbox.
+# network filter alone (its environment), never to the sandbox. A provider with no key kept here gets an empty one: the
+# filter refuses to start where its provider needs a key (providers.json's keyOptional says which: a server of the
+# person's own may ask for none), and says so in net-errors.log, shown below.
 providers=(${(s:,:)${FALLBACK_AGENT_PROVIDERS:-blixild}})
 blixild=; (( ${providers[(Ie)blixild]} )) && blixild=1
 provider_env=()
-for id in ${providers:#blixild}; do
-  key=$(provider_key $id)
-  [[ -n $key ]] || { print -u2 "$AGENT_NAME: no key for $id in the Keychain (${AGENT_KEY_PREFIX}$id)"; exit 2; }
-  provider_env+=(FOLDERHAND_KEY_${(U)id}=$key)
-done
+for id in ${providers:#blixild}; do provider_env+=(FOLDERHAND_KEY_${(U)id}=$(provider_key $id)); done
 if [[ -n $blixild ]]; then
   [[ -n ${BLIXILD_API_KEY:-} ]] || BLIXILD_API_KEY=$(agent_key)
   [[ -n $BLIXILD_API_KEY ]] || { print -u2 "$AGENT_NAME: no $AI_NAME key in the Keychain ($AI_KEY_ITEM)"; exit 2; }
@@ -155,7 +153,7 @@ env $provider_env BUN_BE_BUN=1 opencode "$BLX/fallback-agent-net.js" --port-file
   --deny-quiet registry.npmjs.org:443 $allow $ask > /dev/null 2>> "$LOGS/net-errors.log" &
 net_pid=$!
 for i in {1..50}; do [[ -s $work/port ]] && break; sleep 0.1; done
-[[ -s $work/port ]] || { print -u2 "$AGENT_NAME: the network filter didn't start"; exit 2; }
+[[ -s $work/port ]] || { print -u2 "$AGENT_NAME: the network filter didn't start: $(tail -1 "$LOGS/net-errors.log" 2> /dev/null)"; exit 2; }
 port=$(<"$work/port")
 # The folder's top files a person opens (build.sh's agent/top-files: start, the guide, the app), never written, in the
 # work folder and in the folder that holds the agent (they differ when the app works on a folder of the person's).

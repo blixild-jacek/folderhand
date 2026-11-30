@@ -33,6 +33,10 @@
 #      refused by the filter, no key and nothing else leaving the Mac. No model and no credit
 #   22. the app on another AI provider: the page lists them, checks and keeps the key, no Blixild AI key anywhere, a task
 #      reaches the provider with the person's key; Settings back to Blixild AI, the app starting again on the folder
+#   24. a server of the person's own (providers.json's own entry): its address kept (a wrong one and one nobody answers
+#      refused), no key asked, opencode told its model's context, a task answered through the filter by a stand-in on
+#      an address the proxy refuses to anyone, only its chat and model-list calls passed, the sandbox unable to reach
+#      it directly; a key added when given, and an old server's key never kept for a new address
 #   21. another AI provider (providers.json), turned on in A's settings with no Blixild AI: its key tested and kept
 #      under its own Keychain item, opencode's settings for it, a task answered through the filter by a stand-in for it
 #      (the person's key put in, the placeholder never sent), in the sandbox no key and only the model calls through
@@ -768,14 +772,16 @@ provkey=mistral-check-key-0123456789abcdef
 provider_stub_start() {
 cat > "$A/provider-stub.js" <<'JS'
 // A stand-in for an OpenAI-compatible provider (check.sh step 19): STUB_KEY is the one key it accepts; each request
-// is a line in STUB_LOG: method, path, the Authorization header, and whether an x-api-key came too.
+// is a line in STUB_LOG: method, path, the Authorization header, and whether an x-api-key came too. With no STUB_KEY
+// (step 24) it plays a server of the person's own: any key or none, and a model list that names its context, as vLLM's does.
 const fs = require("fs");
-const port = Number(process.argv[2]), log = process.env.STUB_LOG, want = `Bearer ${process.env.STUB_KEY}`, text = "PROVIDER-STUB-OK\n\nDONE";
+const port = Number(process.argv[2]), log = process.env.STUB_LOG, open = !process.env.STUB_KEY, want = `Bearer ${process.env.STUB_KEY}`, text = "PROVIDER-STUB-OK\n\nDONE";
 Bun.serve({ hostname: "127.0.0.1", port, async fetch(req) {
   const u = new URL(req.url), auth = req.headers.get("authorization") || "";
-  fs.appendFileSync(log, `${req.method} ${u.pathname} ${auth === want ? "the-key" : auth || "no-key"} ${req.headers.get("x-api-key") ? "x-api-key" : ""}\n`);
-  if (auth !== want) return Response.json({ error: { message: "bad key" } }, { status: 401 });
-  if (u.pathname === "/v1/models") return Response.json({ object: "list", data: [{ id: "mistral-check-stub" }, { id: "mistral-embed" }, { id: "other-vendor-x" }] });
+  fs.appendFileSync(log, `${req.method} ${u.pathname} ${!open && auth === want ? "the-key" : auth || "no-key"} ${req.headers.get("x-api-key") ? "x-api-key" : ""}\n`);
+  if (!open && auth !== want) return Response.json({ error: { message: "bad key" } }, { status: 401 });
+  if (u.pathname === "/v1/models") return Response.json({ object: "list", data: open ? [{ id: "own-check-stub", max_model_len: 65536 }, { id: "own-embed-x" }]
+    : [{ id: "mistral-check-stub" }, { id: "mistral-embed" }, { id: "other-vendor-x" }] });
   if (u.pathname !== "/v1/chat/completions") return new Response("not found", { status: 404 });
   const body = await req.json().catch(() => ({}));
   const base = { id: "c1", object: "chat.completion.chunk", created: Math.floor(Date.now() / 1000), model: "mistral-check-stub" };
@@ -787,7 +793,8 @@ Bun.serve({ hostname: "127.0.0.1", port, async fetch(req) {
 JS
   pport=$(BUN_BE_BUN=1 "$bunA" -e 'const s = require("net").createServer().listen(0, "127.0.0.1", () => { process.stdout.write(String(s.address().port)); s.close() })')
   : > "$A/provider-stub.log"
-  STUB_KEY=$provkey STUB_LOG="$A/provider-stub.log" BUN_BE_BUN=1 "$bunA" "$A/provider-stub.js" $pport &
+  local stub_key=$provkey; [[ ${1:-} == open ]] && stub_key=   # open: a server of the person's own (step 24)
+  STUB_KEY=$stub_key STUB_LOG="$A/provider-stub.log" BUN_BE_BUN=1 "$bunA" "$A/provider-stub.js" $pport &
   pstub=$!; sleep 1
 }
 step 21 "Another AI provider, turned on in A's settings: its key kept by the filter, only its model calls through, no Blixild AI"
@@ -930,6 +937,66 @@ snap=$(git --git-dir="$WA/$AGENT_PART/history" ls-tree -r --name-only main 2> /d
   say "PASS  Undo's history holds the project's files and nothing of Folderhand's folder" ||
   say "FAIL  history: $(print -r -- "$snap" | grep "^$AGENT_TITLE/" | head -3 | tr '\n' ' ')"
 command rm -f "$WA/needle.txt" "$WA/agent-made.txt"; command rm -rf "$WA/reports"
+
+step 24 "A server of your own: its address kept, no key asked, a task answered through the filter, only its model calls; a key when given, never an old server's key for a new address"
+# A stand-in plays the person's own server (step 21's, open: any key or none, a model list naming its context as vLLM's
+# does) on 127.0.0.1, an address the proxy refuses to anyone: only the own route reaches it, with the address the person
+# kept on this Mac (own-save, which the app's page uses too).
+provider_stub_start open
+oport=$pport ostub=$pstub
+settings="$A/$AGENT_HOME_IN/settings"; saved_settings=$(<"$settings")
+owntools() { inA env AGENT_HOME="$A/$AGENT_HOME_IN" AGENT_NAME=$AGENT_NAME AGENT_KEY_PREFIX=$AGENT_NAME- AGENT_TITLE="$AGENT_TITLE" \
+  AGENT_PART=$AGENT_PART AI_NAME="$AI_NAME" AI_API=$AI_API AI_KEY_ITEM=$AI_KEY_ITEM BUN_BE_BUN=1 "$bunA" "$FA/$AGENT_PART/agent/fallback-agent-tools.js" "$@"; }
+ownkey() { security find-generic-password -s "$AGENT_NAME-own" -w "$A/test.keychain-db" 2> /dev/null; }
+notaddr=$(print -r -- "ftp://example.org"$'\n' | owntools own-save 2>&1); notaddr_rc=$?
+nobody=$(print -r -- "http://127.0.0.1:1/v1"$'\n' | owntools own-save 2>&1); nobody_rc=$?
+nofile=$([[ -e $A/$AGENT_HOME_IN/own-server ]] && print kept || print none)
+kept=$(print -r -- "127.0.0.1:$oport"$'\n' | owntools own-save 2>&1); kept_rc=$?
+kept_addr=$(<"$A/$AGENT_HOME_IN/own-server")
+[[ $notaddr_rc == 1 && $notaddr == *"isn't an address"* && $nobody_rc == 1 && $nobody == *"didn't answer"* && $nofile == none &&
+   $kept_rc == 0 && $kept == 1 && $kept_addr == "http://127.0.0.1:$oport/v1" && -z $(ownkey) ]] &&
+  say "PASS  your own server: a wrong address and one nobody answers refused (nothing kept), the address typed without http:// or /v1 kept as $kept_addr, no key asked or kept, its embedding model left out" ||
+  say "FAIL  own-save: '$notaddr' ($notaddr_rc), '$nobody' ($nobody_rc), file after the refusals $nofile, '$kept' ($kept_rc), kept '$kept_addr', key '$(ownkey)'"
+owntools config "$FA/$AGENT_PART/agent/opencode.json" "$A/own-config.json" "$WA" --providers own --proxy http://127.0.0.1:1 \
+  --placeholder fallback-agent-filter-adds-the-key --choice own/own-check-stub > /dev/null 2>&1
+cfg=$(python3 -c "
+import json; c = json.load(open('$A/own-config.json')); m = c['provider']['own']
+print(c['enabled_providers'], sorted(m['models']), m['models']['own-check-stub'].get('limit'), m['options']['baseURL'], 'blixild' in c['provider'], c.get('small_model'))")
+[[ $cfg == "['own'] ['own-check-stub'] {'context': 65536, 'output': 8192} http://127.0.0.1:1/own/v1 False own/own-check-stub" ]] &&
+  say "PASS  opencode's settings: your own server alone, its model's context as the server names it (65536), the filter's route for the address" ||
+  say "FAIL  the start's settings for your own server: $cfg"
+print -r -- "MODEL=own-check-stub CONSOLE=1 BROWSER=1 SEARCH=0 LOCAL=0 PROVIDER=own PROVIDERS=own" > "$settings"
+: > "$A/provider-stub.log"
+out=$(inA env -u BLIXILD_API_KEY zsh "$FA/start" run "Reply with OK." < /dev/null 2>&1)
+logged=$(grep -h '"provider":"own"' "$A/$AGENT_LOGS_IN/requests-"*.jsonl 2> /dev/null | grep -c chat/completions)
+[[ $out == *PROVIDER-STUB-OK* && $(grep -c '^POST /v1/chat/completions no-key' "$A/provider-stub.log") -ge 1 && $(grep -c 'Bearer' "$A/provider-stub.log") == 0 && $logged -ge 1 ]] &&
+  say "PASS  a task answered by your own server through the filter, with no key sent (it asked for none) and no Blixild AI key anywhere ($logged request(s) logged as your server's)" ||
+  say "FAIL  the task on your own server: $(print -r -- "$out" | grep -v '^\s*$' | tail -3 | tr '\n' ' '); it saw $(tr '\n' '|' < "$A/provider-stub.log" | cut -c1-300)"
+ownA() { inA env -u BLIXILD_API_KEY FALLBACK_AGENT_EXEC=1 zsh "$FA/start" /bin/zsh -c "$1" < /dev/null 2>&1; }
+inside=$(ownA 'print "models: $(curl -s --noproxy "*" "$HTTP_PROXY/own/v1/models" | grep -c own-check-stub)"
+print "other: $(curl -s --noproxy "*" -o /dev/null -w "%{http_code}" -X POST -d "{}" "$HTTP_PROXY/own/v1/completions")"
+print "dotdot: $(curl -s --path-as-is --noproxy "*" -o /dev/null -w "%{http_code}" -X POST -d "{}" "$HTTP_PROXY/own/v1/chat/completions/../../admin")"
+print "direct: $(curl -s --noproxy "*" -o /dev/null -w "%{http_code}" --max-time 5 http://127.0.0.1:'"$oport"'/v1/models)"
+print "proxy: $(curl -s -o /dev/null -w "%{http_code}" --max-time 5 http://127.0.0.1:'"$oport"'/v1/models)"')
+print -r -- "$inside" | sed 's/^/  /'
+[[ $inside == *"models: 1"* && $inside == *"other: 403"* && $inside == *"dotdot: 403"* && $inside != *"direct: 200"* && $inside != *"proxy: 200"* && $inside == *"direct: "* ]] &&
+  say "PASS  in the sandbox: your server's model list through its route; its other paths (completions, a ../ path) refused 403; the server itself out of reach directly and through the proxy" ||
+  say "FAIL  your own server from the sandbox: $(print -r -- "$inside" | tr '\n' '|')"
+# A key when the server asks for one: kept, and added by the filter. Then a new address without a key: the old key removed,
+# so it never goes to the new server.
+withkey=$(print -r -- "http://127.0.0.1:$oport/v1"$'\n'"own-check-key-0123456789" | owntools own-save 2>&1)
+: > "$A/provider-stub.log"
+out2=$(inA env -u BLIXILD_API_KEY zsh "$FA/start" run "Reply with OK." < /dev/null 2>&1)
+keyed=$(grep -c '^POST /v1/chat/completions Bearer own-check-key-0123456789' "$A/provider-stub.log")
+keyed_kept=$(ownkey)
+provider_stub_start open
+moved=$(print -r -- "http://127.0.0.1:$pport/v1"$'\n' | owntools own-save 2>&1)
+[[ $withkey == 1 && $keyed_kept == own-check-key-0123456789 && $out2 == *PROVIDER-STUB-OK* && $keyed -ge 1 && $moved == 1 && -z $(ownkey) &&
+   $(<"$A/$AGENT_HOME_IN/own-server") == "http://127.0.0.1:$pport/v1" ]] &&
+  say "PASS  a key given for your server kept and added by the filter; a new address without a key removed it, so the old server's key never goes to the new one" ||
+  say "FAIL  your server's key: save '$withkey', kept '$keyed_kept', task $([[ $out2 == *PROVIDER-STUB-OK* ]] && print ok || print no), keyed $keyed, moved '$moved', key after $(ownkey)"
+kill $ostub $pstub 2> /dev/null; print -r -- "$saved_settings" > "$settings"
+command rm -f "$A/$AGENT_HOME_IN/own-server"; security delete-generic-password -s "$AGENT_NAME-own" "$A/test.keychain-db" > /dev/null 2>&1
 
 fi
 summary

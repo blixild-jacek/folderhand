@@ -25,6 +25,7 @@ const FOLDER = path.dirname(OWN);           // the work folder: the project fold
 const sys = require(path.join(AGENT, "fallback-agent-os.js"));
 const NAMES = require(path.join(AGENT, "fallback-agent-names.js"));
 const N = NAMES.names();
+process.env.AGENT_HOME = N.AGENT_HOME;   // where fallback-agent-providers.js finds a server of the person's own (ownBase)
 const prov = require(path.join(AGENT, "fallback-agent-providers.js"));
 const BUN = process.execPath;               // opencode.exe, as Bun here
 const SETTINGS = path.join(N.AGENT_HOME, "settings");
@@ -49,7 +50,9 @@ function saveSettings(model, search, local, provider) {
   if (provider !== "blixild") line += ` PROVIDER=${provider} PROVIDERS=${provider}`;
   fs.writeFileSync(SETTINGS, line + "\n");
 }
-const haveKey = (id) => id === "blixild" ? !!(process.env.FALLBACK_AGENT_API_PORT || sys.readKey(N.AI_KEY_ITEM)) : !!sys.readKey(prov.keyItem(id));
+// (a server of the person's own is ready when its address is kept: its key is optional)
+const haveKey = (id) => id === "blixild" ? !!(process.env.FALLBACK_AGENT_API_PORT || sys.readKey(N.AI_KEY_ITEM))
+  : (prov.providers[id] || {}).own ? !!prov.ownBase() : !!sys.readKey(prov.keyItem(id));
 const quickPassed = () => spawnSync(BUN, [runner, "--check"], { env: { ...ENV, FALLBACK_AGENT_ROOT: folderNow }, encoding: "utf8", windowsHide: true, timeout: 180000 });
 const free = () => new Promise((ok) => { const s = require("net").createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); });
 const folderNow = FOLDER;

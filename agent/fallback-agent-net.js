@@ -23,6 +23,11 @@
 // that service takes it (a bearer token, x-api-key, x-goog-api-key) whatever the sandbox's placeholder was sent in, and
 // only the paths the catalog lists passed: a model can be asked, the account's other calls (files, fine-tunes, keys)
 // answer 403 path_not_allowed. Logged like a model request, with the provider's name.
+// A server of the person's own (--provider own, providers.json's own entry): the address the person typed on this
+// computer (fallback-agent-providers.js ownBase, a file outside the folder and the sandbox), reached as typed: their
+// network, their tailnet, this computer or the internet, plain HTTP too. This is the one route to an address off the
+// public internet, and only because the person named it outside the agent's reach; the proxy below still refuses such
+// addresses whatever the answer. Its key is added when they gave one; only its chat and model-list paths pass.
 //
 // The service's web search (--web, where the person turned it on in the kit's settings): Blixild AI's /v1/search and /v1/fetch, each call billed to
 // the key the route adds. Without --web the route refuses them, 403
@@ -416,9 +421,12 @@ class Route {
     Object.assign(this, { prefix, host: u.hostname, base: u.pathname.replace(/\/+$/, ""), port: Number(u.port) || (u.protocol === "http:" ? 80 : 443), logDir, web, provider });
     this.local = keyvar === null;   // a model server on this Mac (--local): plain HTTP to 127.0.0.1, no key
     if (this.local) return;
-    this.plain = u.protocol === "http:";   // a stand-in for a provider on this Mac (--provider's test address), plain HTTP, still with the key
+    this.own = !!(provider && provider.own);   // a server of the person's own: the address as typed, any address, http or https
+    this.hostHeader = this.own ? u.host : u.hostname;
+    this.tls = u.protocol === "https:";
+    this.plain = !this.own && u.protocol === "http:";   // a stand-in for a provider on this Mac (--provider's test address), plain HTTP, still with the key
     this.key = process.env[keyvar] || "";
-    if (!this.key) { console.error(`fallback-agent-net: ${keyvar} is empty, so the model route would have no key`); process.exit(2); }
+    if (!this.key && !(provider && provider.keyOptional)) { console.error(`fallback-agent-net: ${keyvar} is empty, so the model route would have no key`); process.exit(2); }
   }
   matches(p) { return p.startsWith(this.prefix + (this.provider ? "" : "v1/")); }
   async forward(conn, method, p, headerLines, policy) {
@@ -472,12 +480,16 @@ class Route {
     // service takes it.
     const own = this.provider ? prov.authHeaders(this.provider, this.key) : { Authorization: `Bearer ${this.key}` };
     const kept = Object.entries(headers).filter(([n]) => !HOP.has(n) && !(this.provider && prov.authNames.includes(n))).map(([n, v]) => `${n}: ${v}`);
-    const request = [`${method} ${upstreamPath} HTTP/1.1`, this.local || this.plain ? `Host: 127.0.0.1:${this.port}` : `Host: ${this.host}`,
+    const request = [`${method} ${upstreamPath} HTTP/1.1`, this.local || this.plain ? `Host: 127.0.0.1:${this.port}` : `Host: ${this.hostHeader}`,
       ...(this.local ? [] : Object.entries(own).map(([n, v]) => `${n}: ${v}`)), ...kept, `Content-Length: ${body.length}`, "Connection: close"].join("\r\n") + "\r\n\r\n";
     let up;
     try {
       if (this.local || this.plain) up = await connect("127.0.0.1", this.port);
-      else {
+      else if (this.own) {   // where the person said, private or public (looked up here, outside the sandbox)
+        const h = this.host.replace(/^\[|\]$/g, "");
+        const ip = isIp(h) ? h : (await dns.lookup(h)).address;
+        up = await connect(ip, this.port, this.tls ? { servername: isIp(h) ? undefined : h } : undefined);
+      } else {
         const ip = await resolvePublic(this.host, this.port);
         if (!ip) throw new Error(`${this.host} resolves to an address off the public internet`);
         up = await connect(ip, this.port, { servername: this.host });
@@ -656,6 +668,7 @@ function args(argv) {
     else if (k === "--provider") {   // --provider ID: another AI provider's route /ID/, from providers.json
       const id = argv[++i], p = prov.providers[id];
       if (!p) { console.error(`fallback-agent-net: no provider ${id} in providers.json`); process.exit(2); }
+      if (!prov.baseOf(id)) { console.error(`fallback-agent-net: no address kept for ${p.name} on this computer (AGENT_HOME/own-server)`); process.exit(2); }
       a.routes.push([`/${id}/`, prov.baseOf(id), prov.keyVar(id), p]);
     }
     else if (k === "--request-log") a.requestLog = argv[++i];

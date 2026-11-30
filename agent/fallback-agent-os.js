@@ -65,6 +65,17 @@ function saveKey(item, account, key) {
   const kc = process.env.FALLBACK_AGENT_KEYCHAIN || "";
   return spawnSync("/usr/bin/security", ["-i"], { input: `add-generic-password -U -s ${item} -a ${account} -w ${key} ${kc}\n` }).status === 0;
 }
+// deleteKey(ITEM) -> true when no key is kept under that name any more (there was none, or it was removed). For a server
+// of the person's own given a new address without a key: the old server's key must not go to the new one.
+function deleteKey(item) {
+  if (WIN) {
+    const r = psSync(`${VAULT}\ntry { foreach ($c in $v.FindAllByResource(${q(item)})) { $v.Remove($c) } } catch {}\n'done'`);
+    return r.status === 0 && !readKey(item);
+  }
+  const kc = process.env.FALLBACK_AGENT_KEYCHAIN || "";
+  spawnSync("/usr/bin/security", ["delete-generic-password", "-s", item, ...(kc ? [kc] : [])], { stdio: "ignore" });
+  return !readKey(item);
+}
 
 // ── questions and notices ───────────────────────────────────────────────────────────────────────────────────────────
 // ask({ title, text, buttons, default, seconds, caution }) -> the button pressed, "" for none in time (or no answer).
@@ -159,4 +170,4 @@ async function asker(clientPort) {
   return (await run("/bin/ps", ["-ww", "-o", "command=", "-p", pid])).replace(/\\012/g, " ").trim();   // ps: a newline as \012
 }
 
-module.exports = { WIN, readKey, savedKeys, saveKey, ask, notify, openPath, openUrl, asker };
+module.exports = { WIN, readKey, savedKeys, saveKey, deleteKey, ask, notify, openPath, openUrl, asker };
