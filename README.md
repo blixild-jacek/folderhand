@@ -119,9 +119,8 @@ Five minutes from here, it's working for you.
 
    ![The first start on a Mac: choose a model, paste your key, press Start][setup-screenshot]
 
-   The app isn't signed yet, so the first time macOS may refuse it from a downloaded zip, with "Folderhand.app" Not
-   Opened. Press Done (not Move to Trash) and start it once from Terminal instead: type `zsh` and a space, drag the `start` file from the folder into the window, and press Return.
-   After that, the double-click works.
+   The app is signed and notarized by Apple, so the first time macOS only asks whether to open an app downloaded from
+   the internet: press Open.
 
 3. Wait for the safety check of about 20 seconds. Then the agent opens, with a bar at the bottom right that shows the
    folder and stops Folderhand when you're done. With no tab open for 30 minutes it stops by itself. Either way, the
@@ -213,13 +212,11 @@ The double-click covers most days. In Terminal, drag the `start` file into the w
 ## What it doesn't do (yet)
 
 * **Macs only.** The locked room is macOS's own sandbox. Windows is being tried; Linux isn't planned yet.
-* **The app isn't signed.** macOS may refuse the first double-click on a folder that came as a download; start it
-  once from Terminal as shown above.
 * **Tested on Apple silicon.** Intel Macs are tried through Rosetta only, not on a real Intel Mac.
 * **It can still overwrite a file.** It can't delete or rename, and Undo puts the last task's changes back, but keep a
   copy of anything you can't lose.
 * **One person at a time per folder.** A shared folder is for passing work on, not for working in it together.
-* **Known problem:** in 0.7.0 the Settings page can jump back to the agent's view while the agent runs. Stop
+* **Known problem:** the Settings page can jump back to the agent's view while the agent runs. Stop
   Folderhand first, then open Settings.
 
 Folderhand is a young community project, not a product with support. If you need an agent for a team, with central
@@ -239,7 +236,7 @@ control and audit logs, look at a managed service instead.
 - [x] Undo the last task
 - [x] Web search, billed to your Blixild AI account
 - [x] Pictures drawn on request, with every key
-- [ ] A signed app that macOS opens on the first double-click
+- [x] A signed app that macOS opens on the first double-click
 - [x] Other AI providers
 - [ ] Windows
 
