@@ -191,10 +191,11 @@ Five minutes from here, it's working for you.
   * A server of your own that speaks the OpenAI API, such as vLLM, llama.cpp, Ollama or LiteLLM, on your network, your
     tailnet or the internet: its address, and its key if it asks for one. Over plain `http://` the key travels
     unencrypted, so use `https://` for a server on the internet.
-  * A model running on your own Mac in [Ollama][ollama-url] or [LM Studio][lmstudio-url]: choose Your own server with
-    the address `http://localhost:11434/v1` (Ollama) or `http://localhost:1234/v1` (LM Studio).
+  * A model running on your own Mac in [Ollama][ollama-url] or [LM Studio][lmstudio-url]: choose Models on this Mac,
+    with no key and no account.
 
-  Whichever you choose, give the model a context of 32k or more: less is too short for the agent's work.
+  Whichever you choose, give the model a context of 32k or more: less is too short for the agent's work. Web search
+  and pictures need a Blixild AI key.
 
 ### Installation
 
@@ -218,8 +219,9 @@ Five minutes from here, it's working for you.
    ![The Folderhand folder in Finder: the app, the start file, the guide and your own files][folder-screenshot]
 
 2. Double-click **Folderhand** in the folder. It opens in your browser. The first time on each Mac, a page asks for the
-   AI service (Blixild AI, another with your own key, or your own server's address), its model (the AI that does the
-   thinking) and your key, and checks them before it keeps them. Settings, in the page's header, changes them later.
+   AI service (Blixild AI, the models on your Mac with no key, another with your own key, or your own server's
+   address), its model (the AI that does the thinking) and your key, and checks them before it keeps them. Settings,
+   in the page's header, changes them later.
 
    ![The first start on a Mac: choose a model, paste your key, press Start][setup-screenshot]
 

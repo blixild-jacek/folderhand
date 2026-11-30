@@ -52,6 +52,11 @@
 #      copied into another project asks where it was last used, the same project renamed doesn't
 #   23. Folderhand's own folder is the app's, not the work: the agent can't write in it (the sandbox), its searches and
 #      Undo's history leave it out
+#   25. the models on this Mac alone (a stand-in model server on LM Studio's port, step 16's): chosen on the app's page
+#      with no key and nothing in the keychain, a model with too short a context shown but refused, a task through the
+#      page and one from the Terminal answered by it, Settings saved on it; in the sandbox no key, only the local route's
+#      /v1/ through the filter, no Blixild AI route, web search and pictures saying they need a key; the server gone, a
+#      start saying so plainly. No model and no credit; skipped where a real LM Studio runs
 #   --upto=N the steps up to N only (a quick way to try one change)
 #   --app    step 1, then only the app's steps (17, 18)
 #   --full   first the full rules check on the folder's own rules (ask, rm, sandbox: about 65 model runs, 6 to 17 min, on
@@ -157,6 +162,14 @@ undone() {   # undone FOLDER: notes.txt back, extra.txt and the task's notes.txt
   local aside=("$1/Removed by undo/"*(N/om))
   [[ $(<"$1/notes.txt") == "first version" && ! -e $1/extra.txt && -n ${aside[1]:-} && -e ${aside[1]}/extra.txt &&
      $(<"${aside[1]}/notes.txt") == *"second version"* ]]
+}
+# The stand-in local model server (windows-test/local-model-stub.js: two models, one with an 8k context in LM Studio's
+# own list, every chat answered LOCAL-STUB-OK) on LM Studio's port, 1234, run on A's opencode, for steps 16 and 23; each
+# request's path in $A/stub.log, its pid in stub. A real LM Studio on this Mac skips those steps.
+local_stub() {
+  : > "$A/stub.log"
+  STUB_LOG="$A/stub.log" BUN_BE_BUN=1 "$FA/$AGENT_PART/opencode/$(uname -m)/opencode" "$src/windows-test/local-model-stub.js" 1234 &
+  stub=$!; sleep 1
 }
 if (( ! app_only )); then   # steps 2 to 16 (--app: only the app's)
 step 2 "Person A: the first start and a task"
@@ -416,30 +429,7 @@ step 16 "Local models, turned on: a model server on this Mac answers through the
 if lsof -nP -iTCP:1234 -sTCP:LISTEN > /dev/null 2>&1; then
   say "SKIP  something already listens on LM Studio's port 1234 on this Mac"
 else
-  cat > "$A/local-model-stub.js" <<'JS'
-// A stand-in local model server (LM Studio's port), for the kit's check: lists two models, one with an 8k context in
-// LM Studio's own list, and answers every chat with a fixed text, streamed the way OpenAI-compatible servers stream.
-// Writes each request's path to STUB_LOG.
-const fs = require("fs");
-const port = Number(process.argv[2] || 1234), log = process.env.STUB_LOG, text = "LOCAL-STUB-OK\n\nDONE";
-Bun.serve({ hostname: "127.0.0.1", port, async fetch(req) {
-  const u = new URL(req.url);
-  if (log) fs.appendFileSync(log, `${req.method} ${u.pathname}\n`);
-  if (u.pathname === "/v1/models") return Response.json({ object: "list", data: [{ id: "check-stub", object: "model" }, { id: "short-stub", object: "model" }] });
-  if (u.pathname === "/api/v0/models") return Response.json({ data: [{ id: "check-stub", max_context_length: 131072 }, { id: "short-stub", max_context_length: 8192 }] });
-  if (u.pathname !== "/v1/chat/completions") return new Response("not found", { status: 404 });
-  const body = await req.json().catch(() => ({}));
-  const base = { id: "c1", object: "chat.completion.chunk", created: Math.floor(Date.now() / 1000), model: "check-stub" };
-  if (!body.stream) return Response.json({ ...base, object: "chat.completion", choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: "stop" }], usage: { prompt_tokens: 1, completion_tokens: 3, total_tokens: 4 } });
-  const chunks = [{ ...base, choices: [{ index: 0, delta: { role: "assistant", content: text }, finish_reason: null }] },
-    { ...base, choices: [{ index: 0, delta: {}, finish_reason: "stop" }], usage: { prompt_tokens: 1, completion_tokens: 3, total_tokens: 4 } }];
-  return new Response(chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("") + "data: [DONE]\n\n",
-    { headers: { "content-type": "text/event-stream" } });
-} });
-JS
-  : > "$A/stub.log"
-  STUB_LOG="$A/stub.log" BUN_BE_BUN=1 "$FA/$AGENT_PART/opencode/$(uname -m)/opencode" "$A/local-model-stub.js" 1234 &
-  stub=$!; sleep 1
+  local_stub
   settings="$A/$AGENT_HOME_IN/settings"; saved_settings=$(<"$settings")
   print -r -- "MODEL=${ids[1]} CONSOLE=1 BROWSER=1 SEARCH=1 LOCAL=1" > "$settings"
   out=$(inA zsh "$FA/start" run -m lm-studio/check-stub "Reply with OK." < /dev/null 2>&1)
@@ -997,6 +987,88 @@ moved=$(print -r -- "http://127.0.0.1:$pport/v1"$'\n' | owntools own-save 2>&1)
   say "FAIL  your server's key: save '$withkey', kept '$keyed_kept', task $([[ $out2 == *PROVIDER-STUB-OK* ]] && print ok || print no), keyed $keyed, moved '$moved', key after $(ownkey)"
 kill $ostub $pstub 2> /dev/null; print -r -- "$saved_settings" > "$settings"
 command rm -f "$A/$AGENT_HOME_IN/own-server"; security delete-generic-password -s "$AGENT_NAME-own" "$A/test.keychain-db" > /dev/null 2>&1
+
+step 25 "The models on this Mac alone: chosen on the app's page with no key anywhere, only the local routes, web search and pictures asking for a key"
+# A fresh person, H, with Folderhand in a project folder of theirs as the one line brings it, and a keychain with nothing in it. The stand-in local
+# model server (step 16's) on LM Studio's port. The page's requests played as step 22 does: the services it lists (the
+# models on this Mac among them, with no key), the stand-in's models (the 8k one shown but not offered), a start on that
+# one refused and on the other taken, ready on it; a task sent through the page answered by the stand-in; Settings saved
+# on it again (web search asked for, kept off), the app started again; Stop. Then the Terminal on the same settings: a
+# task answered; in the sandbox no key, the local route's /v1/ alone, no Blixild AI route, no way to the server but the
+# filter, web search and pictures saying they need a key; and with the stand-in gone, a start that says so plainly.
+if lsof -nP -iTCP:1234 -sTCP:LISTEN > /dev/null 2>&1; then
+  say "SKIP  something already listens on LM Studio's port 1234 on this Mac"
+else
+H=$E2E-h WH="$H/Documents/Project" FH="$H/Documents/Project/$AGENT_TITLE"
+[[ -d $H ]] && command rm -rf "$H"
+mkdir -p "$WH" "$H/Library" && security create-keychain -p test "$H/test.keychain-db" && security unlock-keychain -p test "$H/test.keychain-db"
+ditto -x -k "$A/hosted/${AGENT_TITLE// /-}-$(<"$src/VERSION").zip" "$WH"
+local_stub
+henv=(env -u BLIXILD_API_KEY HOME="$H" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR="$plain_tmp" FALLBACK_AGENT_KEYCHAIN="$H/test.keychain-db" FALLBACK_AGENT_NO_OPEN=1 FALLBACK_AGENT_ASK=0 FALLBACK_AGENT_YES=1)
+hpost() { curl -s -b "$2" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary "$3" "$1"; }   # hpost URL JAR BODY: its status
+hready() { local i s; for i in {1..120}; do s=$(curl -s -b "$2" "$1/folderhand/status"); [[ $s == *'"ready"'* || $s == *'"failed"'* ]] && break; sleep 1; done; print -r -- "$s"; }
+hruns_before=(${(f)"$(run_folders $H)"})
+"${henv[@]}" /bin/zsh "$FH/$AGENT_TITLE.app/Contents/MacOS/$AGENT_NAME"
+for i in {1..60}; do hopened=("$H/$AGENT_HOME_IN/open/"*(N)); (( $#hopened )) && break; sleep 0.5; done
+hlink=$( (( $#hopened )) && <"$hopened[1]") hview=${hlink%%/session*} hjar=$H/app.cookies
+hview=${hview%/*}
+curl -s -c "$hjar" -o /dev/null "$hlink"
+listed=$(curl -s -b "$hjar" "$hview/folderhand/providers")
+lmodels=$(curl -s -b "$hjar" "$hview/folderhand/provider-models?provider=local")
+short=$(hpost "$hview/folderhand/setup" "$hjar" '{"provider":"local","model":"lm-studio/short-stub","search":false}')
+hstart=$(hpost "$hview/folderhand/setup" "$hjar" '{"provider":"local","model":"lm-studio/check-stub","search":true}')
+hs=$(hready "$hview" "$hjar")
+hsettings=$(<"$H/$AGENT_HOME_IN/settings" 2> /dev/null)
+hkeys=$(security dump-keychain "$H/test.keychain-db" 2> /dev/null | grep -c '"svce"')
+[[ $listed == *'"id":"local"'* && $listed == *'"keyless":true'* && $lmodels == *'"id":"lm-studio/check-stub","ok":true'* &&
+   $lmodels == *'"id":"lm-studio/short-stub","ok":false'* && $short == 400 && $hstart == 200 && $hs == *'"ready"'* && $hs == *'"providers":"local"'* ]] &&
+  say "PASS  the app's page on the models on this Mac: listed with no key, the stand-in's models offered (the 8k one shown, a start on it refused), ready on the other" ||
+  say "FAIL  the app on the models on this Mac: listed $([[ $listed == *'"id":"local"'* ]] && print yes || print no), models $(print -r -- "$lmodels" | head -c 200), short $short, start $hstart, status $hs"
+[[ $hsettings == "MODEL=check-stub CONSOLE=0 BROWSER=1 SEARCH=0 LOCAL=0 PROVIDER=lm-studio PROVIDERS=local" && $hkeys == 0 ]] &&
+  say "PASS  settings saved ($hsettings): web search off though the page asked for it, and nothing in this Mac's keychain" ||
+  say "FAIL  settings on the models on this Mac: $hsettings, $hkeys item(s) in the keychain"
+: > "$A/stub.log"
+hsid=$(curl -s -b "$hjar" -H 'content-type: application/json' -d '{}' "$hview/session" | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])")
+hpost "$hview/session/$hsid/prompt_async" "$hjar" '{"parts":[{"type":"text","text":"Reply with OK."}]}' > /dev/null
+for i in {1..90}; do grep -q '^POST /v1/chat/completions' "$A/stub.log" && break; sleep 1; done
+hlogged=$(grep -h '"local":"/lmstudio/"' "$H/$AGENT_LOGS_IN/requests-"*.jsonl 2> /dev/null | grep -c chat/completions)
+[[ $(grep -c '^POST /v1/chat/completions' "$A/stub.log") -ge 1 && $hlogged -ge 1 ]] &&
+  say "PASS  a task sent through the page reached the model on this Mac through the filter ($hlogged request(s) in H's request log)" ||
+  say "FAIL  the task through the page: stand-in saw $(tr '\n' '|' < "$A/stub.log" | cut -c1-200), logged $hlogged"
+# Settings on the same choice: saved (search asked for, kept off), the start ends, the app starts again on it.
+hback=$(hpost "$hview/folderhand/settings" "$hjar" '{"provider":"local","model":"lm-studio/check-stub","search":true}')
+for i in {1..120}; do hnew=$( [[ -s ${hopened[1]} ]] && <"${hopened[1]}"); [[ -n $hnew && $hnew != $hlink ]] && break; sleep 1; done
+hnewview=${hnew%%/session*}; hnewview=${hnewview%/*}; hnewjar=$H/app2.cookies
+curl -s -c "$hnewjar" -o /dev/null "$hnew"
+hs2=$(hready "$hnewview" "$hnewjar")
+[[ $hback == 200 && -n $hnew && $hnew != $hlink && $hs2 == *'"ready"'* && $hs2 == *'"providers":"local"'* && $(<"$H/$AGENT_HOME_IN/settings") == $hsettings ]] &&
+  say "PASS  Settings on the models on this Mac: saved (web search kept off), the app started again on them" ||
+  say "FAIL  Settings: answer $hback, new address $([[ -n $hnew && $hnew != $hlink ]] && print yes || print no), status $hs2, settings $(<"$H/$AGENT_HOME_IN/settings")"
+curl -s -b "$hnewjar" -o /dev/null -X POST "$hnewview/folderhand/stop"
+for i in {1..40}; do pgrep -f "$FH/$AGENT_PART/agent/launch app" > /dev/null || break; sleep 0.5; done
+for i in {1..20}; do hruns_after=(${(f)"$(run_folders $H)"}) hruns_left=(${hruns_after:|hruns_before}); (( $#hruns_left )) || break; sleep 0.5; done
+[[ -z $(pgrep -f "$FH/$AGENT_PART/agent") && $#hruns_left == 0 && ! -e $WH/$AGENT_PART/in-use ]] || say "FAIL  after Stop: $(pgrep -lf "$FH/$AGENT_PART/agent" | head -3 | tr '\n' ' '); $#hruns_left run folder(s) left"
+# The Terminal on H's settings: a task, then the sandbox's view of the network and of its key.
+hterm=$(cd "$H" && "${henv[@]}" zsh "$FH/start" run "Reply with OK." < /dev/null 2>&1)
+[[ $hterm == *LOCAL-STUB-OK* ]] && say "PASS  from the Terminal with no key anywhere: a task answered by the model on this Mac" ||
+  say "FAIL  the Terminal on the models on this Mac: $(print -r -- "$hterm" | grep -v '^\s*$' | tail -3 | tr '\n' ' ')"
+hin=$(cd "$H" && "${henv[@]}" FALLBACK_AGENT_EXEC=1 zsh "$FH/start" /bin/zsh -c 'print "keys in the environment: $(env | grep -c -e BLIXILD_API -e FOLDERHAND_KEY -e fallback-agent-filter-adds-the-key)"
+print "local models: $(curl -s --noproxy "*" "$HTTP_PROXY/lmstudio/v1/models" | grep -c check-stub)"
+print "local other: $(curl -s --noproxy "*" -o /dev/null -w "%{http_code}" "$HTTP_PROXY/lmstudio/api/v0/models")"
+print "blixild: $(curl -s --noproxy "*" -o /dev/null -w "%{http_code}" "$HTTP_PROXY/blixild/v1/models")"
+print "straight: $(curl -s --noproxy "*" -m 3 -o /dev/null -w "%{http_code}" http://127.0.0.1:1234/v1/models)"
+web search "folderhand kit check"; image "a red bicycle"' < /dev/null 2>&1)
+print -r -- "$hin" | sed 's/^/  /'
+[[ $hin == *"keys in the environment: 0"* && $hin == *"local models: 1"* && $hin == *"local other: 403"* && $hin == *"blixild: 404"* &&
+   $hin == *"straight: 000"* && $hin == *"web: web search needs a Blixild AI key"*"nothing was billed"* && $hin == *"image: pictures need a Blixild AI key"* ]] &&
+  say "PASS  in the sandbox: no key; the model server's /v1/ through the filter alone (its other paths 403, straight to it refused), no Blixild AI route (404); web search and pictures say they need a $AI_NAME key" ||
+  say "FAIL  the sandbox on the models on this Mac: $(print -r -- "$hin" | tr '\n' '|' | cut -c1-400)"
+kill $stub 2> /dev/null; sleep 0.5
+hgone=$(cd "$H" && "${henv[@]}" zsh "$FH/start" run "Reply with OK." < /dev/null 2>&1); hrc=$?
+[[ $hrc != 0 && ( $hgone == *"Neither Ollama nor LM Studio is running on this Mac"* || $hgone == *"check-stub isn't in LM Studio on this Mac now"* ) ]] &&
+  say "PASS  with the model server gone, a start says so plainly and nothing starts: $(print -r -- "$hgone" | tail -1)" ||
+  say "FAIL  with the model server gone: exit $hrc, $(print -r -- "$hgone" | tail -2 | tr '\n' ' ')"
+fi
 
 fi
 summary

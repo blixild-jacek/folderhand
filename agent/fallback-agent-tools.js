@@ -21,7 +21,11 @@
 //                                the filter's /ID/ route at --proxy with --placeholder for a key, and makes --choice
 //                                (provider/model) the model, and the title model too when it isn't Blixild AI's
 //   models SRC [PROVIDER]        the models in SRC, one a line: id, tab, name; or a provider's text models for the key
-//                                in the keychain (providers.json)
+//                                in the keychain (providers.json); or, for PROVIDER local, the models Ollama and LM
+//                                Studio offer on this Mac now with a context of 32k or more (or none said), as
+//                                SERVER/MODEL (exit 1 with the reason when there is none)
+//   local-check SERVER/MODEL     whether that model on this Mac can start the agent now: exit 1 with the reason when not
+//                                (the launcher's look before a start on the models on this Mac alone)
 //   providers                    the other providers, one a line: id, name, where a key is made, and "own" for a server
 //                                of the person's own (its address asked, a key optional) or "key" (providers.json)
 //   own-save                     a server of the person's own: its address and a key (or an empty line) on stdin, asked
@@ -163,28 +167,71 @@ async function localContexts(id, port, models) {
 }
 // What opencode is told of a model whose context its server names: that context, and an answer of a quarter of it at most.
 const limitFor = (ctx) => ({ context: ctx, output: Math.min(8192, Math.floor(ctx / 4)) });
-async function localModels(c) {
-  const found = [], empty = [], short = [];
+// What the model servers on this Mac offer right now, asked here, outside the sandbox: one entry a server, its state
+// "off" (not running), "empty" (running, no models) or "on", and its models with their contexts (0: not found).
+async function localServers() {
+  const out = [];
   for (const [id, name, port, env] of LOCAL) {
-    const label = name.replace(" on this Mac", "");
-    let listed = [];
+    const s = { id, name, label: name.replace(" on this Mac", ""), port, env, state: "off", models: [] };
+    out.push(s);
+    let listed;
     try {
       const r = await fetch(`http://127.0.0.1:${port}/v1/models`, { signal: AbortSignal.timeout(1500) });
       listed = ((await r.json()).data || []).map((m) => m.id).filter((m) => typeof m === "string");
     } catch { continue; }
-    if (!listed.length) { empty.push(label); continue; }
+    if (!listed.length) { s.state = "empty"; continue; }
     const ctx = await localContexts(id, port, listed);
-    c.provider[id] = { npm: "@ai-sdk/openai-compatible", name, options: { baseURL: `{env:${env}}`, apiKey: "local" },
-      models: Object.fromEntries(listed.map((m) => [m, ctx[m] > 0
-        ? { name: m, limit: limitFor(ctx[m]) } : { name: m }])) };
-    c.enabled_providers = [...(c.enabled_providers || []), id];
-    found.push(`${listed.length} in ${label}`);
-    for (const m of listed) if (ctx[m] > 0 && ctx[m] < 32768) short.push(`${m} in ${label} (${Math.round(ctx[m] / 1024)}k)`);
+    s.state = "on"; s.models = listed.map((m) => ({ id: m, ctx: ctx[m] || 0 }));
   }
+  return out;
+}
+// A context under 32k is too short for the agent's work; one its server doesn't say is let through.
+const MIN_CONTEXT = 32768;
+const tooShort = (m) => m.ctx > 0 && m.ctx < MIN_CONTEXT;
+const kOf = (ctx) => `${Math.round(ctx / 1024)}k`;
+const MODEL_ID = /^[A-Za-z0-9._:/-]{1,120}$/;   // a model id a page may send and the settings line may hold
+async function localModels(c, alone) {   // alone: the models on this Mac are the only AI service turned on
+  const found = [], empty = [], short = [];
+  for (const s of await localServers()) {
+    if (s.state === "empty") empty.push(s.label);
+    if (s.state !== "on") continue;
+    c.provider[s.id] = { npm: "@ai-sdk/openai-compatible", name: s.name, options: { baseURL: `{env:${s.env}}`, apiKey: "local" },
+      models: Object.fromEntries(s.models.map((m) => [m.id, m.ctx > 0
+        ? { name: m.id, limit: limitFor(m.ctx) } : { name: m.id }])) };
+    c.enabled_providers = [...(c.enabled_providers || []), s.id];
+    found.push(`${s.models.length} in ${s.label}`);
+    for (const m of s.models) if (tooShort(m)) short.push(`${m.id} in ${s.label} (${kOf(m.ctx)})`);
+  }
+  const rest = alone ? "" : `, so only ${need("AI_NAME")}'s`;
   if (short.length) console.error(`Local models: too short a context for the agent's work: ${short.join(", ")}; set it to 32k or more in that app's settings.`);
   if (found.length) console.error(`Local models: ${found.join(", ")} (choose one in the agent's model list).`);
-  else if (empty.length) console.error(`Local models: ${empty.join(" and ")} runs here but has no models yet, so only ${need("AI_NAME")}'s.`);
-  else console.error(`Local models: neither Ollama nor LM Studio answers on this Mac, so only ${need("AI_NAME")}'s models.`);
+  else if (empty.length) console.error(`Local models: ${empty.join(" and ")} runs here but has no models yet${rest}.`);
+  else console.error(`Local models: neither Ollama nor LM Studio answers on this Mac${rest}${alone ? "" : " models"}.`);
+}
+// The models on this Mac a person can choose as the only AI service (the first-start page, Settings, the Terminal's
+// questions, and the launcher's look before a start): { models: [{ id: SERVER/MODEL, name, ok }], problem }, ok false for
+// a context too short; problem: why none can be chosen, in plain words, else "".
+async function localChoices() {
+  const servers = await localServers(), models = [];
+  for (const s of servers) for (const m of s.models) {
+    const id = `${s.id}/${m.id}`, short = tooShort(m);
+    models.push({ id, ok: !short && MODEL_ID.test(id),
+      name: `${m.id} (${s.label}${m.ctx ? `, ${kOf(m.ctx)}` : ""})${short ? `: too short a context, set 32k or more in ${s.label}` : ""}` });
+  }
+  const on = servers.filter((s) => s.state !== "off").map((s) => s.label);
+  const problem = models.some((m) => m.ok) ? ""
+    : !on.length ? "Neither Ollama nor LM Studio is running on this Mac: open one of them and load a model."
+    : !models.length ? `${on.join(" and ")} has no models yet: download one there.`
+    : `Every model there has too short a context: set it to 32k or more in ${on.join(" or ")}'s settings.`;
+  return { models, problem };
+}
+// Whether SERVER/MODEL can start the agent now: "" when it can, else why not, in plain words.
+async function localProblem(choice) {
+  const { models, problem } = await localChoices(), m = models.find((x) => x.id === choice);
+  if (m && m.ok) return "";
+  if (m) return `${m.name}.`;
+  const server = LOCAL.find(([id]) => choice.startsWith(`${id}/`)), app = server ? server[1].replace(" on this Mac", "") : "Ollama or LM Studio";
+  return problem || `${choice.slice(server ? server[0].length + 1 : 0)} isn't in ${app} on this Mac now: open ${app} and load it.`;
 }
 // The other providers a start turns on (--providers): each one's text models for the person's key, listed here (outside
 // the sandbox, where the key is), as opencode's provider, its address the filter's route for it. Blixild AI is on only
@@ -220,8 +267,9 @@ async function config(src, out, root, args) {
     else if (["--providers", "--proxy", "--choice", "--placeholder"].includes(args[i])) opt[args[i].slice(2)] = args[++i];
     else readOnly.push(args[i]);
   }
-  if (opt.local) await localModels(c);
-  if (opt.providers) await otherProviders(c, opt.providers.split(",").filter(Boolean), opt.proxy || "", opt.placeholder || "", opt.choice);
+  const list = (opt.providers || "").split(",").filter(Boolean);   // ("local" in it: the models on this Mac, --local)
+  if (opt.local) await localModels(c, !!opt.providers && !list.some((id) => id === "blixild" || prov.providers[id]));
+  if (opt.providers) await otherProviders(c, list, opt.proxy || "", opt.placeholder || "", opt.choice);
   // How the agent works here (agent-instructions.md beside opencode.json: say which site and why before reaching it,
   // for the network dialog), then the work folder's AGENTS.md, which opencode stops reading by itself once it reads no
   // project settings.
@@ -240,6 +288,12 @@ async function config(src, out, root, args) {
 const modelList = (src) => Object.entries(JSON.parse(fs.readFileSync(src, "utf8")).provider.blixild.models)
   .map(([id, v]) => ({ id, name: v.name || id }));
 async function models(src, provider) {
+  if (provider === "local") {   // the models on this Mac that can be chosen, as SERVER/MODEL
+    const r = await localChoices();
+    if (r.problem) { console.error(r.problem); process.exit(1); }
+    for (const m of r.models.filter((x) => x.ok)) process.stdout.write(`${m.id}\t${m.name}\n`);
+    return;
+  }
   if (provider && provider !== "blixild") {
     const p = prov.providers[provider];
     if (!p) { console.error(`no provider ${provider}`); process.exit(2); }
@@ -565,13 +619,18 @@ async function providerApi(p, req) {
   if (p === "/folderhand/providers" && req.method === "GET") {
     // which keys are kept, in one look (on Windows each look is a PowerShell start: six took several seconds, 30 Nov 2026)
     const kept = sys.savedKeys([need("AI_KEY_ITEM"), ...Object.keys(prov.providers).map((id) => prov.keyItem(id))]);
-    const out = [{ id: "blixild", name: need("AI_NAME"), site: process.env.AI_SITE || "", saved: kept.has(need("AI_KEY_ITEM")) }];
+    const out = [{ id: "blixild", name: need("AI_NAME"), site: process.env.AI_SITE || "", saved: kept.has(need("AI_KEY_ITEM")) },
+      { id: "local", name: "Models on this Mac (Ollama or LM Studio)", site: "", keyless: true }];   // no key, no account
     for (const [id, v] of Object.entries(prov.providers)) {
       // a server of the person's own: kept when its address is (a key is optional), the address shown to change it
       if (v.own) { const address = prov.ownBase(); out.push({ id, name: v.name, site: "", own: true, address, saved: !!address }); continue; }
       out.push({ id, name: v.name, site: v.site, saved: kept.has(prov.keyItem(id)) });
     }
     return j({ providers: out });
+  }
+  if (p === "/folderhand/provider-models" && req.method === "GET" && new URL(req.url).searchParams.get("provider") === "local") {
+    const r = await localChoices();   // asked again at each look: a model loaded meanwhile shows up
+    return r.problem && !r.models.length ? j({ error: r.problem }, 502) : j(r);
   }
   if (p === "/folderhand/key" && req.method === "POST") {
     const b = await req.json().catch(() => ({}));
@@ -596,11 +655,20 @@ async function providerApi(p, req) {
 }
 
 // What the first-start page and the Settings page choose: the AI
-// service (Blixild AI, or another provider of providers.json), its model, web search (Blixild AI's only). Blixild AI's
-// key is tested and kept here when the page sent one (it may be kept already); another provider's was tested and kept by
-// /folderhand/key before, so only the model is checked here. { value, count } or { error, status }.
+// service (Blixild AI, the models on this Mac, or another provider of providers.json), its model, web search (Blixild
+// AI's only). Blixild AI's key is tested and kept here when the page sent one (it may be kept already); another
+// provider's was tested and kept by /folderhand/key before, so only the model is checked here; the models on this Mac
+// need no key, only a model their server offers now with context enough. { value, count } or { error, status }; value's
+// providers, where it isn't the provider itself, is what the settings line keeps as PROVIDERS ("local": the models on
+// this Mac alone, the provider then being the server, ollama or lm-studio).
 async function chooseService(b) {
   const provider = String(b.provider || "blixild"), key = String(b.key || "").trim();
+  if (provider === "local") {
+    const model = String(b.model || ""), why = MODEL_ID.test(model) ? await localProblem(model) : "Choose a model.";
+    if (why) return { error: why, status: 400 };
+    const [server, ...rest] = model.split("/");
+    return { value: { provider: server, providers: "local", model: rest.join("/"), search: false } };
+  }
   if (provider === "blixild") {
     const ids = modelList(process.env.AGENT_MODELS).map((m) => m.id);
     let count = null;
@@ -949,6 +1017,11 @@ const usage = () => { console.error("usage: see the top of fallback-agent-tools.
   if (cmd === "events" && sub === "render" && rest.length === 1) return eventsRender(rest[0]);
   if (cmd === "config" && sub && rest.length >= 2) return config(sub, rest[0], rest[1], rest.slice(2));
   if (cmd === "models" && sub) return models(sub, rest[0]);
+  if (cmd === "local-check" && sub) {
+    const why = await localProblem(sub);
+    if (why) { console.log(why); process.exit(1); }
+    return;
+  }
   if (cmd === "providers") return providersList();
   if (cmd === "key-check") return keyCheck(false, sub);
   if (cmd === "key-save") return keyCheck(true, sub);

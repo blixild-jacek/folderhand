@@ -8,9 +8,10 @@
 <title>@TITLE@: first start</title>
 <!-- The same page is the Settings page (/folderhand/settings, from the page's header): the AI service, model and web
 search again, without the folder; Save ends this start and the app starts again with them, in a new tab. The AI service:
-Blixild AI's models and key as ever, or another provider of
-providers.json with the person's own key, tested here before its models are offered, or a server of the person's own
-(providers.json's own entry): its address and, if it asks for one, its key, asked for its models before they are offered. -->
+Blixild AI's models and key as ever, the models on this Mac (Ollama or LM Studio, no key, no web search or pictures),
+another provider of providers.json with the person's own key, tested here before its models are offered, or a server
+of the person's own (providers.json's own entry): its address and, if it asks for one, its key, asked for its models
+before they are offered. -->
 <!-- The first start on a computer, in the browser instead of the Terminal: the folder it works in (macOS's
 own chooser, opened by the door), the model, the key, web search. Served by the kit's door (fallback-agent-tools.js
 web-door) behind the start's password; the @NAME@-style names are filled in by the door from fallback-agent-env.zsh.
@@ -19,6 +20,7 @@ reaches the folder or a file. -->
 <link rel="stylesheet" href="/folderhand/brand.css">
 <link rel="stylesheet" href="/folderhand/page.css">
 <style>
+  [hidden] { display: none !important; }   /* (the key's .title label is display: block) */
   .status { display: none; }
   .working .status { display: block; }
   .working form { display: none; }
@@ -30,8 +32,9 @@ reaches the folder or a file. -->
   <h1>Welcome to @TITLE@</h1>
   <p>@PROMISE@</p>
   <form id="setup">
-    <!-- Blixild AI in sight, the other services folded under it, named in the fold's label (a person missed them as
-    "Other AI services" alone, 30 Nov 2026); open when one of them is the chosen one. -->
+    <!-- Blixild AI and the models on this Mac (no key) in sight, the other services folded under them, named in the
+    fold's label (a person missed them as "Other AI services" alone, 30 Nov 2026); open when one of them is the chosen
+    one. -->
     <fieldset id="service"><legend>AI service</legend><div id="service-main"></div>
       <details class="more" id="service-more"><summary>Other AI services</summary><div id="service-others"></div></details></fieldset>
     <div id="own-box" hidden style="margin-bottom: 18px;"><label class="title" for="address">Its address</label>
@@ -41,11 +44,16 @@ reaches the folder or a file. -->
     <label class="title" for="key" id="key-label">Your @AI_NAME@ key</label>
     <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
     <div class="hint" id="key-hint">Kept in @KEYSTORE@, never in the folder. Get one at <a href="https://@AI_SITE@" target="_blank" rel="noopener">@AI_SITE@</a>: sign in, then Copy API key.</div>
+    <div class="hint" id="local-hint" hidden>No key and no account: the models run on this Mac, in <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a> or
+      <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a>, and what you ask goes to no AI service on the internet. Open one of them and load a
+      model, its context length set to 32k or more in its settings. They answer slower than @AI_NAME@, and your Mac's memory decides which models fit.</div>
     <button type="button" class="quiet" id="check" hidden style="margin-top: 10px;">Check the key</button>
+    <button type="button" class="quiet" id="look" hidden style="margin-top: 10px;">Look again</button>
     <fieldset id="search-box" style="margin-top: 18px;"><label class="choice"><input id="search" type="checkbox"> Web search through @AI_NAME@, billed per search to your account</label>
       <div class="hint">Web search and pictures come with @AI_NAME@; with another AI service they are off.</div></fieldset>
     <fieldset id="local-box" style="margin-top: 18px;" hidden><label class="choice"><input id="local" type="checkbox"> Local models: those that Ollama or LM Studio run on this Mac, while they are running</label>
       <div class="hint">Ollama and LM Studio show their models here when they run. Set their context to 32k or more.</div></fieldset>
+    <div class="hint" id="off-hint" hidden style="margin-top: 18px;">Web search and pictures need a @AI_NAME@ key, so with this service they are off.</div>
     <button id="go" type="submit">Start</button> <a id="back" href="/" hidden style="margin-left: 14px;">Back</a>
     <div class="error" id="error" role="alert"></div>
   </form>
@@ -89,44 +97,55 @@ if (settingsMode) {
   $("local-box").hidden = false; $("go").textContent = "Save"; $("back").hidden = false;
   document.querySelector(".card > p").textContent = "Another AI service or model, or web search on or off. Saving starts @TITLE@ again, in a new tab.";
 }
-// The AI services: Blixild AI first, then the others; a model list for each, Blixild AI's known, another's asked of it
-// with the key (kept in this computer's keychain once it works).
+// The AI services: Blixild AI and the models on this Mac first, then the others; a model list for each, Blixild AI's
+// known, another's asked of it with the key (kept in this computer's keychain once it works), the models on this Mac
+// asked of Ollama and LM Studio by the door, with no key (keyless), at each look.
 let services = [], service = "blixild", blixildModels = [], listed = [], current = {};
 const radios = (box, name, items, checked, on, pickFirst = true) => {   // pickFirst: the first one when none is checked
   box.querySelectorAll("label").forEach((l) => l.remove());
-  for (const m of items) {
+  for (const m of items) {   // m.off: shown, not chosen (a local model with too short a context)
     const l = document.createElement("label"); l.className = "choice";
     l.innerHTML = `<input type="radio" name="${name}"> `;
-    l.firstChild.value = m.id; l.firstChild.checked = m.id === checked;
+    l.firstChild.value = m.id; l.firstChild.checked = m.id === checked && !m.off; l.firstChild.disabled = !!m.off;
     if (on) l.firstChild.addEventListener("change", () => on(m.id));
     l.append(m.name); box.append(l);
   }
-  if (pickFirst && items.length && !box.querySelector("input:checked")) box.querySelector("input").checked = true;
+  const first = box.querySelector("input:not(:disabled)");
+  if (pickFirst && first && !box.querySelector("input:checked")) first.checked = true;
 };
 const showModels = (items, checked) => radios($("models"), "model", items, checked);
 async function pick(id) {
   service = id; $("error").textContent = "";
-  const s = services.find((x) => x.id === id), blixild = id === "blixild";
+  const s = services.find((x) => x.id === id), blixild = id === "blixild", keyless = !!s.keyless;
+  for (const k of ["key-label", "key", "key-hint"]) $(k).hidden = keyless;
+  $("local-hint").hidden = $("look").hidden = !keyless; $("off-hint").hidden = blixild;
+  if (settingsMode) $("local-box").hidden = keyless;   // (local models too: nothing to add to them alone)
   $("own-box").hidden = !s.own; $("address").value = s.address || "";
   $("check").textContent = s.own ? "Check the server" : "Check the key";
-  $("key-label").textContent = s.own ? "Its key, if it asks for one" : `Your ${s.name} key`;
-  if (s.own) $("key-hint").textContent = "Kept in @KEYSTORE@, never in the folder. Leave it empty if your server asks for no key" +
-    (s.saved ? ", or to keep the one kept for this address." : ".");
-  else $("key-hint").innerHTML = (s.saved ? "A key is kept on this computer already: leave this empty to keep it, or paste another. " : "") +
-    `Kept in @KEYSTORE@, never in the folder. Get one at <a href="https://${s.site}" target="_blank" rel="noopener">${s.site}</a>` +
-    (blixild ? ": sign in, then Copy API key." : ".");
-  $("search-box").hidden = !blixild; $("check").hidden = blixild;
+  if (!keyless) {
+    $("key-label").textContent = s.own ? "Its key, if it asks for one" : `Your ${s.name} key`;
+    if (s.own) $("key-hint").textContent = "Kept in @KEYSTORE@, never in the folder. Leave it empty if your server asks for no key" +
+      (s.saved ? ", or to keep the one kept for this address." : ".");
+    else $("key-hint").innerHTML = (s.saved ? "A key is kept on this computer already: leave this empty to keep it, or paste another. " : "") +
+      `Kept in @KEYSTORE@, never in the folder. Get one at <a href="https://${s.site}" target="_blank" rel="noopener">${s.site}</a>` +
+      (blixild ? ": sign in, then Copy API key." : ".");
+  }
+  $("search-box").hidden = !blixild; $("check").hidden = blixild || keyless;
   $("key").value = "";
   // (the list shown again: another service without a kept key had hidden it, and back here it stayed hidden, 29 Nov 2026)
   if (blixild) { $("models").hidden = false; return showModels(blixildModels, current.provider === "blixild" || !current.provider ? current.model : ""); }
-  $("models").hidden = !s.saved; showModels([], "");
-  if (s.saved) await loadModels(id);
+  $("models").hidden = !s.saved && !keyless; showModels([], "");
+  if (s.saved || keyless) await loadModels(id);
 }
-async function loadModels(id) {   // a provider's models for the key kept on this computer
+async function loadModels(id) {   // a provider's models for the key kept on this computer, or the models on this Mac
   const r = await fetch(`/folderhand/provider-models?provider=${id}`).then((x) => x.json()).catch(() => ({ error: "The page lost its connection." }));
+  if (service !== id) return;   // another service chosen meanwhile
   if (r.error) { $("error").textContent = r.error; $("models").hidden = true; return; }
-  listed = r.models; $("models").hidden = false; showModels(listed.map((m) => ({ id: m.id, name: m.name })), current.provider === id ? current.model : "");
+  $("error").textContent = r.problem || "";   // the models on this Mac: none with context enough
+  listed = r.models; $("models").hidden = false;
+  showModels(listed.map((m) => ({ id: m.id, name: m.name, off: m.ok === false })), current.provider === id ? current.model : "");
 }
+$("look").addEventListener("click", () => { $("error").textContent = ""; loadModels(service); });
 $("check").addEventListener("click", async () => {
   const key = $("key").value.trim(), s = services.find((x) => x.id === service), address = $("address").value.trim(), label = $("check").textContent;
   $("error").textContent = "";
@@ -143,11 +162,13 @@ $("check").addEventListener("click", async () => {
 });
 Promise.all([fetch("/folderhand/providers").then((r) => r.json()), fetch("/folderhand/models").then((r) => r.json()),
   fetch("/folderhand/status").then((r) => r.json())]).then(([p, m, st]) => {
-  services = p.providers; blixildModels = m.models; current = { model: m.current, provider: st.provider || "blixild" };
+  // (the models on this Mac alone: the settings' providers say local, the provider is the server, the model SERVER/MODEL here)
+  const chosen = st.providers === "local" ? "local" : st.provider || "blixild";
+  services = p.providers; blixildModels = m.models;
+  current = { model: m.current ? (chosen === "local" ? `${st.provider}/${m.current}` : m.current) : "", provider: chosen };
+  const main = services.filter((s) => s.id === "blixild" || s.keyless), others = services.filter((s) => !main.includes(s));
+  radios($("service-main"), "service", main, chosen, pick, !others.some((s) => s.id === chosen));
   $("local").checked = !!st.local;
-  if (!current.model) current.model = "";
-  const chosen = st.provider || "blixild", others = services.filter((s) => s.id !== "blixild");
-  radios($("service-main"), "service", services.filter((s) => s.id === "blixild"), chosen, pick, !others.some((s) => s.id === chosen));
   radios($("service-others"), "service", others, chosen, pick, false);
   $("service-more").hidden = !others.length; $("service-more").open = others.some((s) => s.id === chosen);
   const keyed = others.filter((s) => !s.own).map((s) => s.name), own = others.some((s) => s.own);
@@ -158,11 +179,12 @@ Promise.all([fetch("/folderhand/providers").then((r) => r.json()), fetch("/folde
 $("setup").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const key = $("key").value.trim(), model = (document.querySelector("input[name=model]:checked") || {}).value, blixild = service === "blixild";
-  const saved = (services.find((x) => x.id === service) || {}).saved;
+  const { saved, keyless } = services.find((x) => x.id === service) || {};
+  if (!blixild && !model && keyless && $("error").textContent) return;   // the models on this Mac: why none is there, said already
   $("error").textContent = "";
   if (blixild && !key && !saved) { $("error").textContent = "Paste your key first."; return; }
   const own = (services.find((x) => x.id === service) || {}).own;
-  if (!blixild && !model) { $("error").textContent = saved ? "Choose a model." : own ? "Check your server first, then choose a model." : "Check your key first, then choose a model."; return; }
+  if (!blixild && !model) { $("error").textContent = keyless ? "Open Ollama or LM Studio and load a model, then Look again." : saved ? "Choose a model." : own ? "Check your server first, then choose a model." : "Check your key first, then choose a model."; return; }
   $("go").disabled = true; $("card").classList.add("working"); say(blixild && key ? "Checking your key..." : settingsMode ? "Saving..." : "Starting...");
   const r = await fetch(settingsMode ? "/folderhand/settings" : "/folderhand/setup", { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ provider: service, key: blixild ? key : "", model, search: blixild && $("search").checked, local: $("local").checked }) }).catch(() => null);

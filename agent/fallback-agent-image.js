@@ -33,7 +33,7 @@ const prompt = words.join(" ").trim();
 if (!prompt) fail(`no description\n${USAGE}`);
 if (opts.seed !== undefined && !/^\d+$/.test(opts.seed)) fail("--seed takes a whole number");
 const base = process.env.BLIXILD_API_BASE, key = process.env.BLIXILD_API_KEY;
-if (!base || !key) fail("pictures come with Blixild AI, which this folder isn't using now (it is set to another AI provider; `zsh start settings` changes that); nothing was billed");
+if (!base || !key) fail("pictures need a Blixild AI key, and this folder isn't using Blixild AI now (it is set to the models on this Mac or another AI service; Settings, or `zsh start settings`, changes that); nothing was billed");
 // Before anything is asked of the service: a picture made for a file that then can't be written would be billed and
 // lost (found in the first test, 28 Nov 2026).
 if (opts.out && fs.existsSync(opts.out)) fail(`${opts.out} already exists: give another --out (nothing was made or billed)`);

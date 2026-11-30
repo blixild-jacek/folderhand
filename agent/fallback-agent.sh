@@ -37,8 +37,8 @@
 # sites a person accepted in RULES.md, for the 24/7 mode's runs, fallback-agent-watch.js), FALLBACK_AGENT_LOCAL=1 (local
 # models: Ollama's and LM Studio's on this Mac too, through the filter; the kit's settings turn it on),
 # FALLBACK_AGENT_SEARCH=1 (the service's web search, billed to the key: the filter's --web; the kit's settings turn it
-# on), FALLBACK_AGENT_PROVIDERS (the AI providers turned on, comma-separated ids, "blixild" among them or not: the
-# kit's settings; Blixild AI alone when not set) with FALLBACK_AGENT_CHOICE (provider/model the agent starts with),
+# on), FALLBACK_AGENT_PROVIDERS (the AI providers turned on, comma-separated ids, "blixild" among them or not, "local"
+# for the models on this Mac: the kit's settings; Blixild AI alone when not set) with FALLBACK_AGENT_CHOICE (provider/model the agent starts with),
 # FALLBACK_AGENT_PROVIDER_PORT_ID (check.sh only: that provider's service is a stand-in on that port of this Mac),
 # FALLBACK_AGENT_API_PORT (check.sh only: the model route goes to a stand-in for the service on that port of
 # this Mac, plain HTTP and no key, as a local model's route does). --rules-id prints what the gate compares.
@@ -87,6 +87,10 @@ fi
 # filter refuses to start where its provider needs a key (providers.json's keyOptional says which: a server of the
 # person's own may ask for none), and says so in net-errors.log, shown below.
 providers=(${(s:,:)${FALLBACK_AGENT_PROVIDERS:-blixild}})
+# "local" among them: the models on this Mac (Ollama, LM Studio), which need no key: the filter's routes to them, as
+# with FALLBACK_AGENT_LOCAL=1. Alone, no AI service on the internet is turned on and no key is needed at all.
+(( ${providers[(Ie)local]} )) && FALLBACK_AGENT_LOCAL=1
+providers=(${providers:#local})
 blixild=; (( ${providers[(Ie)blixild]} )) && blixild=1
 provider_env=()
 for id in ${providers:#blixild}; do provider_env+=(FOLDERHAND_KEY_${(U)id}=$(provider_key $id)); done

@@ -74,6 +74,19 @@ save_settings() {   # save_settings MODEL CONSOLE BROWSER SEARCH LOCAL [PROVIDER
   [[ ${6:-blixild} == blixild && ${7:-blixild} == blixild ]] || line+=" PROVIDER=$6 PROVIDERS=$7"
   print -r -- "$line" > "$SETTINGS"
 }
+# The app page's choices, as the door wrote them (setup.json on a first start, settings.json from Settings), saved:
+# the model, web search, the provider the agent starts with and those turned on (PROVIDERS local: the models on this Mac
+# alone, the provider then being ollama or lm-studio), local models too (Settings' box; a file without it keeps the
+# setting), the console off and the browser on as the app has them. They stay in choice.
+choices() {   # choices FILE
+  choice=("${(@f)$(F=$1 BUN_BE_BUN=1 opencode -e 'const s = JSON.parse(require("fs").readFileSync(process.env.F, "utf8"));
+    process.stdout.write([s.model, s.search ? 1 : 0, s.provider || "blixild", s.providers || s.provider || "blixild", s.local === undefined ? "" : (s.local ? 1 : 0)].join("\n"))')}")
+  # (providers are words of the catalog's ids, the servers' and local; anything else is Blixild AI's)
+  [[ ${choice[3]} =~ '^[a-z][a-z0-9-]*$' && ${choice[4]} =~ '^[a-z][a-z0-9-]*(,[a-z][a-z0-9-]*)*$' ]] || choice[3,4]=(blixild blixild)
+  LOCAL=0; [[ -r $SETTINGS ]] && source "$SETTINGS"
+  [[ -n ${choice[5]:-} ]] && LOCAL=${choice[5]}
+  save_settings ${choice[1]} 0 1 ${choice[2]} $LOCAL ${choice[3]} ${choice[4]}
+}
 
 # The options, this person's on this Mac (the models are opencode.json's own list; the first is the default).
 options() {
@@ -97,11 +110,12 @@ options() {
     print "Mac's own memory ($(( $(sysctl -n hw.memsize) / 1073741824 )) GB here): a model needs enough of it, and answers slower than $AI_NAME." > /dev/tty
     print "Set its context length to 32k or more in Ollama's or LM Studio's settings: less is too short for the agent's work." > /dev/tty
     ask "Local models too?" N && LOCAL=1 || LOCAL=0
-    other_providers
+    (( LOCAL )) && local_only || other_providers
   fi
   (( CONSOLE || BROWSER )) || CONSOLE=1
   save_settings $MODEL $CONSOLE $BROWSER $SEARCH $LOCAL $PROVIDER $PROVIDERS
   local label=${names[${ids[(i)$MODEL]}]:-$MODEL}; [[ $PROVIDER == blixild ]] || label="$PROVIDER/$MODEL"
+  [[ $PROVIDERS == local ]] && label+=" on this Mac alone, no key"
   print "✓ $label, console ${${CONSOLE/1/on}/0/off}, browser ${${BROWSER/1/on}/0/off}, web search ${${SEARCH/1/on}/0/off}, local models ${${LOCAL/1/on}/0/off}"
 }
 
@@ -154,14 +168,37 @@ own_step() {
   return 1
 }
 # Whether a provider's key is already in this Mac's Keychain (Blixild AI's may also be in BLIXILD_API_KEY).
-# A server of the person's own (providers.json's entry "own") is ready when its address is kept (a key is optional).
+# A server of the person's own (providers.json's entry "own") is ready when its address is kept (a key is optional);
+# the models on this Mac (local) need nothing.
 have_key() {
+  [[ $1 == local ]] && return 0
   [[ $1 == blixild ]] && { [[ -n ${BLIXILD_API_KEY:-} && $yes == 0 ]] || [[ -n $(agent_key) ]]; return; }
   [[ $1 == own ]] && { [[ -s $AGENT_HOME/own-server ]]; return; }
   [[ -n $(provider_key $1) ]]
 }
 # What a provider turned on needs before a start: a server of the person's own its address, any other its key.
 provider_step() { [[ $1 == own ]] && { own_step; return; }; key_step $1; }
+
+# The models on this Mac alone (after a yes to local models): no AI service on the internet, so no key and no web search
+# or pictures; the model the agent starts with, from those Ollama and LM Studio offer now. Sets PROVIDER, PROVIDERS,
+# MODEL and SEARCH; 1 for no (or none to choose), and the other providers are asked next.
+local_only() {
+  local lines line n i mark
+  ask "Only the models on this Mac, with no AI service on the internet and no key (no web search or pictures then)?" N || return 1
+  if ! lines=$(js "$AGENT/fallback-agent-tools.js" models "$AGENT/opencode.json" local 2>&1); then
+    print -r -- "$lines" > /dev/tty; return 1
+  fi
+  lines=("${(@f)lines}")
+  print "\nModel to start with:" > /dev/tty
+  for i in {1..$#lines}; do
+    line=${lines[i]}; mark=; [[ $PROVIDERS == local && ${line%%$'\t'*} == $PROVIDER/$MODEL ]] && mark="   (now)"
+    print "  $i  ${line#*$'\t'}$mark" > /dev/tty
+  done
+  print -n "Choose 1-$#lines, Enter takes the first: " > /dev/tty; read -r n < /dev/tty
+  [[ $n == <1-> && $n -le $#lines ]] || n=1
+  line=${lines[n]%%$'\t'*}
+  PROVIDERS=local PROVIDER=${line%%/*} MODEL=${line#*/} SEARCH=0
+}
 
 # Other AI providers, beside Blixild AI's models: a yes for each one, its key (asked, tested against the service and saved in the
 # Keychain), then the model the agent starts with, from every provider turned on. Sets PROVIDER, PROVIDERS and MODEL.
@@ -303,10 +340,14 @@ copy_of=; was=$($tools where "$OWN" "$FOLDER"); [[ $was == copy$'\t'* ]] && copy
 note_where() { $tools where "$OWN" "$FOLDER" --note; }
 [[ -n $copy_of ]] || note_where
 copy_message="This copy was last used in ${copy_of/#$HOME/~}. Start fresh here?"
-# Settings, key and the quick check done: what the agent starts with.
+# Settings, key and the quick check done: what the agent starts with. On the models on this Mac alone, the model chosen
+# must be there now (Ollama or LM Studio running, the model in it, its context long enough): when it isn't, 1 with the
+# reason in plain words in why, said here rather than by opencode at the first question.
 settled() {
+  why=
   quick_step || return 1
   LOCAL=0 SEARCH=0 PROVIDER=blixild PROVIDERS=blixild; source "$SETTINGS"   # (settings from before 0.4.0 have no LOCAL, from before 0.6.0 no provider)
+  if [[ $PROVIDERS == local ]] && ! why=$(js "$AGENT/fallback-agent-tools.js" local-check "$PROVIDER/$MODEL"); then return 1; fi
   # web search where the person said yes: the network filter lets the agent's `web` command through to the service;
   # the AI providers turned on and the one the agent starts with
   export FALLBACK_AGENT_LOCAL=$LOCAL FALLBACK_AGENT_SEARCH=$SEARCH FALLBACK_AGENT_PROVIDERS=$PROVIDERS FALLBACK_AGENT_CHOICE=$PROVIDER/$MODEL
@@ -324,7 +365,7 @@ if (( ! app )); then
   # a key for each AI provider turned on (Blixild AI's only where the settings say Blixild AI)
   PROVIDERS=blixild; source "$SETTINGS"
   for id in ${(s:,:)PROVIDERS}; do have_key $id || provider_step $id || exit 1; done
-  settled || exit 1
+  settled || { [[ -n $why ]] && print -u2 -- "$why Then start again, or choose another model: zsh start settings"; exit 1; }
 fi
 if [[ ${1:-} == watch ]]; then
   export FALLBACK_AGENT_ROOT=$FOLDER
@@ -438,7 +479,7 @@ if (( app )); then
   # The start's own folder (fallback-agent-run.*: the sandbox keeps the agent out of it): the launcher's status for the
   # page, the page's choices for the launcher, the rules' state, the bar's choice of another folder.
   appdir=$(mktemp -d -t fallback-agent-run) || exit 2
-  st() { print -r -- "{\"state\":\"$1\",\"message\":\"${2:-}\",\"page\":\"${3:-}\",\"model\":\"${MODEL:-}\",\"provider\":\"${PROVIDER:-blixild}\",\"local\":${LOCAL:-0}}" > "$appdir/status.tmp" &&
+  st() { print -r -- "{\"state\":\"$1\",\"message\":\"${2:-}\",\"page\":\"${3:-}\",\"model\":\"${MODEL:-}\",\"provider\":\"${PROVIDER:-blixild}\",\"providers\":\"${PROVIDERS:-blixild}\",\"local\":${LOCAL:-0}}" > "$appdir/status.tmp" &&
          mv -f "$appdir/status.tmp" "$appdir/status.json"; }
   setup=1
   if [[ -r $SETTINGS ]]; then   # settings made, and a key for each AI provider turned on: no first-start page
@@ -460,16 +501,13 @@ if (( app )); then
   fi
   if (( setup )); then   # the page's choices; the key went from the page to the keychain, through the door
     until [[ -s $appdir/setup.json ]]; do kill -0 $door 2> /dev/null || exit 0; sleep 0.5; done
-    choice=("${(@f)$(F=$appdir/setup.json BUN_BE_BUN=1 opencode -e 'const s = JSON.parse(require("fs").readFileSync(process.env.F, "utf8")); process.stdout.write([s.model, s.search ? 1 : 0, s.provider || "blixild"].join("\n"))')}")
-    LOCAL=0; [[ -r $SETTINGS ]] && source "$SETTINGS"
-    # (the provider is a word of the catalog's ids)
-    [[ ${choice[3]} =~ '^[a-z][a-z0-9]*$' ]] || choice[3]=blixild
-    save_settings ${choice[1]} 0 1 ${choice[2]} $LOCAL ${choice[3]} ${choice[3]}
+    choices "$appdir/setup.json"
     st checking "Checking the sandbox on this computer (about 20 seconds)..."
   fi
   take_folder || { st failed "$AGENT_TITLE didn't open the folder: someone else has it open."; sleep 3; exit 0; }
   if ! settled; then
-    st failed "The sandbox check didn't pass on this computer, so $AGENT_TITLE won't start. Send its log to $AI_NAME: ~/${LOGS#$HOME/}/app.log"
+    [[ -n $why ]] && st failed "$why Then double-click $AGENT_TITLE again." ||
+      st failed "The sandbox check didn't pass on this computer, so $AGENT_TITLE won't start. Send its log to $AI_NAME: ~/${LOGS#$HOME/}/app.log"
     wait $door; exit 1
   fi
   st starting "Starting $AGENT_TITLE..."
@@ -489,11 +527,7 @@ if (( app )); then
   st ready "" "$path_"
   wait $door   # Stop on the page, nothing open for 30 minutes (and no rules on), or another folder chosen
   if [[ -s $appdir/settings.json ]]; then   # the page's Settings: kept, then the app starts again on this folder with them
-    new=("${(@f)$(F=$appdir/settings.json BUN_BE_BUN=1 opencode -e 'const s = JSON.parse(require("fs").readFileSync(process.env.F, "utf8")); process.stdout.write([s.model, s.search ? 1 : 0, s.provider || "blixild", s.local === undefined ? "" : (s.local ? 1 : 0)].join("\n"))')}")
-    LOCAL=0; [[ -r $SETTINGS ]] && source "$SETTINGS"
-    [[ ${new[3]} =~ '^[a-z][a-z0-9]*$' ]] || new[3]=blixild
-    [[ -n ${new[4]:-} ]] && LOCAL=${new[4]}   # the page's local-models box; an older page's file has none, so the old setting stands
-    save_settings ${new[1]} 0 1 ${new[2]} $LOCAL ${new[3]} ${new[3]}
+    choices "$appdir/settings.json"
     switch_to=$FOLDER
   fi
   exit 0

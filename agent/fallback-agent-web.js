@@ -36,7 +36,7 @@ if (verb === "read" && words.length !== 1) fail(`one address at a time\n${USAGE}
 if (opts.out && fs.existsSync(opts.out)) fail(`${opts.out} already exists: give another --out (${FREE})`);
 
 const pool = process.env.BLIXILD_SEARCH_POOL, base = process.env.BLIXILD_API_BASE, key = process.env.BLIXILD_API_KEY;
-if (!pool && (!base || !key)) fail("web search comes with Blixild AI, which this folder isn't using now (it is set to another AI provider; `zsh start settings` changes that); nothing was billed");
+if (!pool && (!base || !key)) fail("web search needs a Blixild AI key, and this folder isn't using Blixild AI now (it is set to the models on this Mac or another AI service; Settings, or `zsh start settings`, changes that); nothing was billed");
 
 // The service's refusals, said plainly (only a 200 is billed). The filter's own come first: they never left this Mac.
 function refusal(status, data) {
