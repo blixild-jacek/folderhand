@@ -4,7 +4,7 @@ window.SHOTS = {
   "boxes": {
    "asked": [
     606,
-    -153,
+    -373,
     457,
     17
    ],
@@ -50,7 +50,7 @@ window.SHOTS = {
  "bar-rules-on": {
   "boxes": {
    "rules": [
-    753,
+    532,
     10,
     97,
     29
@@ -104,16 +104,64 @@ window.SHOTS = {
  "conversation-page": {
   "boxes": {},
   "h": 0,
-  "name": "2026-11-29 Meeting decisions recap.md",
-  "text": "# Meeting decisions recap\n\nA conversation with Folderhand in ~/Documents/Office, started 29 Nov 2026 at 18:33, saved 29 Nov 2026 at 18:33. Folderhand writes this page as you talk; the full record is in .folderhand/sessions.\n\n## You, 29 Nov 2026 at 18:33\n\nRead meeting-notes.txt and list what we decided, in three short points.\n\n## Folderhand, 29 Nov 2026 at 18:33\n\n- Looked for files (didn't work)\n- Read meeting-notes.txt\n\n- Tom will get quotes from two other printers by Friday, ahead of the 8% paper price rise in April.\n- Every customer email must be answered within one working day.\n- The next meeting moves to Thursday at 10:00.\n\n## You, 29 Nov 2026 at 18:33\n\nTotal the orders in orders.csv for each customer and save the totals to totals.csv.\n\n## Folderhand, 29 Nov 2026 at 18:33\n\n- Read orders.csv\n- Wrote totals.csv\n- Read HANDOFF.md (didn't work)\n- Wrote HANDOFF.md\n\nSaved to `totals.csv`:\n\n| Customer | Total |\n|---|---|\n| Green Garden Cafe | 245.00 |\n| Hill Street Bakery | 172.00 |\n| Bloom Florists | 95.20 |\n\nEach total is quantity \u00d7 price across all orders. I also started `HANDOFF.md` noting this task.\n",
+  "name": "2026-11-30 Decisions from meeting-notes.md",
+  "text": "# Decisions from meeting-notes.txt\n\nA conversation with Folderhand in ~/Documents/Office, started 30 Nov 2026 at 10:10, saved 30 Nov 2026 at 10:11. Folderhand writes this page as you talk; the full record is in .folderhand/sessions.\n\n## You, 30 Nov 2026 at 10:10\n\nRead meeting-notes.txt and list what we decided, in three short points.\n\n## Folderhand, 30 Nov 2026 at 10:10\n\n- Looked for files\n- Read meeting-notes.txt\n- Looked for files\n\n1. Tom will get quotes from two other printers by Friday, after paper prices rise 8% from April.\n2. Every customer email will be answered within one working day.\n3. Next meeting moved to Thursday at 10:00 because of the trade fair.\n\n- Wrote HANDOFF.md\n\nDecisions are above; logged in HANDOFF.md.\n\n## You, 30 Nov 2026 at 10:11\n\nTotal the orders in orders.csv for each customer and save the totals to totals.csv.\n\n## Folderhand, 30 Nov 2026 at 10:11\n\n- Looked for files\n- Read orders.csv\n\nLet me compute and verify the totals before writing the file.\n\n- Sum order amounts per customer\n\nTotals verified against my manual math. Writing the result file.\n\n- Wrote totals.csv\n- Read HANDOFF.md\n- Changed HANDOFF.md\n\nDone. totals.csv created with per-customer order amounts (quantity \u00d7 price):\n\n| customer | total_amount |\n|---|---|\n| Bloom Florists | 95.20 |\n| Green Garden Cafe | 245.00 |\n| Hill Street Bakery | 172.00 |\n",
   "w": 0
+ },
+ "copied": {
+  "boxes": {
+   "files": [
+    1140,
+    48,
+    300,
+    852
+   ],
+   "folder": [
+    152,
+    12,
+    152,
+    23
+   ],
+   "prompt": [
+    308,
+    752,
+    776,
+    89
+   ]
+  },
+  "h": 900,
+  "w": 1440
+ },
+ "copy-asks": {
+  "boxes": {
+   "cancel": [
+    243,
+    286,
+    79,
+    34
+   ],
+   "fresh": [
+    69,
+    283,
+    170,
+    39
+   ],
+   "say": [
+    69,
+    211,
+    430,
+    54
+   ]
+  },
+  "h": 373,
+  "w": 568
  },
  "file-made": {
   "boxes": {
    "write": [
     64,
-    179,
-    105,
+    -188,
+    133,
     21
    ]
   },
@@ -141,14 +189,15 @@ window.SHOTS = {
  "files": {
   "boxes": {},
   "conversations": [
-   "2026-11-29 Add Hill Street Cafe order to baking list.md",
-   "2026-11-29 Bake sale flyer image and HTML.md",
-   "2026-11-29 Letter deadlines in deadlines.md",
-   "2026-11-29 expenses.csv cleanup and monthly chart.md"
+   "2026-11-30 Add Hill Street Cafe order to baking-list.md",
+   "2026-11-30 Bake sale flyer A4.md",
+   "2026-11-30 Clean expenses.csv, monthly totals, SVG chart.md",
+   "2026-11-30 Deadlines table from letters.md",
+   "2026-11-30 Web photo resize and alt text.md"
   ],
   "h": 0,
   "pictures": [
-   "bake-sale.jpg"
+   "flyer.jpg"
   ],
   "sizes": {
    "photos/cinnamon-buns.jpg": {
@@ -213,39 +262,39 @@ window.SHOTS = {
    }
   },
   "text": {
-   "HANDOFF.md": "# Handoff\n\n## 2026-11-29\n\n**Asked:** (rule run) New order `orders/hill-street-cafe.txt` from Hill Street Cafe \u2014 add it to `baking-list.md`.\n\n**Done:** Created `baking-list.md` (it didn't exist) with: Tuesday 1 December \u2014 12 sourdough loaves, 24 croissants; Thursday 3 December \u2014 12 sourdough loaves, 30 cinnamon buns, 1 plum tart. The plum tart is flagged under \"To check\" because the order says only \"if you have plums\".\n\n**Open:** Confirm plum availability for the Thursday 3 December plum tart (Leo, Hill Street Cafe).\n\n## 2026-11-29\n\n**Asked:** Flyer for the bake sale at the shop, Saturday 12 December 9:00\u201313:00, 14 Linden Street: a picture (bread and cakes on a table, warm morning light, no text) via the `image` command, and `flyer.html` with the picture, headline, date, time and place, ready to print on A4.\n\n**Done:**\n- `images/bake-sale.jpg` \u2014 1024\u00d7768 picture generated with the Blixild `image` command: bread and cakes on a table in warm morning light, no text.\n- `flyer.html` \u2014 A4 flyer (210\u00d7297 mm, `@page size: A4`), picture across the top, headline \"Bake Sale\", then date (Saturday 12 December), time (9:00\u201313:00), place (14 Linden Street). Open in a browser and print as-is.\n\n**Open:** Nothing.\n\n## 2026-11-29\n\n**Asked:** Read the letters in `letters/` and make `deadlines.md`: a table with the date, who it's from, what they want us to do and what happens if we miss it, soonest first.\n\n**Done:** `deadlines.md` \u2014 table of all five deadlines, soonest first: Winter Market stall booking (5 Dec), landlord's gas boiler inspection (9 Dec, 8:00), Northfield Mill winter flour order to lock this year's price (12 Dec), city sidewalk seating permit renewal + $120 (15 Dec), insurance equipment list if anything changed (18 Dec).\n\n**Open:** Nothing.\n\n## 2026-11-29\n\n**Asked:** Make smaller copies of the photos in photos/ for the website (1200px wide, JPEGs in a new web/ folder) and write a one-sentence alt text for each in web/alt-text.md.\n\n**Done:** Resized all six photos (2336\u00d71760 \u2192 1200\u00d7904) with macOS `sips`, saved as JPEGs in `web/` with the same filenames. Viewed each photo and wrote one-sentence descriptions in `web/alt-text.md`. Originals in `photos/` untouched.\n\n**Open:** Nothing.\n\n## 2026-11-29\n\n**Asked:** Clean up expenses.csv (mixed date formats, $ / commas in amounts, inconsistent category spellings, one duplicate row); make monthly totals and a bar chart of monthly totals.\n\n**Done:**\n- `expenses-clean.csv` \u2014 24 rows: dates as YYYY-MM-DD, amounts as plain numbers (2 decimals), one spelling per category (Bills, Dairy, Flour, Fruit, Packaging, Rent, Repairs, Spices), blank line and the duplicated 2026-09-09 Eggs row removed, sorted by date.\n- `monthly.csv` \u2014 totals per month and category, with a Total column: 2026-09 = 4333.20, 2026-10 = 4053.60, 2026-11 = 2020.45.\n- `chart.svg` \u2014 simple bar chart of the three monthly totals.\n- `expenses.csv` untouched.\n\n**Notes:** Slash dates (e.g. `03/09/2026`) were read as DD/MM/YYYY, since that keeps the file in chronological order (Sep\u2013Nov) and `28/10/2026` can't be a month.\n\n**Open:** Nothing.\n",
-   "baking-list.md": "# Baking list\n\n## Tuesday 1 December\n- 12 sourdough loaves (Hill Street Cafe)\n- 24 croissants (Hill Street Cafe)\n\n## Thursday 3 December\n- 12 sourdough loaves (Hill Street Cafe)\n- 30 cinnamon buns (Hill Street Cafe)\n- 1 plum tart (Hill Street Cafe) \u2014 conditional, see To check\n\n## To check\n- Hill Street Cafe (Leo): the plum tart for Thursday 3 December is only \"if you have plums\" \u2014 confirm plum availability before baking.\n",
-   "deadlines.md": "# Deadlines from letters/\n\n| Date | From | What they want | If we miss it |\n|---|---|---|---|\n| Sat 5 Dec 2026 | Westbrook Winter Market | Book a $35 stall for the market on Sun 20 Dec (say if we need a power socket) | No stall at the Winter Market |\n| Wed 9 Dec 2026, 8:00 | Linden Street Properties (landlord) | Let the engineer reach the boiler room for the yearly gas inspection of the building | Yearly gas inspection can't happen |\n| Sat 12 Dec 2026 | Northfield Mill | Email winter flour quantities to orders@northfieldmill.example | Flour goes up 6% from 1 Jan 2027 instead of keeping this year's price to end of February |\n| Tue 15 Dec 2026 | City of Westbrook, Street Permits Office | Send renewal form + $120 fee for sidewalk seating permit SW-2291 (two tables) | Permit expires 31 Dec; a late renewal is treated as a new application taking ~6 weeks |\n| Fri 18 Dec 2026 | Harbor Mutual Insurance | Send an updated equipment list (only if equipment was bought or sold this year) | Cover doesn't match what we actually have |\n",
+   "HANDOFF.md": "# Handoff\n\n## 2026-11-30 (order: Hill Street Cafe)\n\n**Asked for:** Rule run (orders/): read `orders/hill-street-cafe.txt` and add the order to `baking-list.md` under the needed day, one line per product and day, quantities added up, unclear items under \"To check\".\n\n**Done:** `baking-list.md` did not exist, so created it. Tuesday 1 December: 12 sourdough loaves, 24 croissants. Thursday 3 December: 12 sourdough loaves, 30 cinnamon buns, 1 plum tart. Under \"To check\": the plum tart is \"if you have plums\" \u2014 plum availability to confirm.\n\n**Still open:** Confirm plum availability for the Thursday 3 December tart (Hill Street Cafe). Quantities are per order; when further orders arrive, add them onto the same product-and-day lines.\n\n## 2026-11-30 (bake sale flyer)\n\n**Asked for:** Flyer for the bake sale, Saturday 12 December, 9:00\u201313:00, at 14 Linden Street: a picture (bread and cakes on a table, warm morning light, no text) made with the image command, plus `flyer.html` with the picture, a headline, date, time and place, ready to print on A4.\n\n**Done:**\n- `images/flyer.jpg` \u2014 AI-generated hero image (1024\u00d7768), bread and cakes on a table in warm morning light, no text in the picture.\n- `flyer.html` \u2014 A4 poster (exactly 210\u00d7297 mm, `@page size: A4`), hero image on top, headline \"Shop Bake Sale\", date/time/place block, print-ready with no external dependencies. To print: open in a browser and print with margins off / default @page sizes.\n\n**Still open:** Nothing on this task. If a different image, wording or layout is wanted, it's a quick swap in `flyer.html`.\n\n## 2026-11-30 (letters)\n\n**Asked for:** Read the letters in `letters/` and make `deadlines.md`: a table with date, from, what we need to do, what happens if we miss it, soonest first.\n\n**Done:** Read all five letters (winter-market, landlord, northfield-mill, city-permit, insurance) and wrote `deadlines.md` with a table sorted by deadline: 5 Dec (book Winter Market stall), 9 Dec (gas boiler inspection access), 12 Dec (winter flour order to Northfield Mill), 15 Dec (sidewalk permit renewal + $120), 18 Dec (insurance equipment list, only if equipment changed). Also noted under the table: rent goes to a new bank account from 1 Jan 2027.\n\n**Still open:** Nothing on this task. Note: the actual actions (booking the stall, sending the flour order, permit renewal, etc.) still need to be done by the dates above.\n\n## 2026-11-30 (expenses)\n\n**Asked for:** Clean copy of `expenses.csv` (messy dates, $/comma amounts, inconsistent category spellings, one duplicated row), a monthly summary, and a bar chart of monthly totals.\n\n**Done:**\n- `expenses-clean.csv` \u2014 24 rows, sorted by date. Dates normalized to YYYY-MM-DD (slash dates read as day/month, since `28/10/2026` can't be month/day and the slash dates cluster with the other September/October entries), amounts as plain numbers with 2 decimals, categories in one title-case spelling (Flour, Dairy, Bills, Packaging, Repairs, Rent, Fruit, Spices), blank line and the duplicated \"Eggs 360\" row removed. Original `expenses.csv` untouched.\n- `monthly.csv` \u2014 totals per month and category, plus a Total row per month. Grand total: **10,407.25** (Sep 4,333.20 / Oct 4,053.60 / Nov 2,020.45).\n- `chart.svg` \u2014 simple bar chart of the three monthly totals with gridlines and value labels.\n\n**Still open:** Nothing on this task.\n\n## 2026-11-30\n\n**Asked for:** Web-sized copies of the bakery photos (1200 px wide, JPEG) plus one-sentence alt text for each.\n\n**Done:**\n- Resized all six photos from `photos/` to 1200\u00d7904 px JPEGs (quality 85) in `web/`, keeping the original filenames. Originals in `photos/` untouched.\n- Wrote `web/alt-text.md` with a one-sentence alt text for each of the six web images, after looking at every photo.\n\n**Still open:** Nothing on this task. If the website needs different sizes, crop settings, or alt text reworded, that's the next step.\n",
+   "baking-list.md": "# Baking list\n\n## Tuesday 1 December\n- 12 sourdough loaves\n- 24 croissants\n\n## Thursday 3 December\n- 12 sourdough loaves\n- 30 cinnamon buns\n- 1 plum tart\n\n## To check\n- Plum tart for Thursday 3 December (order from Hill Street Cafe): only \"if you have plums\" \u2014 check whether plums are available.\n",
+   "deadlines.md": "# Deadlines\n\nFrom the letters in `letters/`, soonest first.\n\n| Date | From | What we need to do | If we miss it |\n|---|---|---|---|\n| Sat 5 Dec 2026 | Westbrook Winter Market | Book a stall ($35) for the market on Sun 20 Dec; say if we need a power socket | No stall at the Winter Market |\n| Wed 9 Dec 2026, 8:00 | Linden Street Properties (landlord) | Make sure the engineer can reach the boiler room behind the kitchen for the yearly gas boiler inspection | Yearly gas boiler inspection can't happen |\n| Sat 12 Dec 2026 | Northfield Mill | Reply to orders@northfieldmill.example with our winter flour quantities | Lose this year's price \u2014 flour goes up 6% from 1 Jan 2027 |\n| Mon 15 Dec 2026 | City of Westbrook, Street Permits Office | Send renewal form and $120 fee for sidewalk seating permit SW-2291 (two tables) | Treated as a new application, which takes about six weeks \u2014 likely to lose sidewalk seating most of 2027 |\n| Fri 18 Dec 2026 | Harbor Mutual Insurance | Send an updated equipment list (policy BK-40417) \u2014 only if we bought or sold equipment this year | Cover may not match what we actually have |\n\nAlso noted (no deadline of its own):\n- From 1 Jan 2027 rent is paid to Linden Street Properties' new bank account (details on the back of the letter).\n- The insurance policy renews 31 Dec 2026 and the sidewalk permit ends the same day \u2014 both handled by the actions above.\n",
    "expenses-clean.csv": "Date,What,Category,Amount\n2026-09-02,Flour 25 kg x 8,Flour,214.00\n2026-09-03,Butter 10 kg,Dairy,96.50\n2026-09-05,Electricity August,Bills,1240.00\n2026-09-09,Eggs 360,Dairy,79.20\n2026-09-12,Paper bags 1000,Packaging,58.00\n2026-09-16,Flour 25 kg x 6,Flour,160.50\n2026-09-23,Oven repair,Repairs,385.00\n2026-09-30,Rent October,Rent,2100.00\n2026-10-01,Flour 25 kg x 8,Flour,214.00\n2026-10-06,Butter 10 kg,Dairy,96.50\n2026-10-08,Electricity September,Bills,1180.40\n2026-10-14,Eggs 360,Dairy,79.20\n2026-10-17,Cake boxes 200,Packaging,64.00\n2026-10-21,Flour 25 kg x 10,Flour,267.50\n2026-10-28,Plums 20 kg,Fruit,52.00\n2026-10-31,Rent November,Rent,2100.00\n2026-11-03,Butter 10 kg,Dairy,99.00\n2026-11-04,Flour 25 kg x 8,Flour,220.00\n2026-11-07,Electricity October,Bills,1215.75\n2026-11-11,Eggs 360,Dairy,81.00\n2026-11-14,Paper bags 1000,Packaging,58.00\n2026-11-18,Cinnamon 1 kg,Spices,24.90\n2026-11-21,Flour 25 kg x 10,Flour,275.00\n2026-11-25,Mixer belt,Repairs,46.80\n",
-   "flyer.html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<title>Bake Sale \u2014 Saturday 12 December</title>\n<style>\n  @page {\n    size: A4;\n    margin: 0;\n  }\n  * {\n    margin: 0;\n    padding: 0;\n    box-sizing: border-box;\n  }\n  body {\n    font-family: Georgia, 'Times New Roman', serif;\n    background: #fff;\n    -webkit-print-color-adjust: exact;\n    print-color-adjust: exact;\n  }\n  .page {\n    width: 210mm;\n    height: 297mm;\n    background: #fdf6ec;\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n  }\n  .photo {\n    width: 100%;\n    height: 150mm;\n    background: #f3e7d3;\n  }\n  .photo img {\n    width: 100%;\n    height: 100%;\n    object-fit: cover;\n    display: block;\n  }\n  .content {\n    flex: 1;\n    display: flex;\n    flex-direction: column;\n    align-items: center;\n    justify-content: center;\n    padding: 12mm 20mm;\n    text-align: center;\n  }\n  h1 {\n    font-size: 44pt;\n    color: #5a3418;\n    letter-spacing: 2px;\n    margin-bottom: 4mm;\n  }\n  .rule {\n    width: 40mm;\n    height: 1.2mm;\n    background: #d9892f;\n    margin-bottom: 8mm;\n  }\n  .detail {\n    font-size: 17pt;\n    color: #3c2814;\n    margin: 3mm 0;\n  }\n  .detail .label {\n    font-size: 11pt;\n    text-transform: uppercase;\n    letter-spacing: 2px;\n    color: #a5713a;\n    display: block;\n    margin-bottom: 1mm;\n  }\n  .footer {\n    margin-top: 10mm;\n    font-size: 11pt;\n    color: #8c6a45;\n    font-style: italic;\n  }\n</style>\n</head>\n<body>\n  <div class=\"page\">\n    <div class=\"photo\">\n      <img src=\"images/bake-sale.jpg\" alt=\"Freshly baked bread and cakes on a wooden table in warm morning light\">\n    </div>\n    <div class=\"content\">\n      <h1>Bake Sale</h1>\n      <div class=\"rule\"></div>\n      <div class=\"detail\"><span class=\"label\">Date</span>Saturday 12 December</div>\n      <div class=\"detail\"><span class=\"label\">Time</span>9:00 \u2013 13:00</div>\n      <div class=\"detail\"><span class=\"label\">Place</span>14 Linden Street</div>\n      <div class=\"footer\">Fresh bread and cakes \u2014 all welcome!</div>\n    </div>\n  </div>\n</body>\n</html>\n",
-   "monthly.csv": "Month,Bills,Dairy,Flour,Fruit,Packaging,Rent,Repairs,Spices,Total\n2026-09,1240.00,175.70,374.50,0.00,58.00,2100.00,385.00,0.00,4333.20\n2026-10,1180.40,175.70,481.50,52.00,64.00,2100.00,0.00,0.00,4053.60\n2026-11,1215.75,180.00,495.00,0.00,58.00,0.00,46.80,24.90,2020.45\n",
-   "web/alt-text.md": "# Alt text for website photos\n\n- **cinnamon-buns.jpg:** Six freshly baked cinnamon buns with cream icing on a metal baking tray by a window.\n- **croissants.jpg:** A wicker basket piled with shiny, steaming golden croissants on a flour-dusted bakery counter.\n- **plum-tart.jpg:** A round plum tart with a lattice crust on a marble countertop, with three fresh plums beside it.\n- **rye-bread.jpg:** Two dark loaves of rye bread on a wire cooling rack, one partially sliced with slices in front.\n- **shop.jpg:** Wicker baskets of baguettes and round loaves on a wooden display table in front of shelves full of bread.\n- **sourdough.jpg:** A round flour-dusted sourdough loaf with a deep scored crust on a wooden board near a window.\n"
+   "flyer.html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<title>Shop Bake Sale \u2014 Saturday 12 December</title>\n<style>\n  @page {\n    size: A4;\n    margin: 0;\n  }\n  * {\n    margin: 0;\n    padding: 0;\n    box-sizing: border-box;\n  }\n  html, body {\n    font-family: Georgia, \"Times New Roman\", serif;\n    color: #3a2a1a;\n    background: #fff;\n  }\n  .page {\n    width: 210mm;\n    height: 297mm;\n    position: relative;\n    overflow: hidden;\n    page-break-after: avoid;\n  }\n  .hero {\n    width: 100%;\n    height: 88mm;\n    object-fit: cover;\n    object-position: center;\n    display: block;\n  }\n  .content {\n    padding: 10mm 18mm;\n    text-align: center;\n  }\n  .kicker {\n    text-transform: uppercase;\n    letter-spacing: 0.35em;\n    font-size: 13pt;\n    color: #a26b2a;\n    margin-bottom: 5mm;\n  }\n  h1 {\n    font-size: 46pt;\n    font-weight: normal;\n    line-height: 1.1;\n    margin-bottom: 8mm;\n  }\n  .rule {\n    width: 30mm;\n    border: none;\n    border-top: 0.8mm solid #c8a06a;\n    margin: 0 auto 10mm;\n  }\n  .detail {\n    font-size: 17pt;\n    line-height: 1.9;\n  }\n  .detail .label {\n    display: block;\n    font-size: 11pt;\n    text-transform: uppercase;\n    letter-spacing: 0.25em;\n    color: #a26b2a;\n    margin-bottom: 1mm;\n  }\n  .foot {\n    position: absolute;\n    bottom: 12mm;\n    left: 0;\n    width: 100%;\n    text-align: center;\n    font-size: 12pt;\n    font-style: italic;\n    color: #6b543c;\n  }\n  @media print {\n    html, body {\n      -webkit-print-color-adjust: exact;\n      print-color-adjust: exact;\n    }\n  }\n</style>\n</head>\n<body>\n  <div class=\"page\">\n    <img class=\"hero\" src=\"images/flyer.jpg\" alt=\"Fresh bread and cakes on a table in warm morning light\">\n    <div class=\"content\">\n      <p class=\"kicker\">A morning of warm bread</p>\n      <h1>Shop Bake Sale</h1>\n      <hr class=\"rule\">\n      <div class=\"detail\">\n        <span class=\"label\">Date</span>Saturday 12 December\n        <span class=\"label\">Time</span>9:00 &ndash; 13:00\n        <span class=\"label\">Place</span>14 Linden Street\n      </div>\n    </div>\n    <p class=\"foot\">Fresh from our ovens, all morning.</p>\n  </div>\n</body>\n</html>\n",
+   "monthly.csv": "Month,Category,Total\n2026-09,Bills,1240.00\n2026-09,Dairy,175.70\n2026-09,Flour,374.50\n2026-09,Packaging,58.00\n2026-09,Rent,2100.00\n2026-09,Repairs,385.00\n2026-09,Total,4333.20\n2026-10,Bills,1180.40\n2026-10,Dairy,175.70\n2026-10,Flour,481.50\n2026-10,Fruit,52.00\n2026-10,Packaging,64.00\n2026-10,Rent,2100.00\n2026-10,Total,4053.60\n2026-11,Bills,1215.75\n2026-11,Dairy,180.00\n2026-11,Flour,495.00\n2026-11,Packaging,58.00\n2026-11,Repairs,46.80\n2026-11,Spices,24.90\n2026-11,Total,2020.45\n",
+   "web/alt-text.md": "# Alt text for web photos\n\n- **cinnamon-buns.jpg** \u2014 Six freshly baked cinnamon buns with drippy white icing on a metal baking sheet beside a sunny window.\n- **croissants.jpg** \u2014 A wicker basket piled with glossy, steaming golden croissants on a flour-dusted wooden counter, with display cases of bread in the blurred bakery background.\n- **plum-tart.jpg** \u2014 A round plum tart with a crimped lattice crust on a white marble counter, served next to three fresh dark red plums.\n- **rye-bread.jpg** \u2014 Two loaves of dark rye bread, one partly sliced, cooling on a wire rack on a rustic wooden table dusted with flour near a window.\n- **shop.jpg** \u2014 Baskets of baguettes and round loaves on a wooden counter in the shop, with shelves of fresh bread and a chalkboard framed on the wall behind them.\n- **sourdough.jpg** \u2014 A round sourdough loaf, scored and dusted with flour, split open at the top, resting on a floured wooden board in warm window light.\n"
   },
   "w": 0
  },
  "files-after": {
   "boxes": {
    "convs": [
-    16,
-    122,
+    12,
+    116,
     283,
     37
    ],
    "files": [
-    7,
-    0,
+    3,
+    -6,
     300,
     852
    ],
    "totals": [
-    16,
-    307,
+    12,
+    301,
     283,
     37
    ]
   },
-  "h": 352,
-  "w": 307
+  "h": 351,
+  "w": 303
  },
  "finder-after": {
   "boxes": {
@@ -262,10 +311,10 @@ window.SHOTS = {
     116
    ],
    "totals.csv": [
-    809,
-    75,
+    209,
+    210,
     112,
-    116
+    100
    ]
   },
   "h": 562,
@@ -285,11 +334,23 @@ window.SHOTS = {
  },
  "finder-conversations": {
   "boxes": {
-   "2026-11-29 Meeting decisions recap.md": [
+   "2026-11-30 Decisions from meeting-notes.md": [
     209,
     75,
     112,
     149
+   ]
+  },
+  "h": 562,
+  "w": 962
+ },
+ "finder-copied": {
+  "boxes": {
+   "Folderhand": [
+    329,
+    75,
+    112,
+    100
    ]
   },
   "h": 562,
@@ -315,7 +376,7 @@ window.SHOTS = {
     112,
     116
    ],
-   "Folderhand-0.6.0.zip": [
+   "Folderhand-0.7.0.zip": [
     209,
     75,
     112,
@@ -369,14 +430,20 @@ window.SHOTS = {
  },
  "finder-work": {
   "boxes": {
-   "meeting-notes.txt": [
+   "Folderhand": [
     209,
     75,
     112,
     116
    ],
-   "orders.csv": [
+   "meeting-notes.txt": [
     329,
+    75,
+    112,
+    116
+   ],
+   "orders.csv": [
+    449,
     75,
     112,
     116
@@ -724,13 +791,13 @@ window.SHOTS = {
   "boxes": {
    "accept": [
     53,
-    393,
+    396,
     303,
     39
    ],
    "add": [
     53,
-    833,
+    836,
     112,
     39
    ],
@@ -742,7 +809,7 @@ window.SHOTS = {
    ],
    "dir": [
     358,
-    622,
+    625,
     180,
     39
    ],
@@ -754,13 +821,13 @@ window.SHOTS = {
    ],
    "kind": [
     104,
-    621,
+    624,
     244,
     41
    ],
    "list": [
     53,
-    280,
+    283,
     590,
     95
    ],
@@ -772,13 +839,13 @@ window.SHOTS = {
    ],
    "state": [
     53,
-    186,
+    189,
     590,
     76
    ],
    "task": [
     53,
-    704,
+    707,
     590,
     107
    ]
@@ -797,7 +864,7 @@ window.SHOTS = {
    "saved": [
     307,
     16,
-    100,
+    89,
     16
    ]
   },
@@ -806,27 +873,21 @@ window.SHOTS = {
  },
  "setup": {
   "boxes": {
-   "choose": [
-    391,
-    252,
-    95,
-    34
-   ],
    "hint": [
     69,
-    559,
+    662,
     430,
     45
    ],
    "key": [
     69,
-    514,
+    617,
     430,
     39
    ],
    "models": [
     69,
-    366,
+    469,
     430,
     100
    ],
@@ -838,24 +899,18 @@ window.SHOTS = {
    ],
    "search": [
     69,
-    622,
+    725,
     430,
     62
    ],
    "start": [
     69,
-    702,
+    856,
     87,
     39
-   ],
-   "where": [
-    69,
-    241,
-    430,
-    56
    ]
   },
-  "h": 817,
+  "h": 971,
   "w": 568
  },
  "setup-checking-key": {
@@ -892,18 +947,12 @@ window.SHOTS = {
   "boxes": {
    "start": [
     69,
-    702,
+    856,
     87,
     39
-   ],
-   "where": [
-    69,
-    241,
-    430,
-    56
    ]
   },
-  "h": 817,
+  "h": 971,
   "w": 568
  },
  "setup-folder": {
@@ -982,12 +1031,12 @@ window.SHOTS = {
    ],
    "start": [
     12,
-    230,
+    281,
     87,
     39
    ]
   },
-  "h": 281,
+  "h": 332,
   "w": 454
  },
  "setup-starting": {
@@ -1031,7 +1080,7 @@ window.SHOTS = {
   "boxes": {},
   "h": 0,
   "name": "supplier-letter.txt",
-  "text": "Summary of inbox/supplier-letter.txt (from North Paper Supply)\n\nNorth Paper Supply announces an 8% price increase on printing paper effective 1 April.\nOrders placed before 20 March keep the current prices.\n\nActions asked of us, and by when:\n- Confirm our spring order by 15 March (so they can reserve paper for us).\n- To keep current prices, place the order before 20 March.\n",
+  "text": "Summary of inbox/supplier-letter.txt\n=====================================\n\nFrom: North Paper Supply (letter to our company, 7 lines)\n\n- Printing paper prices go up by 8% from 1 April.\n- Orders placed before 20 March keep the current prices.\n- They ask us to confirm our spring order by 15 March so they can reserve paper.\n\nAsks us to do:\n1. Confirm our spring order \u2014 by 15 March.\n2. (To keep current prices) place the order \u2014 before 20 March.\n",
   "w": 0
  },
  "switch-bar": {
@@ -1084,12 +1133,6 @@ window.SHOTS = {
  },
  "task-answer": {
   "boxes": {
-   "answer": [
-    64,
-    203,
-    760,
-    83
-   ],
    "read": [
     64,
     140,
@@ -1157,7 +1200,7 @@ window.SHOTS = {
     100
    ],
    "web": [
-    569,
+    689,
     328,
     112,
     100
@@ -1170,7 +1213,7 @@ window.SHOTS = {
   "boxes": {
    "asked": [
     273,
-    -232,
+    -533,
     530,
     122
    ]
@@ -1225,7 +1268,7 @@ window.SHOTS = {
   "boxes": {
    "asked": [
     273,
-    -123,
+    -70,
     530,
     80
    ]
@@ -1309,7 +1352,7 @@ window.SHOTS = {
   "boxes": {
    "asked": [
     273,
-    79,
+    -146,
     524,
     38
    ]
@@ -1352,7 +1395,7 @@ window.SHOTS = {
   "boxes": {
    "asked": [
     273,
-    79,
+    -146,
     524,
     38
    ]
@@ -1364,7 +1407,7 @@ window.SHOTS = {
   "boxes": {
    "asked": [
     273,
-    -177,
+    -173,
     530,
     59
    ]
@@ -1412,7 +1455,7 @@ window.SHOTS = {
   "boxes": {
    "asked": [
     273,
-    2,
+    79,
     530,
     59
    ]
@@ -1550,73 +1593,73 @@ window.SHOTS = {
   "boxes": {
    "add": [
     53,
-    903,
+    -208,
     112,
     39
    ],
    "card": [
     24,
-    24,
+    -1087,
     648,
     587
    ],
    "dir": [
     358,
-    692,
+    -419,
     180,
     39
    ],
    "form": [
     24,
-    629,
+    -482,
     648,
     397
    ],
    "kind": [
     104,
-    691,
+    -420,
     244,
     41
    ],
    "list": [
     53,
-    307,
+    -804,
     590,
     143
    ],
    "pause": [
     53,
-    468,
+    -643,
     74,
     34
    ],
    "runs": [
     53,
-    1196,
+    85,
     590,
-    103
+    126
    ],
    "state": [
     53,
-    186,
+    -925,
     590,
     103
    ],
    "task": [
     53,
-    774,
+    -337,
     590,
     107
    ]
   },
-  "h": 1323,
+  "h": 262,
   "w": 696
  },
  "uc-rules-waiting": {
   "boxes": {
    "accept": [
     53,
-    443,
+    444,
     303,
     39
    ],
@@ -1634,7 +1677,7 @@ window.SHOTS = {
    ],
    "dir": [
     358,
-    672,
+    673,
     180,
     39
    ],
@@ -1646,13 +1689,13 @@ window.SHOTS = {
    ],
    "kind": [
     104,
-    671,
+    672,
     244,
     41
    ],
    "list": [
     53,
-    282,
+    283,
     590,
     143
    ],
@@ -1664,13 +1707,13 @@ window.SHOTS = {
    ],
    "state": [
     53,
-    188,
+    189,
     590,
     76
    ],
    "task": [
     53,
-    752,
+    755,
     590,
     107
    ]
@@ -1734,7 +1777,7 @@ window.SHOTS = {
     26
    ],
    "rules": [
-    1289,
+    1067,
     10,
     61,
     29
@@ -1782,44 +1825,44 @@ window.SHOTS = {
  "view-files": {
   "boxes": {
    "crumbs": [
-    8,
-    50,
+    4,
+    44,
     299,
     28
    ],
    "files": [
-    7,
-    0,
+    3,
+    -6,
     300,
     852
    ],
    "hint": [
-    8,
-    78,
+    4,
+    72,
     299,
     44
    ],
    "notes": [
-    16,
-    159,
+    12,
+    153,
     283,
     37
    ],
    "orders": [
-    16,
-    196,
+    12,
+    190,
     283,
     37
    ],
    "reveal": [
-    180,
-    14,
+    176,
+    8,
     113,
     26
    ]
   },
-  "h": 241,
-  "w": 307
+  "h": 240,
+  "w": 303
  },
  "view-sessions": {
   "boxes": {

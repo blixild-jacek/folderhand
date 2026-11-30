@@ -119,22 +119,6 @@ function notify(title, text) {
   }
   spawnSync("/usr/bin/osascript", ["-e", `display notification ${JSON.stringify(text)} with title ${JSON.stringify(title)}`]);
 }
-// chooseFolder(PROMPT) -> { folder } or { cancelled: true }: the system's own folder chooser, from Documents.
-async function chooseFolder(prompt) {
-  if (WIN) {
-    const out = await psAsync(`Add-Type -AssemblyName System.Windows.Forms\n$d = New-Object Windows.Forms.FolderBrowserDialog; $d.Description = ${q(prompt)}\n` +
-      `$d.SelectedPath = [Environment]::GetFolderPath('MyDocuments')\n$w = New-Object Windows.Forms.Form; $w.TopMost = $true\n` +
-      `if ($d.ShowDialog($w) -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }`, 0, true);
-    return out ? { folder: out.replace(/(.)\\$/, "$1") } : { cancelled: true };
-  }
-  return new Promise((done) => {
-    const c = spawn("/usr/bin/osascript", ["-e", "tell me to activate", "-e",
-      `POSIX path of (choose folder with prompt ${JSON.stringify(prompt)} default location (path to documents folder))`]);
-    let out = "";
-    c.stdout.on("data", (d) => (out += d));
-    c.on("close", (code) => done(code === 0 ? { folder: out.trim().replace(/(.)\/$/, "$1") } : { cancelled: true }));
-  });
-}
 // openPath(ABS, reveal): a document opened with its own app, or (reveal) shown selected in Finder / File Explorer.
 function openPath(abs, reveal = false) {
   const [cmd, args] = WIN ? ["explorer.exe", reveal ? [`/select,${abs}`] : [abs]] : ["/usr/bin/open", reveal ? ["-R", abs] : [abs]];
@@ -175,4 +159,4 @@ async function asker(clientPort) {
   return (await run("/bin/ps", ["-ww", "-o", "command=", "-p", pid])).replace(/\\012/g, " ").trim();   // ps: a newline as \012
 }
 
-module.exports = { WIN, readKey, savedKeys, saveKey, ask, notify, chooseFolder, openPath, openUrl, asker };
+module.exports = { WIN, readKey, savedKeys, saveKey, ask, notify, openPath, openUrl, asker };

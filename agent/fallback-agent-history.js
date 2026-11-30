@@ -42,6 +42,13 @@ const words = (text, max) => {   // TEXT on one line, cut after a whole word nea
   const t = String(text).replace(/\s+/g, " ").trim();
   return t.length <= max ? t : t.slice(0, max).replace(/\s+\S*$/, "") + "…";
 };
+// The kit folder this agent came in (FOLDER/.NAME/agent, this file's folder: the folder holding the app, the start file and
+// the guide, which sits inside the folder it helps with), or "" where there is none (the archive's own use). Not part of
+// the person's work: out of Undo's snapshots here, out of the Files column and the searches in the door and the sandbox.
+function kitFolder() {
+  const part = path.dirname(__dirname);
+  return path.basename(part) === need("AGENT_PART") ? path.dirname(part) : "";
+}
 const me = () => `${os.userInfo().username}@${os.hostname().split(".")[0]}`;
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function writeAtomic(file, text) {
@@ -168,7 +175,9 @@ function walker(folder, dir) {
   const fresh = {}, now = Date.now();
   let top = new Set();
   try { top = new Set(fs.readFileSync(path.join(folder, need("AGENT_PART"), "agent", "top-files"), "utf8").split("\n").filter(Boolean)); } catch {}
-  const skipped = (rel) => { const parts = rel.split("/"); return parts.some((n) => SKIP.has(n)) || parts[0] === need("AGENT_PART") || top.has(parts[0]); };
+  let kit = "";   // the kit folder's name, when it sits directly in this folder
+  try { const k = kitFolder(); if (k && fs.realpathSync(path.dirname(k)) === fs.realpathSync(folder)) kit = path.basename(k); } catch {}
+  const skipped = (rel) => { const parts = rel.split("/"); return parts.some((n) => SKIP.has(n)) || parts[0] === need("AGENT_PART") || top.has(parts[0]) || (kit && parts[0] === kit); };
   function entry(rel, st) {
     const abs = path.join(folder, rel);
     if (st.isSymbolicLink()) return { mode: LINK, sha: put(dir, "blob", Buffer.from(fs.readlinkSync(abs))) };
@@ -365,4 +374,4 @@ function undoCli(folder, id) {
   if (r.failed.length) process.exit(1);
 }
 
-module.exports = { snap, plan, undo, show, undoCli };
+module.exports = { snap, plan, undo, show, undoCli, kitFolder };

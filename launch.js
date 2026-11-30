@@ -20,14 +20,14 @@ const { spawn, spawnSync } = require("child_process");
 
 const AGENT = __dirname;                    // FOLDER/.NAME/agent
 const KIT = path.dirname(AGENT);            // FOLDER/.NAME
-const OWN = path.dirname(KIT);              // the folder this agent came in
+const OWN = path.dirname(KIT);              // the Folderhand folder: its Folderhand.cmd, start file and guide
+const FOLDER = path.dirname(OWN);           // the work folder: the project folder the Folderhand folder sits in
 const sys = require(path.join(AGENT, "fallback-agent-os.js"));
 const NAMES = require(path.join(AGENT, "fallback-agent-names.js"));
 const N = NAMES.names();
 const prov = require(path.join(AGENT, "fallback-agent-providers.js"));
 const BUN = process.execPath;               // opencode.exe, as Bun here
 const SETTINGS = path.join(N.AGENT_HOME, "settings");
-const CHOSEN = path.join(N.AGENT_HOME, "folder");
 const LOGS = N.AGENT_LOGS;
 for (const d of [N.AGENT_HOME, LOGS, N.AGENT_DATA_HOME]) fs.mkdirSync(d, { recursive: true });
 // Every helper gets the names (as fallback-agent-env.zsh exports them on a Mac), runs on this Bun, finds opencode on PATH.
@@ -52,14 +52,24 @@ function saveSettings(model, search, local, provider) {
 const haveKey = (id) => id === "blixild" ? !!(process.env.FALLBACK_AGENT_API_PORT || sys.readKey(N.AI_KEY_ITEM)) : !!sys.readKey(prov.keyItem(id));
 const quickPassed = () => spawnSync(BUN, [runner, "--check"], { env: { ...ENV, FALLBACK_AGENT_ROOT: folderNow }, encoding: "utf8", windowsHide: true, timeout: 180000 });
 const free = () => new Promise((ok) => { const s = require("net").createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); });
-let folderNow = OWN;
+const folderNow = FOLDER;
 
 async function app() {
   log(`--- ${new Date().toISOString()} ${OWN}`);
-  // The work folder: the one last chosen on this computer while it can still be used, else this one.
-  let folder = OWN;
-  try { const c = fs.readFileSync(CHOSEN, "utf8").trim(); if (c && tools(["folder", "check", c]).status === 0) folder = c; } catch {}
-  folderNow = folder;
+  // The work folder: the folder this one sits in. Not a place that holds no one project (the user folder, Desktop,
+  // Documents, Downloads): then it says what to do, and nothing starts.
+  const folder = FOLDER;
+  const bad = tools(["folder", "check", folder]);
+  if (bad.status !== 0) {
+    await sys.ask({ title: N.AGENT_TITLE, text: (bad.stdout || "").trim() || "This folder can't be the work folder.", buttons: ["OK"], default: "OK" });
+    return;
+  }
+  // Where this Folderhand was last used (fallback-agent-tools.js folder where, as on a Mac): a copy in another project
+  // is asked about on the page before anything starts.
+  const where = (tools(["folder", "where", OWN, folder]).stdout || "").trim();
+  let copyOf = where.startsWith("copy\t") ? where.slice(5) : null;
+  const noteWhere = () => tools(["folder", "where", OWN, folder, "--note"]);
+  if (copyOf === null) noteWhere();
   const appdir = fs.mkdtempSync(path.join(os.tmpdir(), "fallback-agent-run."));
   let settings = readSettings();
   const st = (state, message = "", page = "") => {
@@ -68,7 +78,9 @@ async function app() {
     fs.renameSync(tmp, path.join(appdir, "status.json"));
   };
   let setup = !settings || settings.PROVIDERS.split(",").some((id) => !haveKey(id));
-  setup ? st("setup") : st("checking", "Checking the sandbox on this computer (about 20 seconds)...");
+  const checking = () => st("checking", "Checking the sandbox on this computer (about 20 seconds)...");
+  if (copyOf !== null) st("copy", `This copy was last used in ${copyOf}. Start fresh here?`);
+  else setup ? st("setup") : checking();
 
   // The door: the first-start page, the rules page, and the browser view with its own chat (no opencode server: the
   // first port is unused).
@@ -82,7 +94,7 @@ async function app() {
     stdio: ["ignore", webLog, webLog], windowsHide: true });
   const doorGone = new Promise((ok) => door.on("exit", ok));
   for (let i = 0; i < 60; i++) { try { await fetch(`http://127.0.0.1:${doorPort}/`); break; } catch { await sleep(250); } }
-  let page = pageFor(folder);
+  const page = pageFor(folder);
   if (process.env.FALLBACK_AGENT_NO_OPEN !== "1") sys.openUrl(`${page}?token=${password}`);
   log(`the browser view is at ${page}`);
   fs.writeFileSync(path.join(appdir, "page"), `${page}?token=${password}\n`);   // (tests read it here)
@@ -100,16 +112,18 @@ async function app() {
     try { fs.rmSync(appdir, { recursive: true, force: true }); } catch {}
   };
   try {
+    if (copyOf !== null) {   // a copy: the page asks; yes starts here fresh, Stop ends this start
+      while (!fs.existsSync(path.join(appdir, "fresh"))) { if (door.exitCode !== null) return; await sleep(500); }
+      noteWhere(); copyOf = null;
+      setup ? st("setup") : checking();
+    }
     if (setup) {   // the page's choices; the key went from the page into Credential Manager, through the door
       while (!fs.existsSync(path.join(appdir, "setup.json"))) { if (door.exitCode !== null) return; await sleep(500); }
       const c = JSON.parse(fs.readFileSync(path.join(appdir, "setup.json"), "utf8"));
       const provider = /^[a-z][a-z0-9]*$/.test(c.provider || "") ? c.provider : "blixild";
       saveSettings(c.model, c.search ? 1 : 0, settings?.LOCAL || 0, provider);
       settings = readSettings();
-      if (c.folder && c.folder !== folder && tools(["folder", "check", c.folder]).status === 0) {
-        fs.writeFileSync(CHOSEN, c.folder + "\n"); folder = folderNow = c.folder; page = pageFor(folder);
-      }
-      st("checking", "Checking the sandbox on this computer (about 20 seconds)...");
+      checking();
     }
     // The folder taken: its rules for the agent, who has it open (a dialog if someone else has), its conversations in.
     tools(["folder", "init", folder]);
@@ -142,18 +156,18 @@ async function app() {
     watcher = spawn(BUN, [path.join(AGENT, "fallback-agent-watch.js"), folder, AGENT], { env: { ...ENV, AGENT_APP_STATE: appdir },
       stdio: ["ignore", rulesLog, rulesLog], windowsHide: true });
     st("ready", "", `/${Buffer.from(folder).toString("base64url")}/session${latest}`);
-    const how = await doorGone;   // Stop on the page, nothing open for 30 minutes (and no rules on), another folder chosen, Settings
+    const how = await doorGone;   // Stop on the page, nothing open for 30 minutes (and no rules on), Settings
     let why = ""; try { why = fs.readFileSync(path.join(appdir, "stop"), "utf8").trim(); } catch {}
     log(`the door ended (${why || `exit ${how}`})`);
-    const sw = path.join(appdir, "switch"), set = path.join(appdir, "settings.json");
-    if (fs.existsSync(set)) {
+    const set = path.join(appdir, "settings.json");
+    const again = fs.existsSync(set);   // the page's Settings: kept, then the app starts again on this folder with them
+    if (again) {
       const c = JSON.parse(fs.readFileSync(set, "utf8"));
-      saveSettings(c.model, c.search ? 1 : 0, settings.LOCAL, /^[a-z][a-z0-9]*$/.test(c.provider || "") ? c.provider : "blixild");
+      const local = c.local === undefined ? settings.LOCAL : (c.local ? 1 : 0);   // the local-models box; an older page has none
+      saveSettings(c.model, c.search ? 1 : 0, local, /^[a-z][a-z0-9]*$/.test(c.provider || "") ? c.provider : "blixild");
     }
-    const next = fs.existsSync(sw) ? fs.readFileSync(sw, "utf8").trim() : fs.existsSync(set) ? folder : "";
-    if (next) fs.writeFileSync(CHOSEN, next + "\n");
     leave();
-    if (next) spawn(BUN, [__filename, "app"], { env: ENV, detached: true, stdio: "ignore", windowsHide: true }).unref();   // the app again, there
+    if (again) spawn(BUN, [__filename, "app"], { env: ENV, detached: true, stdio: "ignore", windowsHide: true }).unref();
     return;
   } finally { leave(); try { door.kill(); } catch {} }
 }

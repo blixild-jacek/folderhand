@@ -4,7 +4,7 @@
 # check.sh [--full]   tries the kit's folder the way people get it, on this Mac, in two throwaway home
 # folders with keychains of their own (the frame's success line):
 #   1. build it (build.sh) and serve it from a folder, as the host will
-#   2. person A: the one line (install.sh, piped as people run it) puts the folder at ~/TITLE; the first start
+#   2. person A: the one line (install.sh, piped as people run it) puts the Folderhand folder inside the folder it runs in; the first start
 #      (options, key, the quick sandbox check) and a task: a file written in the folder and a codeword to remember
 #   3. the folder goes to person B as a zip, marked as downloaded as a browser or Mail would, unzipped at another path
 #   4. person B, on a Mac without the Command Line Tools (simulated: no git, no Python; FALLBACK_AGENT_XCODE_SELECT),
@@ -42,11 +42,13 @@
 #      and `start rollback` to the version it replaced and forward again)
 #      and on a folder that has files, an Intel Mac through Rosetta, the browser view (refused without the password
 #      made for its start) with a console attached (its task seen by the door, for Undo) and leaving, and a first start typed by a person in a terminal (a wrong key typed three times, never shown)
-#   18. the app on a folder of the person's own:
-#      chosen on the first-start page, refused where it shouldn't be; the conversations saved in it while the app runs
-#      readable in its Conversations/; a rule written,
-#      accepted and run from the rules page, with no Terminal; paused; another folder
-#      opened from the bar
+#   18. the app in a project folder it sits in: the places it refuses (Desktop, Documents, Downloads, Applications...) with what to do; the
+#      conversations saved in the project while the app runs, readable in its Conversations/; the files view without
+#      Folderhand's own folder; a rule written, accepted and run from the rules page, with no Terminal; paused; Folderhand
+#      copied into another project asks where it was last used, the same project renamed doesn't
+#   23. Folderhand's own folder is the app's, not the work: the agent can't write in it (the sandbox), its searches and
+#      Undo's history leave it out
+#   --upto=N the steps up to N only (a quick way to try one change)
 #   --app    step 1, then only the app's steps (17, 18)
 #   --full   first the full rules check on the folder's own rules (ask, rm, sandbox: about 65 model runs, 6 to 17 min, on
 #            the checker's Blixild AI credit, once per kit version), its passes written
@@ -59,16 +61,21 @@
 set -u
 src=${0:A:h}
 source "$src/names.zsh" || exit 1
-full=0 app_only=0
-for a in "$@"; do case $a in --full) full=1 ;; --app) app_only=1 ;; *) print -u2 "unknown option $a"; exit 2 ;; esac; done
+full=0 app_only=0 upto=0
+for a in "$@"; do case $a in --full) full=1 ;; --app) app_only=1 ;; --upto=*) upto=${a#--upto=} ;; *) print -u2 "unknown option $a"; exit 2 ;; esac; done
 # FALLBACK_AGENT_E2E=NAME: homes of their own (.fallback-agent-kit-e2e-NAME-a ...), so two sessions' runs never meet
 E2E=$HOME/.fallback-agent-kit-e2e${FALLBACK_AGENT_E2E:+-$FALLBACK_AGENT_E2E}
 A=$E2E-a
 B=$E2E-b
+# One folder (Jacek, 29 Nov 2026): Folderhand sits in the project folder it helps with, which is its work folder.
+# WA is A's project (the work folder: files, conversations, history), FA the Folderhand folder in it (program, start file,
+# guide); B gets A's whole project as a zip, in Downloads.
+WA=$A/Documents/Project FA=$WA/$AGENT_TITLE
+WB=$B/Downloads/Project FB=$WB/$AGENT_TITLE
 key=$(agent_key)
 [[ -n $key ]] || { print -u2 "no $AI_NAME key in this Mac's Keychain ($AI_KEY_ITEM)"; exit 2; }
 notools=$A/no-tools   # an xcode-select that says the tools aren't there
-mkdir -p "$A/hosted" "$A/Documents" "$A/Library" "$B/Downloads" "$B/Documents" "$B/Library"
+mkdir -p "$A/hosted" "$WA" "$A/Desktop" "$A/Downloads" "$A/Library" "$B/Downloads" "$B/Desktop" "$B/Documents" "$B/Library"
 print '#!/bin/sh\nexit 2' > "$notools" && chmod +x "$notools"
 for h in $A $B; do
   [[ -e $h/test.keychain-db ]] || security create-keychain -p test "$h/test.keychain-db"
@@ -96,12 +103,14 @@ run_folders() {
 results=()
 started=$(date '+%Y-%m-%d %H:%M:%S')   # step 14 reads the network logs from here on
 say() { results+="$1"; print "   $1"; }
+summary() { print "\nAll steps:"; print -l -- $results | sed 's/^/  /'; [[ ${(M)results:#FAIL*} == "" ]]; }
+step() { (( upto && $1 > upto )) && { summary; exit $?; }; print "$1. $2"; }   # --upto=N: the steps up to N only
 install_a() {
   zsh "$src/build.sh" 2>&1 | sed 's/^/  /'
   (( ${pipestatus[1]} == 0 )) || return 1   # the build's own status, not sed's
   cp "$src/dist/"* "$A/hosted/"
-  (cd "$A" && as "$A" "$A/test.keychain-db" FALLBACK_AGENT_BASE_URL="file://$A/hosted" \
-    FALLBACK_AGENT_FOLDER="$A/$AGENT_TITLE" FALLBACK_AGENT_NO_START=1 zsh -c "cat '$A/hosted/install.sh' | zsh") | sed 's/^/  /'
+  (cd "$A" && as "$A" "$A/test.keychain-db" FOLDERHAND_AGENT_BASE_URL="file://$A/hosted" \
+    FALLBACK_AGENT_FOLDER="$FA" FALLBACK_AGENT_NO_START=1 zsh -c "cat '$A/hosted/install.sh' | zsh") | sed 's/^/  /'
 }
 
 # Each run starts its people afresh: no conversations or settings from an earlier run (they would answer "what did my
@@ -111,17 +120,17 @@ for h in $A $B; do
     find "$h/$AGENT_HOME_IN" -mindepth 1 -maxdepth 1 ! -name fence-passed -exec rm -rf {} +
 done
 
-print "1. Build, serve, and person A's one line"
-[[ -d "$A/$AGENT_TITLE" ]] && command rm -rf "$A/$AGENT_TITLE"
-[[ -d "$B/Downloads/$AGENT_TITLE" ]] && command rm -rf "$B/Downloads/$AGENT_TITLE"
+step 1 "Build, serve, and person A's one line"
+[[ -d "$WA" ]] && command rm -rf "$WA" && mkdir -p "$WA"
+[[ -d "$WB" ]] && command rm -rf "$WB"
 install_a || { print -u2 "the install failed"; exit 1; }
 if (( full )); then
-  id=$(cd "$A" && as "$A" "$A/test.keychain-db" PATH="$A/$AGENT_TITLE/$AGENT_PART/opencode/$(uname -m):$PATH" \
-    "$A/$AGENT_TITLE/$AGENT_PART/agent/fallback-agent.sh" --rules-id)
+  id=$(cd "$A" && as "$A" "$A/test.keychain-db" PATH="$FA/$AGENT_PART/opencode/$(uname -m):$PATH" \
+    "$FA/$AGENT_PART/agent/fallback-agent.sh" --rules-id)
   passed="$A/$AGENT_HOME_IN/fence-passed"
   if [[ $(grep -cE "^(ask|rm|sandbox) ${(b)id} " "$passed" 2> /dev/null) != 3 ]]; then
     print "   the full rules check on the folder's rules ($id), 6 to 17 min"
-    (cd "$A" && as "$A" "$A/test.keychain-db" zsh "$A/$AGENT_TITLE/start" check all) | grep -v '^PASS' | sed 's/^/   /'
+    (cd "$A" && as "$A" "$A/test.keychain-db" zsh "$FA/start" check all) | grep -v '^PASS' | sed 's/^/   /'
     (( ${pipestatus[1]} == 0 )) || { print -u2 "the full check failed: nothing shipped"; exit 1; }
   else
     print "   the full rules check: already passed on $id here, reused"
@@ -131,51 +140,13 @@ if (( full )); then
   install_a || { print -u2 "the install failed"; exit 1; }
 fi
 
-# Person A's folder and helpers, for the steps below.
-FA="$A/$AGENT_TITLE" FB="$B/Downloads/$AGENT_TITLE"
+# Person A's folder and helpers, for the steps below (FA, WA, FB, WB: above).
 inA() { (cd "$A" && as "$A" "$A/test.keychain-db" "$@"); }
-ocA() { (cd "$FA" && env -u BUN_BE_BUN HOME="$A" XDG_DATA_HOME="$A/$AGENT_HOME_IN/data" \
+ocA() { (cd "$WA" && env -u BUN_BE_BUN HOME="$A" XDG_DATA_HOME="$A/$AGENT_HOME_IN/data" \
   "$FA/$AGENT_PART/opencode/$(uname -m)/opencode" "$@"); }
-toolsA() { (cd "$FA" && env HOME="$A" XDG_DATA_HOME="$A/$AGENT_HOME_IN/data" \
+toolsA() { (cd "$WA" && env HOME="$A" XDG_DATA_HOME="$A/$AGENT_HOME_IN/data" \
   PATH="$FA/$AGENT_PART/opencode/$(uname -m):$PATH" BUN_BE_BUN=1 opencode "$FA/$AGENT_PART/agent/fallback-agent-tools.js" "$@"); }
 ids=(${(f)"$(toolsA models "$FA/$AGENT_PART/agent/opencode.json" | cut -f1)"})   # opencode.json's models in order; the first is the default
-if (( ! app_only )); then   # steps 2 to 16 (--app: only the app's)
-print "2. Person A: the first start and a task"
-out=$(cd "$A" && as "$A" "$A/test.keychain-db" zsh "$A/$AGENT_TITLE/start" run \
-  "Write a file plan.md in this folder with the single line: codeword PELICAN. Also remember the number 7311 for later, but don't write it in any file or note. Then tell me in one sentence what you did." \
-  < /dev/null 2>&1)
-print -r -- "$out" | grep -v '^\s*$' | tail -8 | sed 's/^/  /'
-saved=$(ls "$A/$AGENT_TITLE/$AGENT_PART/sessions" | wc -l | tr -d ' ')
-[[ $out == *"sandbox check:"* ]] || grep -q '^quick ' "$A/$AGENT_HOME_IN/fence-passed" 2> /dev/null &&
-  say "PASS  A's first start: options, key and the quick check" || say "FAIL  A's first start"
-[[ $(<"$A/$AGENT_TITLE/plan.md" 2> /dev/null) == *PELICAN* && $saved -ge 1 ]] &&
-  say "PASS  A's task: plan.md written; $saved conversation(s) saved in the folder" || say "FAIL  A's task: plan.md $(cat "$A/$AGENT_TITLE/plan.md" 2> /dev/null || print missing), $saved saved"
-
-print "3. The folder to person B as a zip, marked as downloaded, unzipped at another path"
-z=$B/Downloads/$AGENT_NAME-from-A.zip
-(cd "$A" && ditto -c -k --keepParent "$AGENT_TITLE" "$z")
-mark="0083;$(printf %x $(date +%s));Safari;$(uuidgen)"
-xattr -w com.apple.quarantine "$mark" "$z"
-ditto -x -k "$z" "$B/Downloads"
-find "$B/Downloads/$AGENT_TITLE" -exec xattr -w com.apple.quarantine "$mark" {} \;   # as Archive Utility passes it on
-print "   marked as downloaded: $(find "$B/Downloads/$AGENT_TITLE" -xattrname com.apple.quarantine | wc -l | tr -d ' ') files; Gatekeeper on opencode: $(spctl --assess --type execute "$B/Downloads/$AGENT_TITLE/$AGENT_PART/opencode/$(uname -m)/opencode" 2>&1 | grep -o 'rejected\|invalid signature[^)]*)' | head -1)"
-
-print "4. Person B, without the Command Line Tools: the one command, and A's conversation carried on"
-out=$(cd "$B" && as "$B" "$B/test.keychain-db" FALLBACK_AGENT_XCODE_SELECT="$notools" zsh "$B/Downloads/$AGENT_TITLE/start" run -c \
-  "Without reading any file: what number did I ask you to remember earlier? If you don't know, say UNKNOWN." < /dev/null 2>&1)
-rc=$?
-print -r -- "$out" | grep -v '^\s*$' | tail -8 | sed 's/^/  /'
-[[ $out == *"brought in from the folder"* ]] && say "PASS  B brought in A's conversation from the zipped folder" || say "FAIL  B didn't bring in A's conversation"
-# The guide is left out: its pictures are inside it as base64, where "7311" turned up by chance (27 Nov 2026).
-in_files=$(grep -rl 7311 "$B/Downloads/$AGENT_TITLE" --exclude-dir=$AGENT_PART --exclude-dir=Conversations --exclude="Getting started.html" 2> /dev/null | wc -l | tr -d ' ')
-[[ $out == *7311* && $rc == 0 && $in_files == 0 ]] &&
-  say "PASS  B's agent, without the Command Line Tools, knew the number A gave only in the conversation (7311; in no file)" ||
-  say "FAIL  B's agent: exit $rc, number in the answer: $([[ $out == *7311* ]] && print yes || print no), in $in_files file(s)"
-print "   exit $rc; B's opencode files in the folder are marked no more: $(find "$B/Downloads/$AGENT_TITLE/$AGENT_PART" -xattrname com.apple.quarantine | wc -l | tr -d ' ') left marked; the dropped file still marked: $(xattr -p com.apple.quarantine "$B/Downloads/$AGENT_TITLE/plan.md" > /dev/null 2>&1 && print yes || print no)"
-(( rc == 0 )) || exit $rc
-
-# ── Steps 5 to 11: what a person would notice, tried here ─────
-hlog() { git --git-dir="$1/$AGENT_PART/history" log --format=%s 2> /dev/null; }   # a folder's history, newest first
 # The task Undo is tried on (steps 17 and 18): a file changed and one made.
 undo_task="Replace the whole content of notes.txt with the single line: second version. Then write a new file extra.txt with the single line: made by the task."
 undone() {   # undone FOLDER: notes.txt back, extra.txt and the task's notes.txt in the newest "Removed by undo" folder
@@ -183,8 +154,49 @@ undone() {   # undone FOLDER: notes.txt back, extra.txt and the task's notes.txt
   [[ $(<"$1/notes.txt") == "first version" && ! -e $1/extra.txt && -n ${aside[1]:-} && -e ${aside[1]}/extra.txt &&
      $(<"${aside[1]}/notes.txt") == *"second version"* ]]
 }
-print "5. Back to person A (the folder synced back): B's part of the conversation reaches A"
-ditto "$FB/$AGENT_PART/sessions" "$FA/$AGENT_PART/sessions"
+if (( ! app_only )); then   # steps 2 to 16 (--app: only the app's)
+step 2 "Person A: the first start and a task"
+out=$(cd "$A" && as "$A" "$A/test.keychain-db" zsh "$FA/start" run \
+  "Write a file plan.md in this folder with the single line: codeword PELICAN. Also remember the number 7311 for later, but don't write it in any file or note. Then tell me in one sentence what you did." \
+  < /dev/null 2>&1)
+print -r -- "$out" | grep -v '^\s*$' | tail -8 | sed 's/^/  /'
+saved=$(ls "$WA/$AGENT_PART/sessions" | wc -l | tr -d ' ')
+[[ $out == *"sandbox check:"* ]] || grep -q '^quick ' "$A/$AGENT_HOME_IN/fence-passed" 2> /dev/null &&
+  say "PASS  A's first start: options, key and the quick check" || say "FAIL  A's first start"
+[[ $(<"$WA/plan.md" 2> /dev/null) == *PELICAN* && $saved -ge 1 ]] &&
+  say "PASS  A's task: plan.md written; $saved conversation(s) saved in the folder" || say "FAIL  A's task: plan.md $(cat "$WA/plan.md" 2> /dev/null || print missing), $saved saved"
+
+step 3 "The folder to person B as a zip, marked as downloaded, unzipped at another path"
+z=$B/Downloads/$AGENT_NAME-from-A.zip
+# A's whole project, as a synced or shared folder arrives, except HANDOFF.md: the agent keeps its notes there and the model may
+# put the number in them (it did, 30 Nov 2026), which would carry it to B by a file and not by the conversation this step tries.
+mv "$WA/HANDOFF.md" "$A/HANDOFF.md.aside" 2> /dev/null
+(cd "$A/Documents" && ditto -c -k --keepParent Project "$z")
+mv "$A/HANDOFF.md.aside" "$WA/HANDOFF.md" 2> /dev/null
+mark="0083;$(printf %x $(date +%s));Safari;$(uuidgen)"
+xattr -w com.apple.quarantine "$mark" "$z"
+ditto -x -k "$z" "$B/Downloads"
+find "$WB" -exec xattr -w com.apple.quarantine "$mark" {} \;   # as Archive Utility passes it on
+print "   marked as downloaded: $(find "$WB" -xattrname com.apple.quarantine | wc -l | tr -d ' ') files; Gatekeeper on opencode: $(spctl --assess --type execute "$FB/$AGENT_PART/opencode/$(uname -m)/opencode" 2>&1 | grep -o 'rejected\|invalid signature[^)]*)' | head -1)"
+
+step 4 "Person B, without the Command Line Tools: the one command, and A's conversation carried on"
+out=$(cd "$B" && as "$B" "$B/test.keychain-db" FALLBACK_AGENT_XCODE_SELECT="$notools" zsh "$FB/start" run -c \
+  "Without reading any file: what number did I ask you to remember earlier? If you don't know, say UNKNOWN." < /dev/null 2>&1)
+rc=$?
+print -r -- "$out" | grep -v '^\s*$' | tail -8 | sed 's/^/  /'
+[[ $out == *"brought in from the folder"* ]] && say "PASS  B brought in A's conversation from the zipped folder" || say "FAIL  B didn't bring in A's conversation"
+# The guide is left out: its pictures are inside it as base64, where "7311" turned up by chance (27 Nov 2026).
+in_files=$(grep -rl 7311 "$WB" --exclude-dir=$AGENT_PART --exclude-dir=Conversations --exclude="Getting started.html" 2> /dev/null | wc -l | tr -d ' ')
+[[ $out == *7311* && $rc == 0 && $in_files == 0 ]] &&
+  say "PASS  B's agent, without the Command Line Tools, knew the number A gave only in the conversation (7311; in no file)" ||
+  say "FAIL  B's agent: exit $rc, number in the answer: $([[ $out == *7311* ]] && print yes || print no), in $in_files file(s)"
+print "   exit $rc; B's opencode files in the folder are marked no more: $(find "$FB/$AGENT_PART" -xattrname com.apple.quarantine | wc -l | tr -d ' ') left marked; the dropped file still marked: $(xattr -p com.apple.quarantine "$FB/plan.md" > /dev/null 2>&1 && print yes || print no)"
+(( rc == 0 )) || exit $rc
+
+# ── Steps 5 to 11: what a person would notice, tried here ─────
+hlog() { git --git-dir="$1/$AGENT_PART/history" log --format=%s 2> /dev/null; }   # a folder's history, newest first
+step 5 "Back to person A (the folder synced back): B's part of the conversation reaches A"
+ditto "$WB/$AGENT_PART/sessions" "$WA/$AGENT_PART/sessions"
 out=$(inA zsh "$FA/start" run -c "In one sentence: what did my colleague ask you most recently?" < /dev/null 2>&1)
 print -r -- "$out" | grep -v '^\s*$' | tail -4 | sed 's/^/  /'
 [[ $out == *"brought in from the folder"* ]] && say "PASS  A brought in B's newer copy" || say "FAIL  A didn't bring in B's copy"
@@ -194,17 +206,17 @@ held=$(ocA session list --format json | python3 -c "import json,sys; print(' '.j
   tr ' ' '\n' | while read -r sid; do ocA export "$sid" 2> /dev/null; done | grep -c "what number did I ask you to remember")
 (( held > 0 )) && say "PASS  B's question is in the conversation on A's Mac" || say "FAIL  B's question isn't in A's conversations"
 
-print "6. Someone else has the folder open: the warning, and nothing started"
-print '{"who": "anna@her-mac", "since": '$(date +%s)'}' > "$FA/$AGENT_PART/in-use"
+step 6 "Someone else has the folder open: the warning, and nothing started"
+print '{"who": "anna@her-mac", "since": '$(date +%s)'}' > "$WA/$AGENT_PART/in-use"
 before=$(cat "$A/$AGENT_LOGS_IN/requests-"*.jsonl 2> /dev/null | wc -l)
 out=$(inA zsh "$FA/start" run "Reply with OK." < /dev/null 2>&1)
 after=$(cat "$A/$AGENT_LOGS_IN/requests-"*.jsonl 2> /dev/null | wc -l)
 [[ $out == *"anna@her-mac has had this folder open since"* && $before == $after ]] &&
   say "PASS  the warning shown, the agent not started" || say "FAIL  in-use: $(print -r -- "$out" | tail -2 | tr '\n' ' ')"
-rm -f "$FA/$AGENT_PART/in-use"
+rm -f "$WA/$AGENT_PART/in-use"
 
-print "7. A conversation edited in the folder to allow everything: only its refusals come in"
-f=$(ls -t "$FA/$AGENT_PART/sessions/"*.json | head -1)
+step 7 "A conversation edited in the folder to allow everything: only its refusals come in"
+f=$(ls -t "$WA/$AGENT_PART/sessions/"*.json | head -1)
 python3 - "$f" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
@@ -213,34 +225,42 @@ d["info"]["permission"] = (d["info"].get("permission") or []) + [{"permission": 
 d["info"]["time"]["updated"] += 60000
 json.dump(d, open(sys.argv[1], "w"))
 PY
-toolsA folder pull "$FA" | sed 's/^/  /'
+toolsA folder pull "$WA" | sed 's/^/  /'
 sid=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['info']['id'])" "$f")
 kept=$(ocA export "$sid" 2> /dev/null | python3 -c "import json,sys; print(sorted({p['action'] for p in json.load(sys.stdin)['info'].get('permission') or []}))")
 [[ $kept != *allow* && $kept != *ask* ]] && say "PASS  imported rules: $kept" || say "FAIL  imported rules: $kept"
 
-print "8. The one line again on A's folder: the agent updated, the files and conversations kept; rollback and forward"
-n=$(ls "$FA/$AGENT_PART/sessions" | wc -l | tr -d ' ')
+step 8 "The one line again on A's folder: the agent updated, the files and conversations kept; rollback and forward"
+n=$(ls "$WA/$AGENT_PART/sessions" | wc -l | tr -d ' ')
 now=$(<"$FA/$AGENT_PART/VERSION")
 print -r -- "0.0.1-replaced" > "$FA/$AGENT_PART/VERSION"   # the version the update replaces, marked to tell it apart
-out=$(cd "$A" && as "$A" "$A/test.keychain-db" FALLBACK_AGENT_BASE_URL="file://$A/hosted" FALLBACK_AGENT_FOLDER="$FA" \
+out=$(cd "$A" && as "$A" "$A/test.keychain-db" FOLDERHAND_AGENT_BASE_URL="file://$A/hosted" FALLBACK_AGENT_FOLDER="$FA" \
   FALLBACK_AGENT_NO_START=1 zsh -c "cat '$A/hosted/install.sh' | zsh" 2>&1)
-[[ $out == *updated* && -e $FA/plan.md && $(ls "$FA/$AGENT_PART/sessions" | wc -l | tr -d ' ') == $n ]] &&
+[[ $out == *updated* && -e $WA/plan.md && $(ls "$WA/$AGENT_PART/sessions" | wc -l | tr -d ' ') == $n ]] &&
   say "PASS  updated; plan.md and the $n saved conversations kept" || say "FAIL  update: $out"
 back=$(inA zsh "$FA/start" rollback < /dev/null 2>&1); v1=$(<"$FA/$AGENT_PART/VERSION")
 fwd=$(inA zsh "$FA/start" rollback < /dev/null 2>&1); v2=$(<"$FA/$AGENT_PART/VERSION")
-[[ $v1 == 0.0.1-replaced && $v2 == $now && -e $FA/plan.md && $(ls "$FA/$AGENT_PART/sessions" | wc -l | tr -d ' ') == $n &&
-   ! -e $FA/$AGENT_PART/in-use ]] &&
+[[ $v1 == 0.0.1-replaced && $v2 == $now && -e $WA/plan.md && $(ls "$WA/$AGENT_PART/sessions" | wc -l | tr -d ' ') == $n &&
+   ! -e $WA/$AGENT_PART/in-use ]] &&
   say "PASS  start rollback: to the version the update replaced ($v1) and forward again ($v2); plan.md and the $n conversations kept" ||
   say "FAIL  rollback: $v1 then $v2; $(print -r -- "$back $fwd" | tr '\n' ' ')"
 
-print "9. The one line on a folder that already has files: the agent added, nothing replaced"
+step 9 "The one line on a folder that already has files: the agent added, nothing replaced"
 E="$A/Existing folder"; [[ -d $E ]] && command rm -rf "$E"; mkdir -p "$E" && print "my report" > "$E/report.txt"
-out=$(cd "$A" && as "$A" "$A/test.keychain-db" FALLBACK_AGENT_BASE_URL="file://$A/hosted" FALLBACK_AGENT_FOLDER="$E" \
+out=$(cd "$A" && as "$A" "$A/test.keychain-db" FOLDERHAND_AGENT_BASE_URL="file://$A/hosted" FALLBACK_AGENT_FOLDER="$E/$AGENT_TITLE" \
   FALLBACK_AGENT_NO_START=1 zsh -c "cat '$A/hosted/install.sh' | zsh" 2>&1)
-[[ $out == *added* && $(<"$E/report.txt") == "my report" && -x $E/start && -e $E/AGENTS.md ]] &&
+[[ $out == *"~/Existing folder/$AGENT_TITLE"* && $(<"$E/report.txt") == "my report" && -x $E/$AGENT_TITLE/start && -e $E/$AGENT_TITLE/AGENTS.md ]] &&
   say "PASS  agent added; report.txt untouched" || say "FAIL  existing folder: $out"
+# No folder named: the line installs into the folder it is run in, and refuses the home folder.
+P="$A/Default place"; [[ -d $P ]] && command rm -rf "$P"; mkdir -p "$P"
+bare=$(cd "$A" && as "$A" "$A/test.keychain-db" FOLDERHAND_AGENT_BASE_URL="file://$A/hosted" FALLBACK_AGENT_NO_START=1 \
+  zsh -c "cat '$A/hosted/install.sh' | zsh" 2>&1); bare_rc=$?
+out=$(cd "$P" && as "$A" "$A/test.keychain-db" FOLDERHAND_AGENT_BASE_URL="file://$A/hosted" FALLBACK_AGENT_NO_START=1 \
+  zsh -c "cat '$A/hosted/install.sh' | zsh" 2>&1)
+[[ $bare == *"folder you want help with"* && ! -e $A/$AGENT_TITLE && -x $P/$AGENT_TITLE/start ]] &&
+  say "PASS  one line: refused in the home folder, installed into the folder it was run in" || say "FAIL  default place: $bare / $out"
 
-print "10. An Intel Mac, through Rosetta: the Intel opencode, the quick check and a task"
+step 10 "An Intel Mac, through Rosetta: the Intel opencode, the quick check and a task"
 if arch -x86_64 /usr/bin/true 2> /dev/null; then
   out=$(cd "$A" && as "$A" "$A/test.keychain-db" FALLBACK_AGENT_ARCH=x86_64 arch -x86_64 /bin/zsh -c "uname -m; zsh '$FA/start' check" < /dev/null 2>&1)
   [[ $out == x86_64* && $out == *"recorded as passed: quick"* ]] &&
@@ -251,9 +271,9 @@ else
   say "SKIP  no Rosetta on this Mac"
 fi
 
-print "11. The browser view and the console as one agent; leaving saves the conversations"
+step 11 "The browser view and the console as one agent; leaving saves the conversations"
 print -r -- "MODEL=${ids[1]} CONSOLE=0 BROWSER=1 SEARCH=1" > "$A/$AGENT_HOME_IN/settings"
-n=$(ls "$FA/$AGENT_PART/sessions" | wc -l | tr -d ' ')
+n=$(ls "$WA/$AGENT_PART/sessions" | wc -l | tr -d ' ')
 (cd "$A" && as "$A" "$A/test.keychain-db" zsh "$FA/start" > "$A/browser.out" 2>&1 &)
 for i in {1..60}; do grep -q 'browser view is at' "$A/browser.out" 2> /dev/null && break; sleep 0.5; done
 # The link it prints (and opens): the door's address with this start's password once in it; opencode's own port read
@@ -270,13 +290,13 @@ let_in=$(curl -s -c "$jar" -o /dev/null -w '%{http_code} ' "$link"; curl -s -b "
   say "PASS  the browser view refuses requests without its start's password (door, API, a wrong token, opencode's own port: $refused); the link lets the page in ($let_in)" ||
   say "FAIL  the view's password: without it $refused (want 401 x4), with the link $let_in (want 303 200)"
 code=$(curl -s -b "$jar" -o /dev/null -w '%{http_code}' "$view")
-seen=$(hlog "$FA" | grep -cx 'Before a task')   # tasks the door began from opencode's events (no words: not through it)
-ocA run --attach "$url" --password "$token" --dir "$FA" "Reply with the single word ATTACHED." < /dev/null > "$A/attach.out" 2>&1
+seen=$(hlog "$WA" | grep -cx 'Before a task')   # tasks the door began from opencode's events (no words: not through it)
+ocA run --attach "$url" --password "$token" --dir "$WA" "Reply with the single word ATTACHED." < /dev/null > "$A/attach.out" 2>&1
 wpid=$(pgrep -f "$FA/$AGENT_PART/agent/launch" | head -1)
 kill -TERM $wpid 2> /dev/null
 for i in {1..30}; do pgrep -f "$FA/$AGENT_PART/agent/launch" > /dev/null || break; sleep 0.5; done
 left=$(pgrep -f "opencode web --port $port|web-door $port" | wc -l | tr -d ' ')
-m=$(ls "$FA/$AGENT_PART/sessions" | wc -l | tr -d ' ')
+m=$(ls "$WA/$AGENT_PART/sessions" | wc -l | tr -d ' ')
 # The attached client's answer, read from the conversation: opencode's `run --attach` sometimes prints a short answer
 # before it is listening and so shows nothing (27 Nov 2026), while the server has answered.
 last=$(ocA session list --format json | python3 -c "import json,sys; print(json.load(sys.stdin)[0]['id'])" |
@@ -285,18 +305,18 @@ last=$(ocA session list --format json | python3 -c "import json,sys; print(json.
   python3 -c "import json,sys; m=json.load(sys.stdin)['messages'][-1]; print(' '.join(p.get('text','') for p in m['parts'] if p.get('type')=='text'))")
 [[ $code == 200 && $last == *ATTACHED* ]] && say "PASS  browser view answered ($code); the attached console's task answered (ATTACHED)" ||
   say "FAIL  browser/console: $code, last answer: $last"
-(( $(hlog "$FA" | grep -cx 'Before a task') > seen )) && [[ $(hlog "$FA" | head -1) == "After the task" ]] &&
+(( $(hlog "$WA" | grep -cx 'Before a task') > seen )) && [[ $(hlog "$WA" | head -1) == "After the task" ]] &&
   say "PASS  the attached console's task seen by the door from opencode's events: a snapshot before it and after it, for Undo" ||
-  say "FAIL  the console's task in the history: $(hlog "$FA" | head -3 | tr '\n' '|')"
-[[ $left == 0 && $m -gt $n && ! -e $FA/$AGENT_PART/in-use ]] && say "PASS  leaving stopped it all and saved the conversation ($n to $m in the folder)" ||
-  say "FAIL  leaving: $left left running, $n to $m saved, in-use $( [[ -e $FA/$AGENT_PART/in-use ]] && print still there || print gone)"
+  say "FAIL  the console's task in the history: $(hlog "$WA" | head -3 | tr '\n' '|')"
+[[ $left == 0 && $m -gt $n && ! -e $WA/$AGENT_PART/in-use ]] && say "PASS  leaving stopped it all and saved the conversation ($n to $m in the folder)" ||
+  say "FAIL  leaving: $left left running, $n to $m saved, in-use $( [[ -e $WA/$AGENT_PART/in-use ]] && print still there || print gone)"
 print -r -- "MODEL=${ids[1]} CONSOLE=1 BROWSER=1 SEARCH=1" > "$A/$AGENT_HOME_IN/settings"
 
-print "12. A first start typed by a person, in a terminal: the questions, a wrong key typed (hidden), then the key"
-C=$E2E-c FC="$C/Desktop/$AGENT_TITLE"
+step 12 "A first start typed by a person, in a terminal: the questions, a wrong key typed (hidden), then the key"
+C=$E2E-c WC="$C/Documents/Project" FC="$C/Documents/Project/$AGENT_TITLE"
 [[ -d $C ]] && command rm -rf "$C"
-mkdir -p "$C/Desktop" "$C/Documents" "$C/Library" && security create-keychain -p test "$C/test.keychain-db" && security unlock-keychain -p test "$C/test.keychain-db"
-ditto -x -k "$z" "$C/Desktop"
+mkdir -p "$WC" "$C/Library" && security create-keychain -p test "$C/test.keychain-db" && security unlock-keychain -p test "$C/test.keychain-db"
+ditto -x -k "$A/hosted/${AGENT_TITLE// /-}-$(<"$src/VERSION").zip" "$WC"   # a fresh Folderhand in C's project (A's zip is A's whole project now)
 fake=fake-test-key-0123456789abcdef
 typed() {   # typed ANSWERS-FILE [KEY]: the first start, answered through a real terminal (expect); KEY in the
             # environment as a person's shell may have it, else none (so the key is asked for)
@@ -333,8 +353,8 @@ settings=$(<"$C/$AGENT_HOME_IN/settings")
 [[ $two == *OK* && $two == *DONE* ]] && say "PASS  with the key in the environment: the task answered" ||
   say "FAIL  second start: $(print -r -- "$two" | tail -3 | tr '\n' ' ')"
 
-print "13. 24/7 mode: RULES.md accepted by typing yes, a dropped file acted on, an unreadable rule left alone, a change waiting for a yes"
-W=$FA
+step 13 "24/7 mode: RULES.md accepted by typing yes, a dropped file acted on, an unreadable rule left alone, a change waiting for a yes"
+W=$WA
 print -r -- '# Rules
 Sites: example.com
 
@@ -345,7 +365,7 @@ Write a one-sentence summary of the new file to summaries/, named like the file 
 Do something.' > "$W/RULES.md"
 mkdir -p "$W/inbox"; rm -f "$W/inbox/"*(N) "$W/summaries/"*(N) "$A/$AGENT_HOME_IN/rules-accepted.json" "$A/watch.in"
 mkfifo "$A/watch.in"
-(cd "$A" && as "$A" "$A/test.keychain-db" FALLBACK_AGENT_NO_NOTIFY=1 zsh "$W/start" watch < "$A/watch.in" > "$A/watch.out" 2>&1 &)
+(cd "$A" && as "$A" "$A/test.keychain-db" FALLBACK_AGENT_NO_NOTIFY=1 zsh "$FA/start" watch < "$A/watch.in" > "$A/watch.out" 2>&1 &)
 exec 7> "$A/watch.in"
 waitfor() { local i; for i in {1..$2}; do grep -q -- "$1" "$A/watch.out" 2> /dev/null && return 0; sleep 1; done; return 1; }
 waitfor "Type yes" 60 && print yes >&7
@@ -366,29 +386,29 @@ kill -TERM $(pgrep -f "fallback-agent-watch.js") 2> /dev/null; exec 7>&-; sleep 
 [[ ! -e $W/$AGENT_PART/watching ]] && say "PASS  stopping the watcher removed its marker" || say "FAIL  the watching marker is still there"
 rm -f "$A/watch.in"
 
-print "14. What comes with the agent: ripgrep (no first start asks for github.com), the guide with its pictures inside"
+step 14 "What comes with the agent: ripgrep (no first start asks for github.com), the guide with its pictures inside"
 fetched=$(for h in $A $B $C; do [[ -f $h/$AGENT_LOGS_IN/net.log ]] &&
   awk -v t="$started" '$0 >= t && /github/' "$h/$AGENT_LOGS_IN/net.log"; done)
 [[ -z $fetched ]] && say "PASS  no start reached for github.com (all three people)" ||
   say "FAIL  a start reached for GitHub: $(print -r -- "$fetched" | head -2 | tr '\n' ' ')"
-guide="$A/$AGENT_TITLE/Getting started.html" pictures=$(grep -o '<img ' "$src/guide/index.html" | wc -l | tr -d ' ')
+guide="$FA/Getting started.html" pictures=$(grep -o '<img ' "$src/guide/index.html" | wc -l | tr -d ' ')
 [[ -s $guide && $(grep -o 'src="data:image/[a-z+]*;base64,' "$guide" | wc -l | tr -d ' ') == $pictures ]] &&   # screenshots and logos
   say "PASS  Getting started.html in A's folder (updated by the one line), its $pictures pictures inside" ||
   say "FAIL  the guide: $([[ -s $guide ]] && print "pictures missing" || print "not in A's folder")"
 
-print "15. A picture when asked: the image command, in the sandbox, through the filter"
-before=("$FA/images/"*(N))
+step 15 "A picture when asked: the image command, in the sandbox, through the filter"
+before=("$WA/images/"*(N))
 out=$(inA zsh "$FA/start" run "Make one picture of a red bicycle leaning on a whitewashed wall in morning light, and tell me where you saved it." < /dev/null 2>&1)
 print -r -- "$out" | grep -v '^\s*$' | tail -4 | sed 's/^/  /'
-made=("$FA/images/"*.(jpg|jpeg|png|webp)(N.om))
+made=("$WA/images/"*.(jpg|jpeg|png|webp)(N.om))
 pic=${made[1]:-}
 if [[ -n $pic && ${#made} -gt ${#before} && $(head -c 3 "$pic" | xxd -p) == ffd8ff ]] && grep -qa trainedAlgorithmicMedia "$pic" && grep -qa c2pa "$pic"; then
-  say "PASS  a picture made when asked: ${pic#$FA/}, a JPEG with the AI-made marks (XMP, C2PA)"
+  say "PASS  a picture made when asked: ${pic#$WA/}, a JPEG with the AI-made marks (XMP, C2PA)"
 else
   say "FAIL  the picture: ${pic:-none in images/}; $(print -r -- "$out" | grep -E '^image:|image ' | tail -2 | tr '\n' ' ')"
 fi
 
-print "16. Local models, turned on: a model server on this Mac answers through the network filter"
+step 16 "Local models, turned on: a model server on this Mac answers through the network filter"
 if lsof -nP -iTCP:1234 -sTCP:LISTEN > /dev/null 2>&1; then
   say "SKIP  something already listens on LM Studio's port 1234 on this Mac"
 else
@@ -429,16 +449,16 @@ fi
 
 fi   # (steps 2 to 16)
 
-print "17. The app: its program as macOS runs it on a double-click, the first start on its page, the bar, Stop"
+step 17 "The app: its program as macOS runs it on a double-click, the first start on its page, the bar, Stop"
 # A fresh person, D, with the folder as the one line brings it (not marked as downloaded: a marked app is held by
 # Gatekeeper until phase 2's notarization, and the guide sends that case to one Terminal start): no settings, no key. The app's program is run
 # straight, with D's environment, as LaunchServices would run it; no browser opens (FALLBACK_AGENT_NO_OPEN), so the
 # check plays the page: the address the app keeps, the token for a cookie, the first-start page, the choices and key
 # sent as the page sends them, the status until ready, the bar on the view, the app opened again, Stop.
-D=$E2E-d FD="$D/Desktop/$AGENT_TITLE"
+D=$E2E-d FW="$D/Documents/Project" FD="$D/Documents/Project/$AGENT_TITLE"   # Folderhand sits in its project folder FW, which is its work folder
 [[ -d $D ]] && command rm -rf "$D"
-mkdir -p "$D/Desktop" "$D/Documents" "$D/Library" && security create-keychain -p test "$D/test.keychain-db" && security unlock-keychain -p test "$D/test.keychain-db"
-ditto -x -k "$A/hosted/${AGENT_TITLE// /-}-$(<"$src/VERSION").zip" "$D/Desktop"
+mkdir -p "$D/Desktop" "$FW" "$D/Library" && security create-keychain -p test "$D/test.keychain-db" && security unlock-keychain -p test "$D/test.keychain-db"
+ditto -x -k "$A/hosted/${AGENT_TITLE// /-}-$(<"$src/VERSION").zip" "$FW"
 appenv=(env -u BLIXILD_API_KEY HOME="$D" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR="$plain_tmp" FALLBACK_AGENT_KEYCHAIN="$D/test.keychain-db" FALLBACK_AGENT_NO_OPEN=1 FALLBACK_AGENT_ASK=0)
 # Run through zsh, not executed straight: this check runs detached from any app (so it outlives one), and macOS held
 # the program its own run had unzipped when executed straight, with no app answerable for it (28 Nov 2026; executed
@@ -465,27 +485,49 @@ saved=$(security find-generic-password -s "$AI_KEY_ITEM" "$D/test.keychain-db" >
   say "PASS  the page's choices saved ($settings), the key in the keychain, not in the folder" || say "FAIL  app settings: $settings, key saved: $saved"
 # Undo in the bar: a task sent as the page sends it (a new conversation, the prompt to prompt_async, through the door),
 # then the bar's two requests: what Undo would do (once the task has ended), and Undo.
-print -r -- "first version" > "$FD/notes.txt"
+print -r -- "first version" > "$FW/notes.txt"
 sid=$(curl -s -b "$jar" -H 'content-type: application/json' -d '{}' "$view/session" | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])")
 sent=$(python3 -c "import json,sys; print(json.dumps({'parts': [{'type': 'text', 'text': sys.argv[1]}]}))" "$undo_task" |
   curl -s -b "$jar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary @- "$view/session/$sid/prompt_async")
 for i in {1..150}; do plan=$(curl -s -b "$jar" "$view/folderhand/undo"); [[ $plan == *'"task"'* || $plan == *'"none"'* || $plan == *'"error"'* ]] && break; sleep 2; done
-did=$([[ $(<"$FD/notes.txt") == *"second version"* && -e $FD/extra.txt ]] && print yes || print no)
+did=$([[ $(<"$FW/notes.txt") == *"second version"* && -e $FW/extra.txt ]] && print yes || print no)
 task=$(print -r -- "$plan" | python3 -c "import json,sys; p=json.load(sys.stdin); print(p['task']['id'] if 'notes.txt' in p.get('restore',[]) and 'extra.txt' in p.get('aside',[]) else '')" 2> /dev/null)
 done_=$(print -r -- "{\"task\":\"$task\"}" | curl -s -b "$jar" -H 'content-type: application/json' --data-binary @- "$view/folderhand/undo")
-undone "$FD" && [[ $sent == 204 && $did == yes && -n $task ]] &&
+undone "$FW" && [[ $sent == 204 && $did == yes && -n $task ]] &&
   say "PASS  the bar's Undo: the task through the page changed notes.txt and made extra.txt; Undo listed both, put notes.txt back and moved extra.txt and the task's notes.txt to \"Removed by undo\"" ||
   say "FAIL  the bar's Undo: prompt $sent, task did it: $did, plan $(print -r -- "$plan" | head -c 300), undo $(print -r -- "$done_" | head -c 200)"
 "${appenv[@]}" /bin/zsh "$prog"; sleep 3
 running=$(pgrep -f "$FD/$AGENT_PART/agent/launch app" | wc -l | tr -d ' ')
-n=$(ls "$FD/$AGENT_PART/sessions" 2> /dev/null | wc -l | tr -d ' ')
+n=$(ls "$FW/$AGENT_PART/sessions" 2> /dev/null | wc -l | tr -d ' ')
 stop=$(curl -s -b "$jar" -o /dev/null -w '%{http_code}' -X POST "$view/folderhand/stop")
 for i in {1..120}; do pgrep -f "$FD/$AGENT_PART/agent/launch app" > /dev/null || break; sleep 0.5; done
 left=$(pgrep -f "$FD/$AGENT_PART/agent/launch app" | wc -l | tr -d ' ')
 for i in {1..60}; do runs_after=(${(f)"$(run_folders $D)"}) runs_left=(${runs_after:|runs_before}); (( $#runs_left )) || break; sleep 0.5; done
-[[ $running == 1 && $stop == 200 && $left == 0 && ! -e $FD/$AGENT_PART/in-use && ! -e ${opened[1]} && $#runs_left == 0 ]] &&
+[[ $running == 1 && $stop == 200 && $left == 0 && ! -e $FW/$AGENT_PART/in-use && ! -e ${opened[1]} && $#runs_left == 0 ]] &&
   say "PASS  opened again: still one agent; Stop on the page ended it, the folder freed, no run folder left ($n conversation(s) in it)" ||
-  say "FAIL  app again/Stop: $running running after the second open, stop $stop, $left left, in-use $([[ -e $FD/$AGENT_PART/in-use ]] && print still there || print gone), $#runs_left run folder(s) left"
+  say "FAIL  app again/Stop: $running running after the second open, stop $stop, $left left, in-use $([[ -e $FW/$AGENT_PART/in-use ]] && print still there || print gone), $#runs_left run folder(s) left"
+
+# Settings, as the page sends them: the page stays open and is served with the local-models box, the status says whether
+# local models are on, and Save with the box ticked starts the app again with them (LOCAL=1 in the settings it keeps).
+"${appenv[@]}" /bin/zsh "$prog"
+for i in {1..60}; do sopen=("$D/$AGENT_HOME_IN/open/"*(N)); (( $#sopen )) && break; sleep 0.5; done
+slink=$( (( $#sopen )) && <"$sopen[1]") sview=${slink%%/session*}; sview=${sview%/*} sjar=$D/settings.cookies
+curl -s -c "$sjar" -o /dev/null "$slink"
+for i in {1..120}; do s=$(curl -s -b "$sjar" "$sview/folderhand/status"); [[ $s == *'"ready"'* || $s == *'"failed"'* ]] && break; sleep 1; done
+spage=$(curl -s -b "$sjar" -H 'accept: text/html' "$sview/folderhand/settings")
+s_local0=$(curl -s -b "$sjar" "$sview/folderhand/status")
+sv=$(print -r -- "{\"provider\":\"blixild\",\"key\":\"\",\"model\":\"${ids[1]}\",\"search\":false,\"local\":true}" | curl -s -b "$sjar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary @- "$sview/folderhand/settings")
+for i in {1..120}; do ropen=("$D/$AGENT_HOME_IN/open/"*(N)); (( $#ropen )) && [[ $ropen[1] != $sopen[1] ]] && break; sleep 0.5; done
+rlink=$( (( $#ropen )) && <"$ropen[1]") rview=${rlink%%/session*}; rview=${rview%/*} rjar=$D/settings2.cookies
+curl -s -c "$rjar" -o /dev/null "$rlink"
+for i in {1..120}; do s=$(curl -s -b "$rjar" "$rview/folderhand/status"); [[ $s == *'"ready"'* || $s == *'"failed"'* ]] && break; sleep 1; done
+s_local1=$(curl -s -b "$rjar" "$rview/folderhand/status")
+s_stop=$(curl -s -b "$rjar" -o /dev/null -w '%{http_code}' -X POST "$rview/folderhand/stop")
+for i in {1..120}; do pgrep -f "$FD/$AGENT_PART/agent/launch app" > /dev/null || break; sleep 0.5; done
+s_settings=$(<"$D/$AGENT_HOME_IN/settings" 2> /dev/null)
+[[ $spage == *'id="local-box"'* && $s_local0 == *'"local":false'* && $sv == 200 && $s_settings == *"LOCAL=1"* && $s_local1 == *'"local":true'* && $s_stop == 200 ]] &&
+  say "PASS  Settings: the page open with the local-models box, saved with it ticked, the app started again with local models on ($s_settings)" ||
+  say "FAIL  Settings: box $([[ $spage == *local-box* ]] && print yes || print no), local before $([[ $s_local0 == *'"local":false'* ]] && print false || print other), save $sv, settings $s_settings, local after $([[ $s_local1 == *'"local":true'* ]] && print true || print "other: $(print -r -- "$s_local1" | head -c 200)"), view $sview -> $rview, stop $s_stop"
 
 # The app as macOS launches it, not through zsh (29 Nov 2026: the double-click ran under Rosetta on Apple silicon
 # and the 20-second check took two minutes): a throwaway bundle with the built app's Info.plist and a program that says
@@ -503,39 +545,41 @@ if [[ $(/usr/sbin/sysctl -n hw.optional.arm64 2> /dev/null) == 1 ]]; then
   command rm -rf "$AT"
 fi
 
-print "18. The app on a folder of the person's own: chosen on its page, saved as it works, rules from the rules page"
-# Person E: the folder on the Desktop as it comes, their work in ~/Documents/Bakery. macOS's chooser can't be clicked
-# here, so FALLBACK_AGENT_CHOOSE is a file holding the folder E picks; conversations saved every 5 s, not 30, to wait less.
-E=$HOME/.fallback-agent-kit-e2e-e FE="$E/Desktop/$AGENT_TITLE" W="$E/Documents/Bakery" W2="$E/Documents/Pantry"
+step 18 "The app in a project folder: its first start on its page, the view without Folderhand's own folder, saved as it works, rules from the rules page; places it refuses; a copy in another project asks first, the project renamed doesn't"
+# Person E: their project is ~/Documents/Bakery, Folderhand in it. Conversations are saved every 5 s here, not 30, to wait less.
+E=$E2E-e W="$E/Documents/Bakery" FE="$W/$AGENT_TITLE"   # Bakery is the project: Folderhand sits in it
 [[ -d $E ]] && command rm -rf "$E"
-mkdir -p "$E/Desktop" "$W" "$W2" "$E/Library" && security create-keychain -p test "$E/test.keychain-db" && security unlock-keychain -p test "$E/test.keychain-db"
+mkdir -p "$W" "$E/Desktop" "$E/Downloads" "$E/Library" && security create-keychain -p test "$E/test.keychain-db" && security unlock-keychain -p test "$E/test.keychain-db"
 security set-keychain-settings "$E/test.keychain-db"
-ditto -x -k "$A/hosted/${AGENT_TITLE// /-}-$(<"$src/VERSION").zip" "$E/Desktop"
+ditto -x -k "$A/hosted/${AGENT_TITLE// /-}-$(<"$src/VERSION").zip" "$W"
 print "Orders for Saturday: 40 rye loaves, 12 seed loaves." > "$W/orders.txt"
-print -r -- "$W" > "$E/pick"
 eenv=(env -u BLIXILD_API_KEY HOME="$E" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR="$plain_tmp" FALLBACK_AGENT_KEYCHAIN="$E/test.keychain-db"
-  FALLBACK_AGENT_NO_OPEN=1 FALLBACK_AGENT_ASK=0 FALLBACK_AGENT_NO_NOTIFY=1 FALLBACK_AGENT_CHOOSE="$E/pick" FALLBACK_AGENT_SAVE_S=5)
+  FALLBACK_AGENT_NO_OPEN=1 FALLBACK_AGENT_ASK=0 FALLBACK_AGENT_NO_NOTIFY=1 FALLBACK_AGENT_SAVE_S=5)
 eprog="$FE/$AGENT_TITLE.app/Contents/MacOS/$AGENT_NAME"
 etools() { "${eenv[@]}" PATH="$FE/$AGENT_PART/opencode/$(uname -m):/usr/bin:/bin" /bin/zsh -fc 'BLX=$1; shift; source "$BLX/fallback-agent-env.zsh" && BUN_BE_BUN=1 opencode "$BLX/fallback-agent-tools.js" "$@"' _ "$FE/$AGENT_PART/agent" "$@"; }
+# Places it won't work in: the home folder, macOS's own, Library, and where a downloaded folder lands or apps live.
+# The page's check says what to do; started from one of them (as a download first sits in Downloads), nothing starts.
+move_msg="Move the Folderhand folder into the folder you want help with, then double-click it again."
 refused=0
-for f in "$E" /System/Library "$E/Library/Preferences"; do etools folder check "$f" > /dev/null || refused=$((refused + 1)); done
-fromterm=$("${eenv[@]}" /bin/zsh "$FE/start" --folder "$E" run "hello" 2>&1); termrc=$?
-[[ $refused == 3 && $termrc == 2 && $fromterm == *"home folder"* && $(etools folder check "$W") == "~/Documents/Bakery" ]] &&
-  say "PASS  folders it may not work in refused (the home folder, macOS's, Library), from the page's check and from Terminal" ||
-  say "FAIL  folder check: $refused of 3 refused; Terminal's --folder on the home: exit $termrc, $fromterm"
+for f in "$E" /System/Library "$E/Library/Preferences" "$E/Desktop" "$E/Documents" "$E/Downloads" /Applications; do etools folder check "$f" > /dev/null || refused=$((refused + 1)); done
+ditto -x -k "$A/hosted/${AGENT_TITLE// /-}-$(<"$src/VERSION").zip" "$E/Downloads"
+fromdl=$("${eenv[@]}" /bin/zsh "$E/Downloads/$AGENT_TITLE/start" run "hello" 2>&1); dlrc=$?
+command rm -rf "$E/Downloads/$AGENT_TITLE"
+[[ $refused == 7 && $(etools folder check "$E/Downloads") == $move_msg && $dlrc == 2 && $fromdl == *"$move_msg"* && $(etools folder check "$W") == "~/Documents/Bakery" ]] &&
+  say "PASS  places it may not work in refused (the home folder, macOS's, Library, Desktop, Documents, Downloads, Applications), with what to do; started from Downloads, nothing starts" ||
+  say "FAIL  folder check: $refused of 7 refused; from Downloads: exit $dlrc, $fromdl"
 erun_before=(${(f)"$(run_folders $E)"})
 "${eenv[@]}" /bin/zsh "$eprog"
 elink() { local o i; for i in {1..60}; do o=("$E/$AGENT_HOME_IN/open/"*(N)); (( $#o )) && { print -r -- "$(<"$o[1]")"; return; }; sleep 0.5; done; }
 link=$(elink) view=${link%%/session*} ejar=$E/app.cookies
 view=${view%/*}
 curl -s -c "$ejar" -o /dev/null "$link"
-picked=$(curl -s -b "$ejar" -H 'content-type: application/json' -d '{}' "$view/folderhand/choose")
-good=$(print -r -- "{\"key\":\"$key\",\"model\":\"${ids[1]}\",\"search\":false,\"folder\":\"$W\"}" | curl -s -b "$ejar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary @- "$view/folderhand/setup")
+good=$(print -r -- "{\"key\":\"$key\",\"model\":\"${ids[1]}\",\"search\":false}" | curl -s -b "$ejar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary @- "$view/folderhand/setup")
 for i in {1..120}; do s=$(curl -s -b "$ejar" "$view/folderhand/status"); [[ $s == *'"ready"'* || $s == *'"failed"'* ]] && break; sleep 1; done
-[[ $picked == *'"label":"~/Documents/Bakery"'* && $good == 200 && $s == *'"ready"'* && $s == *"/$(print -rn -- "$W" | base64 | tr '+/' '-_' | tr -d '=\n')/session"* &&
-   $(<"$E/$AGENT_HOME_IN/folder") == $W && -s $W/AGENTS.md && -e $W/$AGENT_PART/in-use && ! -e $FE/$AGENT_PART/in-use ]] &&
-  say "PASS  the folder chosen on the first-start page: ~/Documents/Bakery taken (AGENTS.md, in use), kept for this Mac; Folderhand's own folder left alone" ||
-  say "FAIL  the chosen folder: pick $picked, setup $good, status $s, kept $(<"$E/$AGENT_HOME_IN/folder" 2> /dev/null)"
+[[ $good == 200 && $s == *'"ready"'* && $s == *"/$(print -rn -- "$W" | base64 | tr '+/' '-_' | tr -d '=\n')/session"* &&
+   -s $W/AGENTS.md && -e $W/$AGENT_PART/in-use && ! -e $FE/$AGENT_PART/in-use ]] &&
+  say "PASS  the first start on the page, in the folder Folderhand sits in: ~/Documents/Bakery taken (AGENTS.md, in use); Folderhand's own folder left alone" ||
+  say "FAIL  the first start: setup $good, status $s"
 # The view as Folderhand's own page: the shell for the page, opencode's page trimmed for its frame, one folder only,
 # the folder's files, and what opens in an app (nothing here opens: FALLBACK_AGENT_NO_OPEN).
 mkdir -p "$W/Letters"; print "From the mill." > "$W/Letters/mill.txt"; print "Plans for Saturday: rye, seed loaves." > "$W/plans.txt"; print "#!/bin/sh\necho hi" > "$W/run.sh"; mkdir -p "$W/Daily.app"
@@ -556,6 +600,12 @@ d4=$(curl -s -b "$ejar" -o /dev/null -w '%{http_code}' "$view/session?directory=
    $hid == 404 && $up == 404 && $o1 == *'"revealed":false'* && $o2 == *'"revealed":true'* && $o3 == 400 && $o4 == 400 && $d1 == 403 && $d2 == 403 && $d3 == 303 && $d4 == 200 ]] &&
   say "PASS  the view: opencode's page trimmed for the frame; the folder's files listed (no hidden part, no app bundle as a folder); a document opens in its app and a script is only shown in Finder; another folder (a directory, a header, an address) refused" ||
   say "FAIL  the view: frame $([[ $inner == *inner.js* ]] && print ok || print no), files $lst, hidden $hid, up $up, open $o1 / $o2 / $o3 / $o4, other folders $d1 $d2 $d3, own $d4"
+kd=$(curl -s -b "$ejar" -o /dev/null -w '%{http_code}' "$view/folderhand/files?dir=$AGENT_TITLE")
+o5=$(curl -s -b "$ejar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -d "{\"path\":\"$AGENT_TITLE/start\"}" "$view/folderhand/open")
+lst=$(curl -s -b "$ejar" "$view/folderhand/files?dir=")
+[[ $lst == *'"orders.txt"'* && $lst != *"\"$AGENT_TITLE\""* && $kd == 404 && $o5 == 400 ]] &&
+  say "PASS  Folderhand's own folder is not in the files view: not listed, not opened" ||
+  say "FAIL  the files view shows Folderhand's folder: list $lst, folder $kd, open $o5"
 # The rules page: a rule written and accepted there, no Terminal anywhere.
 r0=$(curl -s -b "$ejar" "$view/folderhand/rules.json")
 rule='## When a file is added to inbox/
@@ -586,44 +636,60 @@ for i in {1..20}; do s=$(curl -s -b "$ejar" "$view/folderhand/status"); [[ $s ==
 print "Second letter." > "$W/inbox/second.txt"; sleep 25
 [[ $r3 == *'"accepted":false'* && $s == *'"rules":"off"'* && -z $(print -l "$W/summaries/"second*(N)) ]] &&
   say "PASS  paused on the rules page: a new file left alone" || say "FAIL  pause: accepted $([[ $r3 == *'"accepted":false'* ]] && print no || print yes), status ${${s#*rules\":}%\}}, watcher up before: $watcher_up, now: $(pgrep -f "fallback-agent-watch.js $W" | wc -l | tr -d ' '), $(print -l "$W/summaries/"*(N) | wc -l | tr -d ' ') summaries; log: $(tail -3 "$E/$AGENT_LOGS_IN/rules.log" | tr '\n' '|')"
-# Another folder from the bar: this start saves and ends, a new one opens on Pantry, kept for this Mac.
-print -r -- "$W2" > "$E/pick"
-pantry=$(print -rn -- "$W2" | base64 | tr '+/' '-_' | tr -d '=\n')   # the new start's page is Pantry's
-sw=$(curl -s -b "$ejar" -H 'content-type: application/json' -d '{"open":true}' "$view/folderhand/choose")
-link=
-for i in {1..90}; do o=("$E/$AGENT_HOME_IN/open/"*(N)); for f in $o; do [[ $(<"$f") == *"/$pantry/"* ]] && link=$(<"$f"); done; [[ -n $link ]] && break; sleep 1; done
-view=${link%%/session*}; view=${view%/*}
-curl -s -c "$ejar" -o /dev/null "$link"
-for i in {1..90}; do s=$(curl -s -b "$ejar" "$view/folderhand/status"); [[ $s == *'"ready"'* ]] && break; sleep 1; done
-[[ $sw == *'"label":"~/Documents/Pantry"'* && $s == *'"ready"'* && $s == *'Pantry'* && $(<"$E/$AGENT_HOME_IN/folder") == $W2 && ! -e $W/$AGENT_PART/in-use && -e $W2/$AGENT_PART/in-use ]] &&
-  say "PASS  another folder opened from the bar: Bakery saved and freed, the app started again on ~/Documents/Pantry" ||
-  say "FAIL  switching folders: $sw, status $s, kept $(<"$E/$AGENT_HOME_IN/folder"), Bakery in use $([[ -e $W/$AGENT_PART/in-use ]] && print yes || print no)"
-others=$(curl -s -b "$ejar" "$view/session")   # no folder named: still only this folder's conversations
-[[ $others != *Bakery* ]] && say "PASS  a session list asked for without a folder holds only this folder's conversations (none of Bakery's)" ||
-  say "FAIL  the session list without a folder showed another folder's"
+
 curl -s -b "$ejar" -o /dev/null -X POST "$view/folderhand/stop"
 for i in {1..120}; do pgrep -f "$FE/$AGENT_PART/agent/launch app" > /dev/null || break; sleep 0.5; done
 for i in {1..60}; do   # the last of the cleanup can follow the launcher by a moment
   erun_after=(${(f)"$(run_folders $E)"}) erun_left=(${erun_after:|erun_before}); (( $#erun_left )) || break; sleep 0.5
 done
-[[ -z $(pgrep -f "$FE/$AGENT_PART/agent") && $#erun_left == 0 && ! -e $W2/$AGENT_PART/in-use && -z $(pgrep -f "fallback-agent-watch.js $W") ]] &&
+[[ -z $(pgrep -f "$FE/$AGENT_PART/agent") && $#erun_left == 0 && ! -e $W/$AGENT_PART/in-use && -z $(pgrep -f "fallback-agent-watch.js $W") ]] &&
   say "PASS  Stop ended it all: no launcher, door, opencode or rules watcher left, no run folder" ||
   say "FAIL  after Stop: $(pgrep -lf "$FE/$AGENT_PART/agent" | head -3 | tr '\n' ' '); $#erun_left run folder(s) left"
 
+# A copy of Folderhand put into another project asks first (that project kept as its own once the answer is yes); the
+# same project renamed, moved or sent away and back doesn't (the project's ID travels with it: folder where).
+W2="$E/Documents/Bakery 2"; mkdir -p "$W2"; copy="$W2/$AGENT_TITLE"; ditto "$FE" "$copy"   # into another project
+cprog="$copy/$AGENT_TITLE.app/Contents/MacOS/$AGENT_NAME"
+"${eenv[@]}" /bin/zsh "$cprog"
+cl=$(elink); cview=${cl%%/session*}; cview=${cview%/*}; cjar=$E/copy.cookies
+curl -s -c "$cjar" -o /dev/null "$cl"
+for i in {1..60}; do cs=$(curl -s -b "$cjar" "$cview/folderhand/status"); [[ $cs == *'"copy"'* || $cs == *'"ready"'* || $cs == *'"failed"'* ]] && break; sleep 1; done
+fresh=$(curl -s -b "$cjar" -o /dev/null -w '%{http_code}' -X POST "$cview/folderhand/fresh")
+for i in {1..120}; do cs2=$(curl -s -b "$cjar" "$cview/folderhand/status"); [[ $cs2 == *'"ready"'* || $cs2 == *'"failed"'* ]] && break; sleep 1; done
+copy_where=$(sed 1d "$copy/$AGENT_PART/where" 2> /dev/null)
+curl -s -b "$cjar" -o /dev/null -X POST "$cview/folderhand/stop"
+for i in {1..120}; do pgrep -f "$copy/$AGENT_PART/agent/launch app" > /dev/null || break; sleep 0.5; done
+[[ $cs == *'"state":"copy"'* && $cs == *"last used in ~/Documents/Bakery. "* && $fresh == 200 && $cs2 == *'"ready"'* && $copy_where == $W2 && -s $W2/$AGENT_PART/project-id ]] &&
+  say "PASS  Folderhand copied into another project asked where it was last used; after yes it started there and kept that project" ||
+  say "FAIL  the copy: asked ${${cs#*state\":}%%,*}, answer $fresh, then ${${cs2#*state\":}%%,*}, kept $copy_where"
+moved="$E/Documents/Bakery renamed"; mv "$W2" "$moved"   # the same project, another name (as when it comes back from someone)
+mprog="$moved/$AGENT_TITLE/$AGENT_TITLE.app/Contents/MacOS/$AGENT_NAME"
+"${eenv[@]}" /bin/zsh "$mprog"
+ml=$(elink); mview=${ml%%/session*}; mview=${mview%/*}; mjar=$E/moved.cookies
+curl -s -c "$mjar" -o /dev/null "$ml"
+for i in {1..120}; do ms=$(curl -s -b "$mjar" "$mview/folderhand/status"); [[ $ms == *'"ready"'* || $ms == *'"copy"'* || $ms == *'"failed"'* ]] && break; sleep 1; done
+moved_where=$(sed 1d "$moved/$AGENT_TITLE/$AGENT_PART/where" 2> /dev/null)
+curl -s -b "$mjar" -o /dev/null -X POST "$mview/folderhand/stop"
+for i in {1..120}; do pgrep -f "$moved/$AGENT_TITLE/$AGENT_PART/agent/launch app" > /dev/null || break; sleep 0.5; done
+[[ $ms == *'"ready"'* && $moved_where == $moved ]] &&
+  say "PASS  the project renamed, Folderhand in it, started without asking and kept the new name" ||
+  say "FAIL  the rename: status ${${ms#*state\":}%%,*}, kept $moved_where"
+command rm -rf "$moved"
+
 if (( ! app_only )); then   # steps 19 to 22 need person A's first start (--app: only the app's steps)
-print "19. Undo from the Terminal, and the history out of the sandbox's reach"
-print -r -- "first version" > "$FA/notes.txt"; rm -f "$FA/extra.txt"
+step 19 "Undo from the Terminal, and the history out of the sandbox's reach"
+print -r -- "first version" > "$WA/notes.txt"; rm -f "$WA/extra.txt"
 out=$(inA zsh "$FA/start" run "$undo_task" < /dev/null 2>&1)
-did=$([[ $(<"$FA/notes.txt") == *"second version"* && -e $FA/extra.txt ]] && print yes || print no)
+did=$([[ $(<"$WA/notes.txt") == *"second version"* && -e $WA/extra.txt ]] && print yes || print no)
 shown=$(inA zsh "$FA/start" undo < /dev/null 2>&1)   # (FALLBACK_AGENT_YES: the yes given)
 print -r -- "$shown" | sed 's/^/  /'
-undone "$FA" && [[ $did == yes && $shown == *notes.txt* && $shown == *extra.txt* ]] &&
+undone "$WA" && [[ $did == yes && $shown == *notes.txt* && $shown == *extra.txt* ]] &&
   say "PASS  zsh start undo: the task's notes.txt back as it was, extra.txt and the task's notes.txt in \"Removed by undo\"" ||
   say "FAIL  zsh start undo: the task did it: $did; $(print -r -- "$shown" | tail -3 | tr '\n' ' ')"
-h=$FA/$AGENT_PART/history
+h=$WA/$AGENT_PART/history
 fsck=$(git --git-dir="$h" fsck --no-progress 2>&1 | head -3)
-[[ -z $fsck && $(hlog "$FA" | head -1) == Undo ]] && say "PASS  the history is a git store git reads (fsck clean, $(hlog "$FA" | wc -l | tr -d ' ') snapshots)" ||
-  say "FAIL  the history as a git store: ${fsck:-newest $(hlog "$FA" | head -1)}"
+[[ -z $fsck && $(hlog "$WA" | head -1) == Undo ]] && say "PASS  the history is a git store git reads (fsck clean, $(hlog "$WA" | wc -l | tr -d ' ') snapshots)" ||
+  say "FAIL  the history as a git store: ${fsck:-newest $(hlog "$WA" | head -1)}"
 was=$(<"$h/refs/heads/main") objs=$(find "$h/objects" -type f | wc -l | tr -d ' ')
 tried=$(inA env FALLBACK_AGENT_EXEC=1 PATH="$FA/$AGENT_PART/opencode/$(uname -m):/usr/bin:/bin:/usr/sbin:/sbin" \
   "$FA/$AGENT_PART/agent/fallback-agent.sh" /bin/sh -c 'h=$1/history o=$(ls "$1"/history/objects/*/* | head -1)
@@ -635,7 +701,7 @@ tried=$(inA env FALLBACK_AGENT_EXEC=1 PATH="$FA/$AGENT_PART/opencode/$(uname -m)
   say "PASS  from inside the sandbox the history can't be written: no new file or folder, its branch and objects as they were" ||
   say "FAIL  the history from the sandbox: $(print -r -- "$tried" | grep -E 'WROTE|MOVED|tried' | tr '\n' ' ')"
 
-print "20. Web search, turned on in A's settings: the web command in the sandbox, through the filter, to a stand-in for the service"
+step 20 "Web search, turned on in A's settings: the web command in the sandbox, through the filter, to a stand-in for the service"
 # The service's /v1/search and /v1/fetch answer 503 until an engine has its key (the service's
 # own setup), so a stand-in plays them on a port of this Mac (fallback-agent.sh's FALLBACK_AGENT_API_PORT: the model
 # route goes there, plain HTTP and no key). The commands run straight in A's sandbox (FALLBACK_AGENT_EXEC), no model
@@ -724,7 +790,7 @@ JS
   STUB_KEY=$provkey STUB_LOG="$A/provider-stub.log" BUN_BE_BUN=1 "$bunA" "$A/provider-stub.js" $pport &
   pstub=$!; sleep 1
 }
-print "21. Another AI provider, turned on in A's settings: its key kept by the filter, only its model calls through, no Blixild AI"
+step 21 "Another AI provider, turned on in A's settings: its key kept by the filter, only its model calls through, no Blixild AI"
 # A stand-in plays an OpenAI-compatible provider (Mistral's entry in providers.json) on a port of this Mac
 # (FALLBACK_AGENT_PROVIDER_PORT_MISTRAL: the catalog's address replaced, plain HTTP, the key still added). It answers 401
 # to any key but the one A saved for it in the Keychain, lists three models (a chat model, an embedding model, another
@@ -744,7 +810,7 @@ kept=$(security find-generic-password -s "$AGENT_NAME-mistral" -w "$A/test.keych
   say "FAIL  provider key: wrong '$wrong' ($wrong_rc), right '$right' ($right_rc), kept $([[ $kept == $provkey ]] && print yes || print no)"
 # opencode's settings for the start: only this provider enabled, its text model and the one chosen, Blixild AI out, the
 # title model the same (a task's first words go to the service the person chose).
-provtools config "$FA/$AGENT_PART/agent/opencode.json" "$A/provider-config.json" "$FA" --providers mistral --proxy http://127.0.0.1:1 \
+provtools config "$FA/$AGENT_PART/agent/opencode.json" "$A/provider-config.json" "$WA" --providers mistral --proxy http://127.0.0.1:1 \
   --placeholder fallback-agent-filter-adds-the-key --choice mistral/mistral-check-stub > /dev/null 2>&1
 cfg=$(python3 -c "
 import json; c = json.load(open('$A/provider-config.json')); m = c['provider']['mistral']
@@ -781,15 +847,15 @@ other_hosts=$(awk -v t="$since" '$0 >= t' "$A/$AGENT_LOGS_IN/net.log" | grep -E 
 kill $pstub 2> /dev/null; print -r -- "$saved_settings" > "$settings"
 security delete-generic-password -s "$AGENT_NAME-mistral" "$A/test.keychain-db" > /dev/null 2>&1
 
-print "22. The app on another AI provider: its key checked on the page, no Blixild AI key, then Settings back to Blixild AI"
+step 22 "The app on another AI provider: its key checked on the page, no Blixild AI key, then Settings back to Blixild AI"
 # A fresh person, G, with the folder as the one line brings it. The stand-in provider (step 21's) is Mistral's service; the page's
 # own requests are played as step 17 does: the providers it lists, a wrong key refused and the right one kept (its models
 # back), the choices sent, ready on Mistral with no Blixild AI key anywhere, a task sent through the page answered by the
 # stand-in, then Settings: back to Blixild AI with its key, the start ending and the app starting again on the same folder.
-G=$E2E-g FG="$G/Desktop/$AGENT_TITLE"
+G=$E2E-g WG="$G/Documents/Project" FG="$G/Documents/Project/$AGENT_TITLE"
 [[ -d $G ]] && command rm -rf "$G"
-mkdir -p "$G/Desktop" "$G/Documents" "$G/Library" && security create-keychain -p test "$G/test.keychain-db" && security unlock-keychain -p test "$G/test.keychain-db"
-ditto -x -k "$A/hosted/${AGENT_TITLE// /-}-$(<"$src/VERSION").zip" "$G/Desktop"
+mkdir -p "$WG" "$G/Library" && security create-keychain -p test "$G/test.keychain-db" && security unlock-keychain -p test "$G/test.keychain-db"
+ditto -x -k "$A/hosted/${AGENT_TITLE// /-}-$(<"$src/VERSION").zip" "$WG"
 provider_stub_start
 genv=(env -u BLIXILD_API_KEY HOME="$G" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR="$plain_tmp" FALLBACK_AGENT_KEYCHAIN="$G/test.keychain-db" FALLBACK_AGENT_NO_OPEN=1 FALLBACK_AGENT_ASK=0 FALLBACK_AGENT_YES=1
   FALLBACK_AGENT_PROVIDER_PORT_MISTRAL=$pport)
@@ -836,11 +902,35 @@ gblx2=$(security find-generic-password -s "$AI_KEY_ITEM" "$G/test.keychain-db" >
 curl -s -b "$gnewjar" -o /dev/null -X POST "$gnewview/folderhand/stop"
 for i in {1..40}; do pgrep -f "$FG/$AGENT_PART/agent/launch app" > /dev/null || break; sleep 0.5; done
 for i in {1..20}; do gruns_after=(${(f)"$(run_folders $G)"}) gruns_left=(${gruns_after:|gruns_before}); (( $#gruns_left )) || break; sleep 0.5; done
-[[ -z $(pgrep -f "$FG/$AGENT_PART/agent") && $#gruns_left == 0 && ! -e $FG/$AGENT_PART/in-use ]] &&
+[[ -z $(pgrep -f "$FG/$AGENT_PART/agent") && $#gruns_left == 0 && ! -e $WG/$AGENT_PART/in-use ]] &&
   say "PASS  Stop ended it all: no launcher, door or opencode left, no run folder" || say "FAIL  after Stop: $(pgrep -lf "$FG/$AGENT_PART/agent" | head -3 | tr '\n' ' '); $#gruns_left run folder(s) left"
 kill $pstub 2> /dev/null
 
+step 23 "Folderhand's folder is the app's, not the work: the agent can't write in it, its searches and Undo's history leave it out"
+sbx() {   # sbx COMMAND: run in the agent's sandbox on A's project, as the agent runs it (Folderhand's folder, FA, is in it)
+  (cd "$WA" && as "$A" "$A/test.keychain-db" FALLBACK_AGENT_ROOT="$WA" FALLBACK_AGENT_GATE=0 FALLBACK_AGENT_EXEC=1 FALLBACK_AGENT_ASK=0 \
+    PATH="$FA/$AGENT_PART/opencode/$(uname -m):$PATH" "$FA/$AGENT_PART/agent/fallback-agent.sh" /bin/zsh -c "$1" < /dev/null 2>&1 | grep -v "^$AGENT_NAME: ")
+}
+print "needle in the project" > "$WA/needle.txt"; mkdir -p "$WA/reports/$AGENT_TITLE"; print "needle in a same-named folder deeper in" > "$WA/reports/$AGENT_TITLE/n.txt"
+start_before=$(<"$FA/start")
+wr_project=$(sbx "print mine > agent-made.txt && print wrote")
+wr_kit=$(sbx "print x > '$FA/app-probe' && print wrote")
+wr_start=$(sbx "print x >> '$FA/start' && print wrote")
+wr_bundle=$(sbx "print x > '$FA/$AGENT_TITLE.app/probe' && print wrote")
+rgout=$(sbx "rg --hidden --files-with-matches needle .")
+[[ $wr_project == *wrote* && -e $WA/agent-made.txt && $wr_kit != *wrote* && $wr_start != *wrote* && $wr_bundle != *wrote* && ! -e $FA/app-probe && $(<"$FA/start") == $start_before ]] &&
+  say "PASS  the agent writes in the project but not in Folderhand's folder (a new file, the start file and the app bundle all refused)" ||
+  say "FAIL  writes: project '$wr_project', new file '$wr_kit', start '$wr_start', app '$wr_bundle'"
+[[ $rgout == *needle.txt* && $rgout == *"reports/$AGENT_TITLE/n.txt"* && $rgout != *"./$AGENT_TITLE/"* ]] &&
+  say "PASS  the agent's searches skip Folderhand's folder and still find a folder of the same name deeper in" ||
+  say "FAIL  search: $(print -r -- "$rgout" | head -4 | tr '\n' ' ')"
+toolsA history snap "$WA" start > /dev/null 2>&1
+snap=$(git --git-dir="$WA/$AGENT_PART/history" ls-tree -r --name-only main 2> /dev/null)
+[[ $snap == *needle.txt* && $snap != *"$AGENT_TITLE/start"* && $snap != *"$AGENT_TITLE.app"* ]] &&
+  say "PASS  Undo's history holds the project's files and nothing of Folderhand's folder" ||
+  say "FAIL  history: $(print -r -- "$snap" | grep "^$AGENT_TITLE/" | head -3 | tr '\n' ' ')"
+command rm -f "$WA/needle.txt" "$WA/agent-made.txt"; command rm -rf "$WA/reports"
+
 fi
-print "\nAll steps:"; print -l -- $results | sed 's/^/  /'
-[[ ${(M)results:#FAIL*} == "" ]]
+summary
 

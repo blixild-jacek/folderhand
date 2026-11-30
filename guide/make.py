@@ -48,7 +48,8 @@ def kit_names():
 
 
 N = kit_names()
-FOLDER = f"{HOME}/Desktop/{N['AGENT_TITLE']}"
+WORKDIR = os.environ.get("GUIDE_WORKDIR") or f"{HOME}/Documents/Office"   # the one-folder model: the person's own folder, with the Folderhand folder inside it
+FOLDER = f"{WORKDIR}/{N['AGENT_TITLE']}"
 CAPTURES = os.path.join(HERE, "captures")
 IMG = os.path.join(HERE, "img")
 COLS, ROWS = 100, 30
@@ -156,13 +157,14 @@ def fresh_folder():
     if os.path.isdir(DEMO):
         shutil.rmtree(DEMO)
     os.makedirs(f"{HOME}/Desktop")
-    for d in ("Documents", "Library"):
+    os.makedirs(WORKDIR)
+    for d in ("Library",):
         os.makedirs(f"{HOME}/{d}")
     dist = os.path.join(KIT, "dist")   # the newest build
     zips = sorted((f for f in os.listdir(dist) if f.endswith(".zip")), key=lambda f: os.path.getmtime(os.path.join(dist, f)))
-    subprocess.run(["ditto", "-x", "-k", os.path.join(dist, zips[-1]), f"{HOME}/Desktop"], check=True)
+    subprocess.run(["ditto", "-x", "-k", os.path.join(dist, zips[-1]), WORKDIR], check=True)
     for name in ("meeting-notes.txt", "orders.csv"):
-        shutil.copy(os.path.join(HERE, "sample", name), FOLDER)
+        shutil.copy(os.path.join(HERE, "sample", name), WORKDIR)
     kc = f"{HOME}/demo.keychain-db"
     subprocess.run(["security", "create-keychain", "-p", "demo", kc], check=True)
     subprocess.run(["security", "unlock-keychain", "-p", "demo", kc], check=True)
@@ -204,6 +206,7 @@ def step_first_start(key, shots):
     s.expect(rb"Browser:.*\[Y/n\] $", 10); s.type("\r")
     s.expect(rb"Web search.*\[Y/n\] $", 10); s.type("n\r")
     s.expect(rb"Local models too\?.*\[y/N\] $", 10); s.type("\r")   # 0.4.0's question; Return keeps no
+    s.expect(rb"Other AI providers too\?.*\[y/N\] $", 10); s.type("\r")   # 0.7.0's question; Return keeps Blixild AI only
     s.expect(rb"Copy API key", 30)
     s.snap("first-start")
     if throwaway:
@@ -241,7 +244,7 @@ def step_running(key, shots):
     s.key(b"\r")
     m = s.mark()
     for _ in range(60):
-        if os.path.exists(os.path.join(FOLDER, "totals.csv")):
+        if os.path.exists(os.path.join(WORKDIR, "totals.csv")):
             break
         time.sleep(3)
     time.sleep(15)
@@ -267,7 +270,7 @@ def step_running(key, shots):
 
 def step_someone_else(key, shots):
     """A colleague has the folder open: who and since when, and the question."""
-    with open(os.path.join(FOLDER, N["AGENT_PART"], "in-use"), "w") as f:
+    with open(os.path.join(WORKDIR, N["AGENT_PART"], "in-use"), "w") as f:
         f.write(json.dumps({"who": "tom@toms-macbook-air", "since": int(time.time()) - 1800}) + "\n")
     s = Session("someone-else", environment(key))
     s.type(START + "\r", delay=0.005)
@@ -276,20 +279,20 @@ def step_someone_else(key, shots):
     s.type("n\r")
     time.sleep(1)
     s.close()
-    os.remove(os.path.join(FOLDER, N["AGENT_PART"], "in-use"))
+    os.remove(os.path.join(WORKDIR, N["AGENT_PART"], "in-use"))
 
 
 def step_watch(key, shots):
     """24/7 mode: the rules shown, accepted by typing yes, a dropped file acted on."""
-    shutil.copy(os.path.join(HERE, "sample", "RULES.md"), FOLDER)
-    os.makedirs(os.path.join(FOLDER, "inbox"), exist_ok=True)
+    shutil.copy(os.path.join(HERE, "sample", "RULES.md"), WORKDIR)
+    os.makedirs(os.path.join(WORKDIR, "inbox"), exist_ok=True)
     s = Session("watch", environment(key))
     s.type(START + " watch\r", delay=0.005)
     s.expect(rb"Type yes and press Enter: $", 60)
     s.snap("watch-rules")
     s.type("yes\r")
     s.expect(rb"watching ", 30)
-    shutil.copy(os.path.join(HERE, "sample", "supplier-letter.txt"), os.path.join(FOLDER, "inbox"))
+    shutil.copy(os.path.join(HERE, "sample", "supplier-letter.txt"), os.path.join(WORKDIR, "inbox"))
     s.expect(rb"done \(", 240)
     s.snap("watch-run")
     s.key(b"\x03")
@@ -343,7 +346,7 @@ class Shots:
     def browser_view(self, url, token, name):
         """The folder's page (the address start prints) at its newest conversation, in the light look."""
         listed = subprocess.run([f"{FOLDER}/{N['AGENT_PART']}/opencode/{os.uname().machine}/opencode", "session", "list",
-                                 "--format", "json"], cwd=FOLDER, capture_output=True, text=True,
+                                 "--format", "json"], cwd=WORKDIR, capture_output=True, text=True,
                                 env={**environment(None), "XDG_DATA_HOME": f"{HOME}/{N['AGENT_HOME_IN']}/data"})
         newest = json.loads(listed.stdout)[0]["id"]
         page = self.browser.new_page(viewport={"width": 1280, "height": 800}, device_scale_factor=2, color_scheme="light")
@@ -363,7 +366,7 @@ class Shots:
         if key:
             page.fill("#key", key)
             page.click("#go")
-            page.wait_for_selector("#folderhand-bar", timeout=180000)
+            page.wait_for_selector("header #stop", timeout=180000)
             page.wait_for_timeout(5000)
             page.screenshot(path=os.path.join(IMG, "app-view.png"))
             print("  img/app-view.png", flush=True)

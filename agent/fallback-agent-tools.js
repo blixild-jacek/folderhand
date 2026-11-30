@@ -37,7 +37,10 @@
 //                                warns a second person for 12 hours; init writes AGENTS.md (the agent's rules for a
 //                                shared folder) when missing. opencode's database stays out of the synced folder:
 //                                two Macs writing one database through a sync service corrupt it. check: whether a
-//                                folder a person chose can be the work folder: prints the reason and exits 1 when not.
+//                                folder can be the work folder: prints the reason and exits 1 when not.
+//   folder where OWN FOLDER [--note]
+//                                whether this Folderhand (OWN) last worked in this project (FOLDER): "same", or "copy",
+//                                a tab and where it was last used; --note records FOLDER as its project (folderWhere)
 //   web-door PORT DOOR_PORT      the browser view's door on 127.0.0.1:DOOR_PORT, in front of opencode's server on PORT,
 //                                which has a password made for this start (OPENCODE_SERVER_PASSWORD, read from the
 //                                environment, never the command line). The page the launcher opens carries it once
@@ -293,7 +296,7 @@ ${state()}/sessions, so the next person can carry on where the last one stopped.
   start watch). You can read it but not change it; a run started by a rule tells you which rule and what triggered it.
 - "Removed by undo" holds the files of tasks a person undid. Leave it alone unless they ask about it.
 `;
-// Whether a folder a person chose can be the agent's work folder: "" when it can, else the reason in plain words. Not
+// Whether the folder Folderhand sits in can be the agent's work folder: "" when it can, else the reason in plain words. Not
 // the home folder or the disk (every file in reach; fallback-agent.sh refuses them too), not the system's or apps'
 // own places; ~/Library only where the cloud drives keep their folders (iCloud Drive, and Dropbox, Google Drive and
 // OneDrive in CloudStorage).
@@ -303,12 +306,16 @@ function folderProblem(dir) {
   try { if (!fs.statSync(real).isDirectory()) return "That isn't a folder."; } catch { return "That folder can't be read."; }
   const home = fs.realpathSync(os.homedir()), lib = path.join(home, "Library");
   const under = (p, base) => p === base || p.startsWith(base + path.sep);
-  if (real === "/" || real === home) return "That's your whole Mac or home folder: choose a folder for one piece of work.";
+  if (real === "/" || real === home) return "That's your whole Mac or home folder. Move the Folderhand folder into the folder of one piece of work, then start it again.";
+  // Folderhand lives in the folder it helps with (the one-folder model, Jacek, 29 Nov 2026): the places a downloaded
+  // folder lands, or where apps live, aren't a project, so they are refused with what to do instead.
+  const bare = [path.join(home, "Desktop"), path.join(home, "Documents"), path.join(home, "Downloads"), "/Applications", path.join(home, "Applications")];
+  if (bare.includes(real)) return "Move the Folderhand folder into the folder you want help with, then double-click it again.";
   if (["/System", "/Library", "/Applications", "/usr", "/bin", "/sbin", "/private", "/opt", "/cores"].some((b) => under(real, b)))
-    return "That's one of macOS's own folders: choose one of yours.";
+    return "That's one of macOS's own folders. Move the Folderhand folder into a folder of yours, then start it again.";
   const clouds = [path.join(lib, "Mobile Documents", "com~apple~CloudDocs"), path.join(lib, "CloudStorage")];
-  if (under(real, lib) && !clouds.some((c) => under(real, c) && real !== c)) return "That's inside Library, where apps keep their own files: choose one of yours.";
-  if (real.split(path.sep).includes(need("AGENT_PART"))) return `That's inside ${need("AGENT_TITLE")}'s own part: choose one of yours.`;
+  if (under(real, lib) && !clouds.some((c) => under(real, c) && real !== c)) return "That's inside Library, where apps keep their own files. Move the Folderhand folder into a folder of yours, then start it again.";
+  if (real.split(path.sep).includes(need("AGENT_PART"))) return `That's inside ${need("AGENT_TITLE")}'s own part. Move the Folderhand folder into a folder of yours, then start it again.`;
   try { fs.accessSync(real, fs.constants.W_OK); } catch { return "You can't make changes in that folder."; }
   return "";
 }
@@ -328,12 +335,14 @@ const OPENABLE = new Set(("txt md csv tsv json xml html htm css svg pdf rtf doc 
   "png jpg jpeg gif webp heic tif tiff bmp ico mp3 wav m4a aac flac aif aiff mp4 mov m4v log yaml yml ics vcf eml zip").split(" "));
 // A path in the folder from a person's relative one: inside the folder after symlinks, no hidden part (the folder's own
 // part among them), or null.
+// The kit folder (the one holding this app) is not part of the work either: neither listed nor opened from the page.
+const inKit = (abs) => { try { const k = require("./fallback-agent-history.js").kitFolder(); return !!k && (abs === fs.realpathSync(k) || abs.startsWith(fs.realpathSync(k) + path.sep)); } catch { return false; } };
 function inFolder(folder, rel) {
   const parts = String(rel || "").split("/").filter(Boolean);
   if (parts.some((x) => x === ".." || x.startsWith("."))) return null;
   try {
     const abs = fs.realpathSync(path.join(folder, ...parts));
-    return abs === folder || abs.startsWith(folder + path.sep) ? abs : null;
+    return (abs === folder || abs.startsWith(folder + path.sep)) && !inKit(abs) ? abs : null;
   } catch { return null; }
 }
 function listFolder(folder, rel) {
@@ -341,7 +350,7 @@ function listFolder(folder, rel) {
   if (!abs || !fs.statSync(abs).isDirectory()) return null;
   const items = [];
   for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
-    if (e.name.startsWith(".")) continue;
+    if (e.name.startsWith(".") || inKit(path.join(abs, e.name))) continue;
     let st;
     try { st = fs.statSync(path.join(abs, e.name)); } catch { continue; }
     const dir = st.isDirectory() && !/\.(app|bundle|pkg|framework|plugin|workflow|action)$/i.test(e.name);
@@ -450,6 +459,24 @@ function me() { return `${os.userInfo().username}@${os.hostname().split(".")[0]}
 function folderInit(folder) {
   fs.mkdirSync(path.join(folder, state(), "sessions"), { recursive: true });
   if (!fs.existsSync(path.join(folder, "AGENTS.md"))) writeAtomic(path.join(folder, "AGENTS.md"), agentsText());
+}
+// Where this Folderhand was last used, so a copy put into another project is asked about before it starts. The project
+// folder keeps a random ID in its own part (FOLDER/.NAME/project-id, out of the agent's reach on both systems), and
+// this Folderhand folder keeps the ID and path of the project it last worked in (OWN/.NAME/where). The same ID is the
+// same project, wherever it is now: moved, renamed, or sent to someone on a Mac or on Windows and back, all start
+// quietly. Another ID, or none, in a folder this Folderhand has worked in before: a copy of it in another project.
+// where: prints "same", or "copy", a tab and the path it was last used in. --note: records this project as its own.
+function folderWhere(own, folder, note) {
+  const whereFile = path.join(own, state(), "where"), idFile = path.join(folder, state(), "project-id");
+  const read = (f) => { try { return fs.readFileSync(f, "utf8").split("\n"); } catch { return null; } };
+  const id = (read(idFile) || [""])[0].trim(), was = read(whereFile);
+  if (note) {
+    let mine = id;
+    if (!/^[0-9a-f]{32}$/.test(mine)) { mine = require("crypto").randomBytes(16).toString("hex"); writeAtomic(idFile, mine + "\n"); }
+    return writeAtomic(whereFile, `${mine}\n${folder}\n`);
+  }
+  if (!was || !/^[0-9a-f]{32}$/.test(was[0])) return console.log("same");   // its first start (or a record from before IDs)
+  console.log(was[0] === id ? "same" : `copy\t${was[1] || ""}`);
 }
 function folderLock(folder, force) {
   const file = path.join(folder, state(), "in-use");
@@ -638,7 +665,7 @@ function webDoor(up, port) {
   const win = process.platform === "win32";
   const names = { TITLE: need("AGENT_TITLE"), NAME: need("AGENT_NAME"), AI_NAME: need("AI_NAME"),
     AI_SITE: process.env.AI_SITE || "", FOLDER: folder ? folderLabel(folder) : "",
-    PROMISE: win ? "It works only in the folder you choose, and every task can be undone." : "It works only in the folder you choose, and it never deletes your files.",
+    PROMISE: win ? "It works only in the folder it sits in, and every task can be undone." : "It works only in the folder it sits in, and it never deletes your files.",
     KEYSTORE: win ? "Windows' Credential Manager" : "this computer's keychain",
     FILER: win ? "File Explorer" : "Finder", OWNAPP: win ? "its own app" : "your Mac's own app" };
   // The folder's name is the person's (any characters a folder may have): HTML-escaped, as it lands only in the pages'
@@ -703,13 +730,6 @@ function webDoor(up, port) {
     if (r.code === 0) saved = Date.now();
     if (r.out.trim()) console.log(r.out.trim());   // what it saved, or couldn't, into web.log
   };
-  // A folder chosen in the system's own chooser, run
-  // here outside the sandbox. FALLBACK_AGENT_CHOOSE, for tests and screenshots: a file holding the folder the person
-  // would pick, read at each choice.
-  const choose = async () => {
-    if (process.env.FALLBACK_AGENT_CHOOSE) return { folder: fs.readFileSync(process.env.FALLBACK_AGENT_CHOOSE, "utf8").trim() };
-    return sys.chooseFolder(`Choose the folder ${need("AGENT_TITLE")} works in`);   // macOS's or Windows' own chooser
-  };
   const watcher = (args) => bun(path.join(agentDir, "fallback-agent-watch.js"), [folder, agentDir, ...args]);
   if (appDir) {
     const idle = Number(process.env.FALLBACK_AGENT_IDLE_MIN || 30) * 60000;
@@ -729,7 +749,7 @@ function webDoor(up, port) {
     if (p === "/folderhand/page.css") return asset("page.css", "text/css; charset=utf-8");     // its own pages' style
     if (p === "/folderhand/logo.svg" || p === "/folderhand/logo-dark.svg") return asset(p.slice(12), "image/svg+xml");
     if (p === "/folderhand/status") return json({ ...appState(), folder: names.FOLDER, dir: folder, saved, rules: rulesOn() ? "on" : "off",
-      chat: chatMode });
+      chat: chatMode, local: appState().local === 1 });
     // The folder column: this folder's files, and opening one with the Mac's own app (or showing it in Finder).
     if (p === "/folderhand/files" && folder) {
       const r = listFolder(folder, url.searchParams.get("dir") || "");
@@ -753,21 +773,11 @@ function webDoor(up, port) {
     // (The launcher saves the conversations as it ends, and again here would only be slower: Bun ends a request left
     // waiting for ten seconds.)
     if (p === "/folderhand/stop" && req.method === "POST") { leave("stopped"); return json({ ok: true }); }
-    if (p === "/folderhand/choose" && req.method === "POST") {
-      server.timeout(req, 0);   // macOS's chooser waits for the person as long as they take (Bun's default is ten seconds)
-      const b = await req.json().catch(() => ({}));
-      const c = await choose();
-      if (c.cancelled) return json({ cancelled: true });
-      const why = folderProblem(c.folder);
-      if (why) return json({ error: why }, 400);
-      const real = fs.realpathSync(c.folder);
-      if (b.open && appState().state === "ready") {   // the bar's "Open another folder": this start ends, the launcher starts on it
-        if (real === folder) return json({ same: true, label: folderLabel(real) });
-        await save();
-        fs.writeFileSync(path.join(appDir, "switch"), real + "\n");
-        leave("switch");
-      }
-      return json({ folder: real, label: folderLabel(real) });
+    // A copy of Folderhand asked "Start fresh here?" (the launcher's state "copy"): yes is this file, which the launcher waits for.
+    if (p === "/folderhand/fresh" && req.method === "POST") {
+      if (appState().state !== "copy") return json({ error: "Nothing is waiting for an answer." }, 409);
+      fs.writeFileSync(path.join(appDir, "fresh"), "yes\n");
+      return json({ ok: true });
     }
     if (p === "/folderhand/undo" && history) {   // GET: what Undo would do; POST {task}: do it
       if (await working()) return json({ busy: true });
@@ -780,13 +790,11 @@ function webDoor(up, port) {
     if (p === "/folderhand/setup" && req.method === "POST") {
       if (appState().state !== "setup") return json({ error: "It's set up already." }, 409);
       const b = await req.json().catch(() => ({}));
-      const chosen = String(b.folder || folder), why = folderProblem(chosen);
+      const why = folderProblem(folder);   // (the folder Folderhand sits in; the launcher checked it too)
       if (why) return json({ error: why }, 400);
       const c = await chooseService(b);
       if (c.error) return json({ error: c.error }, c.status);
-      folder = fs.realpathSync(chosen);   // the launcher takes it from setup.json; the bar, saves and rules from here
-      names.FOLDER = folderLabel(folder);
-      fs.writeFileSync(path.join(appDir, "setup.json"), JSON.stringify({ ...c.value, folder }));
+      fs.writeFileSync(path.join(appDir, "setup.json"), JSON.stringify(c.value));   // the launcher takes the choices from here
       return json({ ok: true, models: c.count });
     }
     // Settings, from the page's header (the same page as the first start, without the folder): the AI service, model and
@@ -794,9 +802,10 @@ function webDoor(up, port) {
     if (p === "/folderhand/settings" && req.method === "GET") return asset("setup.html", "text/html; charset=utf-8");
     if (p === "/folderhand/settings" && req.method === "POST") {
       if (appState().state !== "ready") return json({ error: "It's still starting. Try again in a moment." }, 409);
-      const c = await chooseService(await req.json().catch(() => ({})));
+      const b = await req.json().catch(() => ({}));
+      const c = await chooseService(b);
       if (c.error) return json({ error: c.error }, c.status);
-      fs.writeFileSync(path.join(appDir, "settings.json"), JSON.stringify(c.value));   // (the launcher saves the conversations as it ends)
+      fs.writeFileSync(path.join(appDir, "settings.json"), JSON.stringify({ ...c.value, local: b.local === true }));   // (the launcher saves the conversations as it ends)
       leave("settings");
       return json({ ok: true });
     }
@@ -917,6 +926,12 @@ const usage = () => { console.error("usage: see the top of fallback-agent-tools.
     const why = folderProblem(rest[0]);
     if (why) { console.log(why); process.exit(1); }
     return console.log(folderLabel(fs.realpathSync(rest[0])));
+  }
+  if (cmd === "folder" && sub === "where" && rest[0] && rest[1]) {
+    let own, folder;
+    try { own = fs.realpathSync(rest[0]); folder = fs.realpathSync(rest[1]); } catch { console.error("folder where: no such folder"); process.exit(2); }
+    fs.mkdirSync(path.join(folder, state()), { recursive: true });
+    return folderWhere(own, folder, rest.includes("--note"));
   }
   if (cmd === "history" && ["snap", "show", "undo"].includes(sub) && rest[0]) {
     const h = require("./fallback-agent-history.js");

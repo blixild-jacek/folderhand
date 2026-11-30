@@ -196,12 +196,22 @@ async function main(argv) {
   const part = path.join(root, N.AGENT_PART);
   fs.mkdirSync(part, { recursive: true });
   const readOnly = [part, AGENT, OPENCODE_DIR, path.join(work, "config")];
+  // The Folderhand folder this agent came in (FOLDER/.NAME/agent: its Folderhand.cmd, start file and guide), which sits
+  // in the folder it helps with: read-only like its own part, as on a Mac (fallback-agent.sb's @OWN@), and left out of
+  // the agent's searches (opencode's grep and glob run ripgrep), since it is the app, not the person's files.
+  const own = path.basename(path.dirname(AGENT)) === N.AGENT_PART ? path.dirname(path.dirname(AGENT)) : "";
+  if (own && path.dirname(own).toLowerCase() === root.toLowerCase()) {
+    readOnly.push(own);
+    const rg = path.join(work, "config", "rg.conf");
+    fs.writeFileSync(rg, `--glob=!/${path.basename(own)}\n--glob=!/${path.basename(own)}/**\n`);
+    vars.push(`RIPGREP_CONFIG_PATH=${rg}`);
+  }
   // One argument as Windows' programs read their command line (CommandLineToArgvW): quoted unless plain, a quote
   // escaped, and the backslashes before a quote or at the end doubled (30 Nov 2026: a message ending in "\\" ran into
   // the next argument).
   const quote = (a) => /^[A-Za-z0-9_\-.,:\\/=+@]+$/.test(a) ? a
     : `"${a.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, "$1$1")}"`;
-  const program = check ? [OPENCODE, path.join(tools, "fallback-agent-win-check.js"), root, proxy, os.homedir(), N.AGENT_PART] :
+  const program = check ? [OPENCODE, path.join(tools, "fallback-agent-win-check.js"), root, proxy, os.homedir(), N.AGENT_PART, ...(own ? [own] : [])] :
     env.FALLBACK_AGENT_EXEC === "1" ? argv : [OPENCODE, ...argv];
   const req = request(program.map(quote).join(" "), { root, work, data: N.AGENT_DATA_HOME, readOnly, env: vars });
   if (!check) return contained(req, work);

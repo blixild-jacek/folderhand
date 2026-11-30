@@ -48,12 +48,6 @@
     document.title = `${TITLE}: stopped`;
     page(`${TITLE} has stopped, and the conversations are saved in the folder. You can close this tab.`);
   };
-  $("folder").onclick = async () => {   // macOS's chooser; another folder ends this start and opens one on it in a new tab
-    const r = await fetch("/folderhand/choose", { method: "POST", headers: { "content-type": "application/json" }, body: '{"open":true}' })
-      .then((x) => x.json()).catch(() => ({}));
-    if (r.error) alert(r.error);
-    else if (r.folder) { document.title = `${TITLE}: another folder`; page(`${TITLE} is opening ${r.label} in a new tab, and the conversations here are saved in ${label}. You can close this tab.`); }
-  };
   $("rules").onclick = () => window.open("/folderhand/rules", "folderhand-rules");
   const hhmm = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   async function status() {

@@ -14,14 +14,12 @@
 #                                 (the app's bar has the same Undo)
 #   zsh FOLDER/start watch        24/7 mode while this window is open: the rules in the folder's RULES.md, once
 #                                 you accept them on this Mac (fallback-agent-watch.js)
-#   zsh FOLDER/start --folder DIR ...   any of these on another folder of the person's instead of FOLDER
 #   launch app                    what the double-click app (app) runs: no Terminal; the first start's questions on
 #                                 a page in the browser, the browser view with a bar (the folder, when it last saved,
 #                                 Rules, Stop), the rules on a page of their own, its own log (app.log)
-# The work folder: FOLDER, the one that holds
-# this agent, unless another is chosen: --folder from Terminal, or in the app the folder chosen on its first-start page
-# or with the bar's folder button (kept for this Mac in AGENT_HOME/folder). The agent's own part stays in FOLDER; the
-# work folder gets its conversations, its RULES.md and AGENTS.md.
+# The work folder:
+# FOLDER, the folder this one sits in. To work in another folder, copy this one into it and start it there. The agent's
+# own part stays in this folder; the work folder gets its conversations, its RULES.md and AGENTS.md.
 # The first start on a Mac asks the options and the person's Blixild AI key (kept in their Keychain, never in the
 # folder) and runs the quick check. Every start brings in the conversations saved in the folder by whoever used it
 # last, warns when someone else has it open, and saves this person's back when it stops (fallback-agent-tools.js
@@ -36,7 +34,7 @@ set -u
 AGENT=${0:A:h}            # FOLDER/.NAME/agent
 KIT=${AGENT:h}            # FOLDER/.NAME
 OWN=${KIT:h}              # the folder this agent came in: its app, start file and guide
-FOLDER=$OWN               # the work folder: this one unless another is chosen
+FOLDER=${OWN:h}           # the work folder: the folder this one sits in (one folder, Jacek, 29 Nov 2026: Folderhand lives in the project folder)
 BLX=$AGENT; source "$AGENT/fallback-agent-env.zsh" || exit 2
 # The engine for this Mac's own processor, whatever this program runs as: on Apple silicon it is arm64 even when
 # something started it under Rosetta (a double-click did, until the app declared its architecture; uname then says
@@ -56,7 +54,6 @@ js() { BUN_BE_BUN=1 opencode "$@"; }
 export XDG_DATA_HOME=$AGENT_DATA_HOME
 export AI_KEY_ITEM AI_SITE   # for fallback-agent-tools.js key-save and the app's first-start page
 SETTINGS=$AGENT_HOME/settings
-CHOSEN=$AGENT_HOME/folder   # the app's work folder on this Mac, as last chosen on its page
 PASSED=$AGENT_HOME/fence-passed
 LOGS=$AGENT_LOGS
 mkdir -p "$AGENT_DATA_HOME" "${SETTINGS:h}" "$LOGS"
@@ -254,25 +251,28 @@ case ${1:-} in
   settings) options; exit 0 ;;
 esac
 tools=(js "$AGENT/fallback-agent-tools.js" folder)
-# Another folder of the person's, from Terminal: --folder DIR before the command. The same check as the app's chooser (fallback-agent-tools.js folder check).
-if [[ ${1:-} == --folder ]]; then
-  [[ -n ${2:-} ]] || { print -u2 "--folder: which folder?"; exit 2; }
-  why=$($tools check "$2") || { print -u2 "${2/#$HOME/~}: $why"; exit 2; }
-  FOLDER=${2:A}; shift 2
-fi
 # The app (the double-click Folderhand app runs `launch app`): no Terminal. It writes its own log, and the first start's questions are a page in the browser (the door's).
-# Its work folder is the one last chosen on this Mac, while that can still be used (a drive taken out or a folder
-# moved: this one, as the bar then shows).
 app=0
 if [[ ${1:-} == app ]]; then
   app=1; shift
   exec >> "$LOGS/app.log" 2>&1 < /dev/null
-  if [[ -s $CHOSEN ]]; then
-    chosen=$(<"$CHOSEN")
-    if why=$($tools check "$chosen"); then FOLDER=${chosen:A}; else print -r -- "the folder chosen before, $chosen, can't be used: $why"; fi
-  fi
   print -r -- "--- $(date '+%Y-%m-%d %H:%M:%S') ${FOLDER/#$HOME/~}"
 fi
+# The work folder is the one Folderhand sits in; some places can't be one (the home folder, Desktop, Documents,
+# Downloads, Applications: fallback-agent-tools.js folder check), and then nothing starts.
+if ! why=$($tools check "$FOLDER"); then
+  print -u2 "$why"
+  (( app )) && /usr/bin/osascript -e "display dialog \"$why\" buttons {\"OK\"} default button \"OK\" with title \"$AGENT_TITLE\"" > /dev/null 2>&1
+  exit 2
+fi
+# Where this Folderhand was last used (fallback-agent-tools.js folder where: the project's ID, which travels with the
+# project folder). The same project, moved, renamed or back from someone else's computer: a normal start. A copy put
+# into another project: asked first, on the page or in the Terminal. A copy brings no conversations or rules: they live
+# in the folder it helps with, so the new folder has its own.
+copy_of=; was=$($tools where "$OWN" "$FOLDER"); [[ $was == copy$'\t'* ]] && copy_of=${was#copy$'\t'}
+note_where() { $tools where "$OWN" "$FOLDER" --note; }
+[[ -n $copy_of ]] || note_where
+copy_message="This copy was last used in ${copy_of/#$HOME/~}. Start fresh here?"
 # Settings, key and the quick check done: what the agent starts with.
 settled() {
   quick_step || return 1
@@ -332,7 +332,10 @@ if (( app )) && [[ -s $opened ]] && curl -s -o /dev/null -m 2 "${$(<"$opened")%%
   [[ ${FALLBACK_AGENT_NO_OPEN:-0} == 1 ]] || open "$(<"$opened")"
   exit 0
 fi
-if (( ! app )); then take_folder || exit 0; fi
+if (( ! app )); then
+  if [[ -n $copy_of ]]; then ask "$copy_message" Y || exit 0; note_where; fi
+  take_folder || exit 0
+fi
 web= door= appdir= watcher= switch_to=
 below() { local p; for p in $(pgrep -P $1); do below $p; print $p; done; }
 leave() {
@@ -344,9 +347,8 @@ leave() {
   if (( taken )); then hist snap close; $tools push "$FOLDER"; $tools unlock "$FOLDER"; fi   # (hist: the task under way, if any, ends here)
   [[ -n $appdir ]] && command rm -f "$opened"
   [[ $appdir == */fallback-agent-run.* ]] && command rm -rf "$appdir"   # the app's run folder (status, choices, stop)
-  # The bar's "Open another folder": kept for this Mac, then the app again, on that folder.
+  # Settings saved: the app again, on the same folder.
   if [[ -n $switch_to ]]; then
-    print -r -- "$switch_to" > "$CHOSEN"
     /bin/zsh "$AGENT/launch" app < /dev/null > /dev/null 2>&1 &!
   fi
 }
@@ -406,35 +408,33 @@ if (( app )); then
   # The start's own folder (fallback-agent-run.*: the sandbox keeps the agent out of it): the launcher's status for the
   # page, the page's choices for the launcher, the rules' state, the bar's choice of another folder.
   appdir=$(mktemp -d -t fallback-agent-run) || exit 2
-  st() { print -r -- "{\"state\":\"$1\",\"message\":\"${2:-}\",\"page\":\"${3:-}\",\"model\":\"${MODEL:-}\",\"provider\":\"${PROVIDER:-blixild}\"}" > "$appdir/status.tmp" &&
+  st() { print -r -- "{\"state\":\"$1\",\"message\":\"${2:-}\",\"page\":\"${3:-}\",\"model\":\"${MODEL:-}\",\"provider\":\"${PROVIDER:-blixild}\",\"local\":${LOCAL:-0}}" > "$appdir/status.tmp" &&
          mv -f "$appdir/status.tmp" "$appdir/status.json"; }
   setup=1
   if [[ -r $SETTINGS ]]; then   # settings made, and a key for each AI provider turned on: no first-start page
     PROVIDERS=blixild; source "$SETTINGS"; setup=0
     for id in ${(s:,:)PROVIDERS}; do have_key $id || setup=1; done
   fi
-  (( setup )) && st setup || st checking "Checking the sandbox on this computer (about 20 seconds)..."
+  if [[ -n $copy_of ]]; then st copy "$copy_message"
+  elif (( setup )); then st setup
+  else st checking "Checking the sandbox on this computer (about 20 seconds)..."; fi
   start_door
   up "$view" $door || exit 2
   mkdir -p "${opened:h}" && print -r -- "$page" > "$opened" && chmod 600 "$opened"
   [[ ${FALLBACK_AGENT_NO_OPEN:-0} == 1 ]] || open "$page"
   print "$AGENT_TITLE: the browser view is at ${page%%\?*}"
+  if [[ -n $copy_of ]]; then   # a copy: the page asks; yes starts here fresh, no (Stop) ends this start
+    until [[ -e $appdir/fresh ]]; do kill -0 $door 2> /dev/null || exit 0; sleep 0.5; done
+    note_where; copy_of=
+    if (( setup )); then st setup; else st checking "Checking the sandbox on this computer (about 20 seconds)..."; fi
+  fi
   if (( setup )); then   # the page's choices; the key went from the page to the keychain, through the door
     until [[ -s $appdir/setup.json ]]; do kill -0 $door 2> /dev/null || exit 0; sleep 0.5; done
-    choice=("${(@f)$(F=$appdir/setup.json BUN_BE_BUN=1 opencode -e 'const s = JSON.parse(require("fs").readFileSync(process.env.F, "utf8")); process.stdout.write([s.model, s.search ? 1 : 0, s.provider || "blixild", s.folder].join("\n"))')}")
+    choice=("${(@f)$(F=$appdir/setup.json BUN_BE_BUN=1 opencode -e 'const s = JSON.parse(require("fs").readFileSync(process.env.F, "utf8")); process.stdout.write([s.model, s.search ? 1 : 0, s.provider || "blixild"].join("\n"))')}")
     LOCAL=0; [[ -r $SETTINGS ]] && source "$SETTINGS"
-    # (the provider is a word of the catalog's ids; the folder last, as its name may hold a line break)
+    # (the provider is a word of the catalog's ids)
     [[ ${choice[3]} =~ '^[a-z][a-z0-9]*$' ]] || choice[3]=blixild
-    chosen_folder=${(F)choice[4,-1]}
     save_settings ${choice[1]} 0 1 ${choice[2]} $LOCAL ${choice[3]} ${choice[3]}
-    # The folder chosen on the page (the door checked it), kept for this Mac; the page's address follows it.
-    if [[ -n $chosen_folder ]] && $tools check "$chosen_folder" > /dev/null; then
-      print -r -- "$chosen_folder" > "$CHOSEN"
-      if [[ $chosen_folder != $FOLDER ]]; then
-        command rm -f "$opened"; FOLDER=$chosen_folder; opened=$(opened_for "$FOLDER"); page_for
-        print -r -- "$page" > "$opened" && chmod 600 "$opened"
-      fi
-    fi
     st checking "Checking the sandbox on this computer (about 20 seconds)..."
   fi
   take_folder || { st failed "$AGENT_TITLE didn't open the folder: someone else has it open."; sleep 3; exit 0; }
@@ -458,11 +458,11 @@ if (( app )); then
   watcher=$!
   st ready "" "$path_"
   wait $door   # Stop on the page, nothing open for 30 minutes (and no rules on), or another folder chosen
-  [[ -s $appdir/switch ]] && switch_to=$(<"$appdir/switch")
   if [[ -s $appdir/settings.json ]]; then   # the page's Settings: kept, then the app starts again on this folder with them
-    new=("${(@f)$(F=$appdir/settings.json BUN_BE_BUN=1 opencode -e 'const s = JSON.parse(require("fs").readFileSync(process.env.F, "utf8")); process.stdout.write([s.model, s.search ? 1 : 0, s.provider || "blixild"].join("\n"))')}")
+    new=("${(@f)$(F=$appdir/settings.json BUN_BE_BUN=1 opencode -e 'const s = JSON.parse(require("fs").readFileSync(process.env.F, "utf8")); process.stdout.write([s.model, s.search ? 1 : 0, s.provider || "blixild", s.local === undefined ? "" : (s.local ? 1 : 0)].join("\n"))')}")
     LOCAL=0; [[ -r $SETTINGS ]] && source "$SETTINGS"
     [[ ${new[3]} =~ '^[a-z][a-z0-9]*$' ]] || new[3]=blixild
+    [[ -n ${new[4]:-} ]] && LOCAL=${new[4]}   # the page's local-models box; an older page's file has none, so the old setting stands
     save_settings ${new[1]} 0 1 ${new[2]} $LOCAL ${new[3]} ${new[3]}
     switch_to=$FOLDER
   fi

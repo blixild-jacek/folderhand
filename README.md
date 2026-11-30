@@ -192,15 +192,21 @@ Five minutes from here, it's working for you.
 ### Installation
 
 1. Download **[Folderhand.zip][download-url]** (the newest version, also listed on the [latest release][release-url]) and
-   double-click it. Finder unzips it into a
-   folder named Folderhand, with Apple-chip and Intel versions both inside. Keep it where you like, for example on your
-   Desktop. Nothing outside the folder is installed.
+   double-click it. Finder unzips it into a folder named Folderhand, with Apple-chip and Intel versions both inside.
+   Move that folder into the folder you want help with. Nothing outside the folder is installed.
 
-   Rather use Terminal? This one line downloads the same zip, checks it against the checksum in the installer (a check
-   against a broken download, not a signature), puts it at `~/Folderhand` and starts it:
+   Rather use Terminal? Open it (press <kbd>⌘</kbd> <kbd>Space</kbd>, type Terminal and press Return), go to the folder you
+   want help with (type `cd`, a space, drag the folder into the window and press Return), and run the one line:
    ```sh
    curl -fsSL https://github.com/blixild-jacek/folderhand/releases/latest/download/install.sh | zsh
    ```
+   It downloads the same zip, refuses it unless its checksum matches (a check against a broken download, not a
+   signature), puts the Folderhand folder inside yours, and starts it.
+
+   Folderhand works only in the folder that holds it; it refuses your home folder, Desktop, Documents and Downloads.
+   The folder can travel: send the whole project folder, Folderhand inside it, to someone on a Mac or on Windows, and
+   back. To use Folderhand on another project, copy the Folderhand folder into that project and double-click it: it
+   notices the copy and asks "Start fresh here?" before it starts. Moving or renaming the folder asks nothing.
 
    ![The Folderhand folder in Finder: the app, the start file, the guide and your own files][folder-screenshot]
 
@@ -218,9 +224,12 @@ Five minutes from here, it's working for you.
    folder and stops Folderhand when you're done. With no tab open for 30 minutes it stops by itself. Either way, the
    conversations are saved in the folder.
 
-4. To update later, run the one line again. It replaces only the agent's own part, keeps your files and conversations,
-   and keeps the version it replaced: `zsh ~/Folderhand/start rollback` brings that one back. For a folder somewhere
-   else than `~/Folderhand`, name it: `curl -fsSL https://github.com/blixild-jacek/folderhand/releases/latest/download/install.sh | FALLBACK_AGENT_FOLDER=~/Desktop/Folderhand zsh`.
+   If your Mac won't open Folderhand the first time (it can say so when the folder came as a zip from someone), start
+   it once from Terminal: type `zsh` and a space, drag the `start` file from the folder into the window, and press
+   Return. After that, the double-click works.
+
+4. To update later, run the one line again. It replaces only the agent's own part and keeps your files and
+   conversations. Changed your mind? `zsh Folderhand/start rollback` brings back the version it replaced.
 
 A step-by-step guide with pictures comes in every folder, as `Getting started.html`.
 
@@ -237,11 +246,13 @@ You need a Mac and an internet connection; nothing else (no Python, Node or Home
    `build.sh` downloads opencode 1.14.33 and ripgrep 15.1.0 from their GitHub releases (once, into
    `~/Library/Caches/fallback-agent-kit`), refuses them unless their SHA-256s match the pinned ones, and writes
    `dist/Folderhand-VERSION.zip` and `dist/install.sh`.
-2. Put the folder at `~/Folderhand` and start it, with the installer it just wrote:
+2. Go to the folder you want help with and start it there, with the installer it just wrote (it puts the Folderhand
+   folder inside the folder you are in):
    ```sh
-   FALLBACK_AGENT_BASE_URL="file://${PWD// /%20}/dist" zsh dist/install.sh
+   cd ~/Documents/Bakery
+   FOLDERHAND_AGENT_BASE_URL="file://${OLDPWD// /%20}/dist" zsh "$OLDPWD/dist/install.sh"
    ```
-   (Run it in zsh, macOS's own shell; `${PWD// /%20}` keeps a folder name with spaces working.)
+   (Run it in zsh, macOS's own shell; `${OLDPWD// /%20}` keeps a folder name with spaces working.)
 3. Carry on from step 2 above.
 
 A folder you build carries the record of the full rules check run on these exact rule files (`fence-passed.shipped`),
@@ -311,7 +322,7 @@ Other starts you can use: `When a file changes in orders/`, `Every 2 hours`, `Ev
 `Sites: example.com` for websites the agent may use while you're away, and `Limit: 40 runs a day` if you want a cap.
 
 If anyone changes `RULES.md`, the rules wait until you say yes again, so nobody can quietly add work that runs on your
-Mac and your key. Prefer Terminal? `zsh ~/Folderhand/start watch` shows the rules as it understood them and runs
+Mac and your key. Prefer Terminal? `zsh Folderhand/start watch` shows the rules as it understood them and runs
 nothing until you type `yes`.
 
 ### Pass the folder on
@@ -326,14 +337,14 @@ The double-click covers most days. In Terminal, drag the `start` file into the w
 
 | Command | What it does |
 |---|---|
-| `zsh ~/Folderhand/start` | Start the agent: the browser tab and the console, as you chose |
-| `zsh ~/Folderhand/start -c` | Carry on with the last conversation |
-| `zsh ~/Folderhand/start run "…"` | One task, from start to finish, without the chat |
-| `zsh ~/Folderhand/start watch` | Work while you're away, on the rules in `RULES.md` |
-| `zsh ~/Folderhand/start settings` | Choose the AI services, model, console, browser and local models again |
-| `zsh ~/Folderhand/start undo` | Undo the agent's last task on your files (nothing is deleted) |
-| `zsh ~/Folderhand/start check` | Run the safety check again |
-| `zsh ~/Folderhand/start rollback` | Go back to the version the last update replaced |
+| `zsh Folderhand/start` | Start the agent: the browser tab and the console, as you chose |
+| `zsh Folderhand/start -c` | Carry on with the last conversation |
+| `zsh Folderhand/start run "…"` | One task, from start to finish, without the chat |
+| `zsh Folderhand/start watch` | Work while you're away, on the rules in `RULES.md` |
+| `zsh Folderhand/start settings` | Choose the AI services, model, console, browser and local models again |
+| `zsh Folderhand/start undo` | Undo the agent's last task on your files (nothing is deleted) |
+| `zsh Folderhand/start check` | Run the safety check again |
+| `zsh Folderhand/start rollback` | Go back to the version the last update replaced |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -369,7 +380,7 @@ control and audit logs, look at a managed service instead.
 - [x] A double-click app with a first-start page and a Stop bar
 - [x] Models running on your own Mac, from Ollama or LM Studio
 - [x] Updates in place, and a way back with `start rollback`
-- [x] Folderhand on any folder you choose, from the app
+- [x] One folder: Folderhand lives in the folder it works in; a copy asks before starting fresh
 - [x] Rules written and accepted in the browser, with no Terminal
 - [x] Undo the last task
 - [x] Web search, billed to your Blixild AI account

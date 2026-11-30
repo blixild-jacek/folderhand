@@ -5,24 +5,32 @@
 # as a zip, and starts it):   curl -fsSL BASE_URL/install.sh | zsh
 # BASE_URL is the latest GitHub release, which carries this file and the zip it names (a release holds both).
 # It downloads the @TITLE@ folder (a zip, refused unless its SHA-256 is the one build.sh wrote here), puts it
-# at ~/@TITLE@, and starts it: the first start asks the options and the key and runs the 20-second sandbox check.
-# Run on a folder that
+# inside the folder you are in (the folder you want help with: `cd` there first), and starts it: the first start asks
+# the options and the key and runs the 20-second sandbox check. Run on a folder that
 # already holds the agent, it replaces only the agent's own part (.@NAME@/agent, opencode, the start file, the
 # guide Getting started.html) and keeps the files and the saved conversations; the part it replaced stays in
 # .@NAME@/previous, so `zsh start rollback` brings it back. Nothing
 # outside the folder is installed.
-# Settings, for tests: FALLBACK_AGENT_BASE_URL (where the zip is), FALLBACK_AGENT_FOLDER (instead of ~/@TITLE@),
-# FALLBACK_AGENT_NO_START=1. build.sh fills in the @...@ names (from NAME, through fallback-agent-env.zsh), the
+# @TITLE@ lives in the folder it works in, so the installer puts the @TITLE@ folder in the current folder, and
+# refuses your home folder, Desktop, Documents and Downloads, which are not one project's folder. Settings, for tests:
+# FOLDERHAND_AGENT_BASE_URL (where the zip is), FALLBACK_AGENT_FOLDER (the @TITLE@ folder itself, instead of
+# ./@TITLE@), FALLBACK_AGENT_NO_START=1. build.sh fills in the @...@ names (from NAME, through fallback-agent-env.zsh), the
 # version and the checksum.
 set -u
 VERSION=@VERSION@
 ZIP_SHA256=@ZIP_SHA256@
-BASE_URL=${FALLBACK_AGENT_BASE_URL:-https://github.com/blixild-jacek/folderhand/releases/latest/download}
-folder=${FALLBACK_AGENT_FOLDER:-$HOME/@TITLE@}
+BASE_URL=${FOLDERHAND_AGENT_BASE_URL:-https://github.com/blixild-jacek/folderhand/releases/latest/download}
+folder=${FALLBACK_AGENT_FOLDER:-$PWD/@TITLE@}
 
 fail() { print -u2 -r -- "✗ $*"; exit 1; }
 [[ $(uname -s) == Darwin ]] || fail "@TITLE@ runs on macOS only: its sandbox is macOS's own."
 [[ $(uname -m) == (arm64|x86_64) ]] || fail "This Mac's processor ($(uname -m)) isn't one the agent is built for."
+if [[ -z ${FALLBACK_AGENT_FOLDER:-} ]]; then
+  case ${PWD:A} in
+    $HOME|$HOME/Desktop|$HOME/Documents|$HOME/Downloads|/|/Applications|$HOME/Applications)
+      fail "Open Terminal in the folder you want help with first (cd into it), then run this line again. ${PWD/#$HOME/~} is not one project's folder." ;;
+  esac
+fi
 tmp=$(mktemp -d -t @NAME@-install) || fail "no temporary folder"
 trap '[[ $tmp == */@NAME@-install.* ]] && command rm -rf "$tmp"' EXIT
 curl -fsSL --retry 2 -o "$tmp/folder.zip" "$BASE_URL/@ZIP@" || fail "couldn't download the agent from $BASE_URL"
@@ -63,7 +71,7 @@ else
   mkdir -p "${folder:h}" && mv "$new" "$folder" || fail "couldn't create $folder"
   print "✓ @TITLE@ $VERSION in ${folder/#$HOME/~}"
 fi
-print "  Next time: open Terminal and type   zsh \"${folder/#$HOME/~}/start\""
+print "  Next time: double-click @TITLE@ in the folder, or in Terminal:   zsh \"${folder/#$HOME/~}/start\""
 [[ ${FALLBACK_AGENT_NO_START:-0} == 1 ]] && exit 0
 trap - EXIT; command rm -rf "$tmp"   # exec skips the EXIT trap
 exec /bin/zsh "$folder/start" < /dev/tty

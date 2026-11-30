@@ -30,7 +30,9 @@
   (regex #"/\.git/config$"))
 
 ;; Its own rules, and every file that could widen them or run outside this sandbox later, never written: this
-;; folder (the launcher, these rules, the network filter, opencode.json, the fence check, Safehouse),
+;; folder (the launcher, these rules, the network filter, opencode.json, shell.zsh, the fence check, Safehouse),
+;; and, where this agent came as a kit folder (the one-folder model: it sits inside the folder it helps with), that whole
+;; folder (@OWN@: its app, start file and guide too; the project's own files stay writable),
 ;; every start's own folder (*-agent-run.* in the temporary folder: these rules filled in, opencode's settings, the
 ;; session it continues; one agent could otherwise change another's, found 27 Nov 2026), the kit folder's own part
 ;; (.@NAME@, the agent's name filled in by fallback-agent.sh: its tools, the opencode it runs on, the conversations
@@ -45,6 +47,7 @@
 ;; (core.hooksPath), Safehouse's folder settings.
 (deny file-write*
   (subpath "@BLX@")
+  (subpath "@OWN@")
   (regex #"/[a-z-]+-agent-run\.[A-Za-z0-9]+(/|$)")
   (regex #"/\.@NAME@(/|$)")
   (literal (string-append WORK_DIR "/start"))

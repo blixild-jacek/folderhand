@@ -168,7 +168,14 @@ if [[ -f $BLX/top-files ]]; then
   done
 fi
 tops=${tops//\\/\\\\}; tops=${tops//&/\\&}; tops=${tops//|/\\|}   # as sed's replacement text
-sed -e "s|@PORT@|$port|g" -e "s|@BLX@|$BLX|g" -e "s|@NAME@|$AGENT_NAME|g" -e "s|@TOPFILES@|$tops|g" \
+# The kit folder this agent came in (FOLDER/.NAME/agent: the folder holding the app and start file) is never written
+# either; anywhere else (the archive's own use) there is none, and the rule names a path that doesn't exist.
+own=/var/empty/no-kit-folder; [[ ${BLX:h:t} == $AGENT_PART ]] && own=${BLX:h:h}
+# Its searches (opencode's grep and glob run ripgrep) skip that folder when it sits directly in the work folder: it is
+# the app, not the person's files. The glob is anchored to the work folder, so a folder of the same name deeper in
+# stays searchable.
+rg_conf=; if [[ ${own:h} == $root ]]; then rg_conf=$work/rg.conf; printf '%s\n' "--glob=!/${own:t}" "--glob=!/${own:t}/**" > "$rg_conf"; fi
+sed -e "s|@PORT@|$port|g" -e "s|@BLX@|$BLX|g" -e "s|@OWN@|$own|g" -e "s|@NAME@|$AGENT_NAME|g" -e "s|@TOPFILES@|$tops|g" \
   "$BLX/fallback-agent.sb" > "$work/rules.sb"
 
 # Read-only outside the work folder: this folder (search_engines.py, when the work folder is elsewhere) and the
@@ -190,6 +197,7 @@ pass+=,OPENCODE_DISABLE_DEFAULT_PLUGINS,OPENCODE_DISABLE_PROJECT_CONFIG
 # The password of opencode's server (`web`/`serve`) where the caller set one: the kit's browser view makes a new one at
 # every start. The agent's own commands can't use it: the sandbox lets them connect to the network filter only.
 pass+=,OPENCODE_SERVER_PASSWORD,LOCAL_OLLAMA_BASE,LOCAL_LMSTUDIO_BASE
+pass+=,RIPGREP_CONFIG_PATH
 pass+=,HTTPS_PROXY,https_proxy,HTTP_PROXY,http_proxy,ALL_PROXY,all_proxy,NO_PROXY,no_proxy
 cd "$root" || exit 2
 
@@ -203,7 +211,7 @@ sandboxed() {
     SAFEHOUSE_TRUST_WORKDIR_CONFIG=0 \
     ${blixild:+BLIXILD_API_KEY=$PLACEHOLDER} ${blixild:+BLIXILD_API_BASE=$proxy/blixild/v1} ${pool:+BLIXILD_SEARCH_POOL=$proxy/search-pool} \
     ${local_models:+LOCAL_OLLAMA_BASE=$proxy/ollama/v1} ${local_models:+LOCAL_LMSTUDIO_BASE=$proxy/lmstudio/v1} \
-    XDG_CONFIG_HOME=$work/config ${AGENT_DATA_HOME:+XDG_DATA_HOME=$AGENT_DATA_HOME} \
+    XDG_CONFIG_HOME=$work/config ${AGENT_DATA_HOME:+XDG_DATA_HOME=$AGENT_DATA_HOME} ${rg_conf:+RIPGREP_CONFIG_PATH=$rg_conf} \
     HTTPS_PROXY=$proxy https_proxy=$proxy HTTP_PROXY=$proxy http_proxy=$proxy ALL_PROXY=$proxy all_proxy=$proxy \
     NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost \
     bash "$SAFEHOUSE" --workdir="$root" --append-profile="$work/rules.sb" \

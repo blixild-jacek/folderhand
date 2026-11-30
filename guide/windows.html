@@ -84,17 +84,21 @@ files safe.</p>
 
 <h2>2. Start it</h2>
 <div class="side">
-  <figure class="tall"><img src="img/windows-first-start.png" alt="Folderhand's first-start page on Windows: the folder, the AI service, the model and the key">
+  <figure class="tall"><img src="img/windows-first-start.png" alt="Folderhand's first-start page on Windows: the AI service, the model and the key">
     <figcaption>The first-start page, on Windows 11.</figcaption></figure>
   <div>
     <ol>
-      <li><strong>Unzip the Folderhand folder</strong> where you keep your work, for example in Documents. It is the same
-        folder on a Mac and on Windows, so a team can share it through OneDrive, Dropbox or any sync service.</li>
+      <li><strong>Unzip the Folderhand folder into the folder you want help with</strong>, for example
+        Documents\Bakery. Folderhand works only in the folder that holds it, and refuses your user folder, Desktop,
+        Documents and Downloads themselves. The project folder, Folderhand inside it, is the same on a Mac and on
+        Windows: send it to someone, or share it through OneDrive, Dropbox or any sync service, and back. To use
+        Folderhand on another project, copy the Folderhand folder into that project: it notices the copy and asks
+        "Start fresh here?" before it starts.</li>
       <li><strong>Double-click <code>Folderhand.cmd</code></strong> in it. Windows may say it protected your computer from
         a file from the internet: choose <em>More info</em>, then <em>Run anyway</em>. Folderhand starts with no window of
         its own and opens a page in your browser.</li>
-      <li><strong>On the first-start page</strong>, choose the folder you want help with (the Folderhand folder itself
-        until you choose another), the AI service and the model, and paste your key. Then <em>Start</em>.</li>
+      <li><strong>On the first-start page</strong>, choose the AI service and the model, and paste your key. Then
+        <em>Start</em>.</li>
       <li>Folderhand checks the sandbox on your computer (about 20 seconds, the first time only). If a wall doesn't hold,
         it doesn't start, and says so.</li>
       <li>The view opens: your conversations on the left, the chat in the middle, the folder's files on the right. Click
@@ -122,7 +126,7 @@ files safe.</p>
   <tr><th>The agent</th><th>On Windows</th><th>Tested</th></tr>
   <tr><td>reads and writes in your work folder</td><td>yes</td><td class="ok">Passed</td></tr>
   <tr><td>writes anywhere else, or reads your Desktop</td><td>refused by Windows</td><td class="ok">Refused</td></tr>
-  <tr><td>changes its own program, rules or the folder's history</td><td>refused by Windows</td><td class="ok">Refused</td></tr>
+  <tr><td>changes its own program, rules, the Folderhand folder or the folder's history</td><td>refused by Windows</td><td class="ok">Refused</td></tr>
   <tr><td>goes to a site by itself</td><td>only through Folderhand's filter, which asks you</td><td class="ok">Refused</td></tr>
   <tr><td>reaches other programs on your computer</td><td>no: every connection lands on the filter</td><td class="ok">Refused</td></tr>
   <tr><td>sees your key</td><td>no: the filter adds it on the way out</td><td class="ok">Passed</td></tr>
