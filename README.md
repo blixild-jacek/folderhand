@@ -109,16 +109,18 @@ Folderhand is a community project. For now it runs on Macs.
 
 You talk to the agent in your web browser or in Terminal. The agent is [opencode][opencode-url], an open-source agent
 that reads files, writes them and runs small programs, set up to work in plain words for people who don't program.
-macOS's own sandbox holds it, and every program it starts, in the folder. Its only way out is a gate that runs outside
-the sandbox: the gate adds your key to what goes to the AI model, and asks you before any other website.
+Folderhand lives inside your folder, in a hidden part of its own (`.folderhand`), and macOS's own sandbox keeps it, and
+every program it starts, inside that folder: the folder is the locked room. Its only way out is a gate, a small program
+that also travels in the folder but runs outside the sandbox: it adds your key to what goes to the AI model, and asks
+you before any other website.
 
 ```mermaid
 flowchart TB
   you([You]) -->|plain words, in the browser or Terminal| agent
-  subgraph room [The locked room]
-    agent[Folderhand: opencode and its tools] <-->|reads and writes, never deletes| folder[(Your folder)]
+  subgraph room [Your folder: the locked room]
+    agent[Folderhand: opencode and its tools] <-->|reads and writes, never deletes| files[(Your files)]
   end
-  agent --> gate{{The gate: adds your key}}
+  agent --> gate{{The gate, outside the locked room: adds your key}}
   gate --> ai[Blixild AI, or a model on your own Mac]
   gate -.->|only after your yes| web[Any other website]
 ```
