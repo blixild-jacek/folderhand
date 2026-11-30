@@ -16,6 +16,10 @@
 # start asked to reach github.com with no reason to show (found 27 Nov 2026): the version opencode 1.14.33 fetches, its SHA-256s as the release's own .sha256 files give them (the Apple
 # silicon rg is byte for byte the one opencode fetched itself).
 set -eu
+# --notarize: sign with the Developer ID, notarize and staple the app (a release; needs the keychain profile below).
+notarize=0
+[[ ${1:-} == --notarize ]] && notarize=1
+NOTARY_PROFILE=${FALLBACK_AGENT_NOTARY_PROFILE:-folderhand-notary}
 src=${0:A:h}
 BLX=$src/agent
 version=$(<"$src/VERSION")
@@ -86,17 +90,38 @@ for fam file in "Bricolage Grotesque" bricolage-grotesque "Newsreader" newsreade
   print -r -- "@font-face { font-family: '$fam'; font-weight: 400 800; font-display: swap; src: url(data:font/woff2;base64,$(base64 -i $woff[1])) format('woff2'); }"
 done > "$A/web/brand.css"
 print -rl -- $top > "$A/top-files"
-# The app: TITLE.app in the folder, a program that starts
-# the launcher in app mode (app/app), its Info.plist, its icon (app/make-icon.py draws it when missing). Signed for
-# itself here (ad hoc): signing with the Developer ID and notarizing are phase 2.
+# The app: TITLE.app in the folder. Its program is app/stub.c, compiled for both kinds of Mac, which finds the app's
+# place (the original one under App Translocation) and runs app/app (Contents/Resources/app), which starts the launcher
+# in app mode; its Info.plist, its icon (app/make-icon.py draws it when missing). Signed with the Developer ID where this
+# Mac has one (with the hardened runtime notarization needs), ad hoc where it hasn't; notarized and stapled with
+# --notarize (below), so macOS opens it on the first double-click of a folder that came as a download.
 APP="$F/$AGENT_TITLE.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-fill "$src/app/app" > "$APP/Contents/MacOS/$AGENT_NAME"
+clang -Os -mmacosx-version-min=13.0 -arch arm64 -arch x86_64 -framework CoreFoundation -o "$APP/Contents/MacOS/$AGENT_NAME" \
+  "$src/app/stub.c" || { print -u2 "build.sh: the app's program didn't compile (clang, from the Command Line Tools)"; exit 1; }
+fill "$src/app/app" > "$APP/Contents/Resources/app"
 fill "$src/app/Info.plist" | sed "s|@VERSION@|$version|g" > "$APP/Contents/Info.plist"
 [[ -s $src/app/icon.icns ]] || python3 -I "$src/app/make-icon.py" "$src/app/icon.icns" > /dev/null
 cp "$src/app/icon.icns" "$APP/Contents/Resources/$AGENT_NAME.icns"
-chmod +x "$APP/Contents/MacOS/$AGENT_NAME"
-codesign --force --sign - "$APP" 2> /dev/null || { print -u2 "build.sh: the app couldn't be signed"; exit 1; }
+chmod +x "$APP/Contents/Resources/app"
+sign_id=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"$/\1/p' | head -1)
+if (( notarize )) && [[ -z $sign_id ]]; then print -u2 "build.sh: --notarize needs a Developer ID Application certificate in the keychain"; exit 1; fi
+if [[ -n $sign_id ]]; then
+  codesign --force --options runtime $( (( notarize )) && print -- --timestamp || print -- --timestamp=none ) \
+    --sign "$sign_id" "$APP" || { print -u2 "build.sh: the app couldn't be signed with $sign_id"; exit 1; }
+else
+  codesign --force --sign - "$APP" 2> /dev/null || { print -u2 "build.sh: the app couldn't be signed"; exit 1; }
+fi
+if (( notarize )); then
+  # Apple's notary service checks the app and keeps a ticket for it; the ticket is stapled into the app, so a Mac
+  # offline opens it too. The credentials come from the keychain profile (once on the builder's Mac:
+  # xcrun notarytool store-credentials NOTARY_PROFILE --apple-id ... --team-id ...), never from the project.
+  sub=$stage/notarize.zip
+  ditto -c -k --keepParent "$APP" "$sub"
+  xcrun notarytool submit "$sub" --keychain-profile "$NOTARY_PROFILE" --wait --timeout 30m | tee "$stage/notary.log" | sed 's/^/  notary: /'
+  grep -q 'status: Accepted' "$stage/notary.log" || { print -u2 "build.sh: the notary service didn't accept the app (xcrun notarytool log ID --keychain-profile $NOTARY_PROFILE says why)"; exit 1; }
+  xcrun stapler staple -q "$APP" && xcrun stapler validate -q "$APP" || { print -u2 "build.sh: the ticket couldn't be stapled to the app"; exit 1; }
+fi
 cp "$cache/arm64/opencode" "$K/opencode/arm64/"
 cp "$cache/x86_64/opencode" "$K/opencode/x86_64/"
 cp "$rgcache/arm64/rg" "$K/opencode/arm64/"     # beside opencode, so on the agent's PATH: found, never fetched
@@ -130,7 +155,7 @@ elif grep -q -e 'src="img/' -e 'src="../decks/' -e 'src="logo' -e '<!-- brand --
 fi
 
 # Every name filled in, in the files built from templates (fallback-agent.sb's @NAME@ is filled at each start).
-if grep -lE '@(TITLE|NAME|AI_NAME|AI_SITE|TOPFILES)@' "$F/start" "$A/install.sh" "$F/"*.html(N) "$APP/Contents/MacOS/$AGENT_NAME" ||
+if grep -lE '@(TITLE|NAME|AI_NAME|AI_SITE|TOPFILES)@' "$F/start" "$A/install.sh" "$F/"*.html(N) "$APP/Contents/Resources/app" ||
    grep -lE '@[A-Z_]+@' "$APP/Contents/Info.plist"; then print -u2 "build.sh: the files above have a name left unfilled: not built"; exit 1; fi
 
 # Nothing of this Mac's in the kit: not the builder's home folder, no private network hosts (programs left out).
@@ -145,4 +170,5 @@ sum=$(shasum -a 256 "$zip" | cut -d' ' -f1)
 fill "$src/install.sh" | sed -e "s/@VERSION@/$version/" -e "s/@ZIP@/${zip:t}/" -e "s/@ZIP_SHA256@/$sum/" > "$out/install.sh"
 print "folder:    ${zip#$src/} ($(( $(stat -f %z "$zip") / 1024 / 1024 )) MB zipped, $(du -sm "$F" | cut -f1) MB unzipped, sha256 $sum)"
 print "installer: ${out#$src/}/install.sh"
+print "app:       $( (( notarize )) && print "notarized and stapled, signed by $sign_id" || { [[ -n $sign_id ]] && print "signed by $sign_id, NOT notarized (build.sh --notarize for a release)" || print "signed ad hoc, NOT notarized"; })"
 print "rules ID:  $(PATH="$K/opencode/$(uname -m):$PATH" "$A/fallback-agent.sh" --rules-id)"

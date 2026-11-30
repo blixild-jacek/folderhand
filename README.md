@@ -252,7 +252,8 @@ can read all of it, build the folder yourself and change it.
 
 ### Build it yourself
 
-You need a Mac and an internet connection; nothing else (no Python, Node or Homebrew).
+You need a Mac, an internet connection and Apple's Command Line Tools (`xcode-select --install`), which compile the
+app's small program; nothing else (no Python, Node or Homebrew).
 
 1. Clone this repository and build the folder:
    ```sh
@@ -262,7 +263,8 @@ You need a Mac and an internet connection; nothing else (no Python, Node or Home
    ```
    `build.sh` downloads opencode 1.14.33 and ripgrep 15.1.0 from their GitHub releases (once, into
    `~/Library/Caches/fallback-agent-kit`), refuses them unless their SHA-256s match the pinned ones, and writes
-   `dist/Folderhand-VERSION.zip` and `dist/install.sh`.
+   `dist/Folderhand-VERSION.zip` and `dist/install.sh`. The app is signed with your Developer ID if your keychain has
+   one, otherwise ad hoc (it works on your own Mac).
 2. Put the folder at `~/Folderhand` and start it, with the installer it just wrote:
    ```sh
    FALLBACK_AGENT_BASE_URL="file://${PWD// /%20}/dist" zsh dist/install.sh
@@ -274,6 +276,14 @@ A folder you build carries the record of the full rules check run on these exact
 so your Mac only runs the 20-second check at the first start. If you change a rule file (the sandbox profile, the
 network filter, `opencode.json`, the launcher), the record no longer matches: run `zsh check.sh --full`, which puts
 the agent through about 65 model calls on your own Blixild AI key and writes a new record.
+
+A release is built with `zsh build.sh --notarize` (`check.sh --full` does it too): the app signed with a Developer ID,
+notarized by Apple and its ticket stapled, so macOS opens it on the first double-click of a downloaded folder. Store
+the notary credentials once, in the keychain, under the profile name `folderhand-notary`:
+```sh
+xcrun notarytool store-credentials folderhand-notary --apple-id YOUR_APPLE_ID --team-id YOUR_TEAM_ID
+```
+It asks for an app-specific password (made at account.apple.com, Sign-In and Security).
 
 The screenshot tools (`guide/make.py`, `decks/make.py`, `decks/check_decks.py`, `brand/brand.py`) are maintainer
 tools: they need Python with Playwright, Pillow and fontTools, and a Blixild AI key. The pictures they make are already
