@@ -189,8 +189,10 @@ Five minutes from here, it's working for you.
     credit, and you top up from $5 when you want more. There's no monthly fee.
   * Your own key for OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter, billed by them.
   * A server of your own that speaks the OpenAI API, such as vLLM, llama.cpp, Ollama or LiteLLM, on your network, your
-    tailnet or the internet: its address, and its key if it asks for one.
-  * A model running on your own Mac in [Ollama][ollama-url] or [LM Studio][lmstudio-url].
+    tailnet or the internet: its address, and its key if it asks for one. Over plain `http://` the key travels
+    unencrypted, so use `https://` for a server on the internet.
+  * A model running on your own Mac in [Ollama][ollama-url] or [LM Studio][lmstudio-url]: choose Your own server with
+    the address `http://localhost:11434/v1` (Ollama) or `http://localhost:1234/v1` (LM Studio).
 
   Whichever you choose, give the model a context of 32k or more: less is too short for the agent's work.
 

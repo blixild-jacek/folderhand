@@ -282,12 +282,15 @@ function saveKey(key, provider = "blixild") {
 async function ownSave(address, key) {
   const a = prov.ownAddress(address);
   if (!a) return { ok: false, message: `that isn't an address ${need("AGENT_TITLE")} can use: write it like http://192.168.1.40:8000/v1` };
+  if (key && !/^[A-Za-z0-9_.-]{16,200}$/.test(key)) return { ok: false, message: "that isn't a key: paste only the key itself (letters, digits, - _ .)" };
   const before = prov.ownBase(), same = a === before;
   const useKey = key || (same ? keychainKey(prov.keyItem("own")) : "");
+  // Tried at the new address before anything is kept; then the key (kept, or the old one removed for a new address),
+  // and the address last, so no start ever pairs the new address with the old server's key.
+  const res = await prov.listModels("own", useKey, a);
+  if (!res.ok) return res;
+  if (key ? !saveKey(key, "own") : !same && !sys.deleteKey(prov.keyItem("own"))) return { ok: false, message: "couldn't keep the key in this computer's keychain, so the address wasn't changed" };
   if (!prov.saveOwnBase(a)) return { ok: false, message: "couldn't keep the address on this computer" };
-  const res = await prov.listModels("own", useKey);
-  if (!res.ok) { if (before) prov.saveOwnBase(before); else try { fs.unlinkSync(path.join(need("AGENT_HOME"), "own-server")); } catch {} return res; }
-  if (key ? !saveKey(key, "own") : !same && !sys.deleteKey(prov.keyItem("own"))) return { ok: false, message: "couldn't keep the key in this computer's keychain" };
   return res;
 }
 async function keyCheck(save, provider = "blixild") {

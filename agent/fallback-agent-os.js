@@ -74,7 +74,8 @@ function deleteKey(item) {
   }
   const kc = process.env.FALLBACK_AGENT_KEYCHAIN || "";
   spawnSync("/usr/bin/security", ["delete-generic-password", "-s", item, ...(kc ? [kc] : [])], { stdio: "ignore" });
-  return !readKey(item);
+  // gone only when the keychain says so (44: no such item); a locked or refused keychain is not a key removed
+  return spawnSync("/usr/bin/security", ["find-generic-password", "-s", item, ...(kc ? [kc] : [])], { stdio: "ignore" }).status === 44;
 }
 
 // ── questions and notices ───────────────────────────────────────────────────────────────────────────────────────────

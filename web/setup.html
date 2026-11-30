@@ -36,7 +36,7 @@ reaches the folder or a file. -->
       <details class="more" id="service-more"><summary>Other AI services</summary><div id="service-others"></div></details></fieldset>
     <div id="own-box" hidden style="margin-bottom: 18px;"><label class="title" for="address">Its address</label>
       <input id="address" type="text" autocomplete="off" spellcheck="false" placeholder="http://192.168.1.40:8000/v1" style="width: 100%;">
-      <div class="hint">A server that speaks the OpenAI API (vLLM, llama.cpp, Ollama, LiteLLM, or an agent of yours behind such an API), on this computer, your network or the internet. Only the agent's model calls go to it, through the gate.</div></div>
+      <div class="hint">A server that speaks the OpenAI API (vLLM, llama.cpp, Ollama, LiteLLM, or an agent of yours behind such an API), on this computer, your network or the internet. Only the agent's model calls go to it, through the gate. Over plain http:// a key travels unencrypted: use https:// for a server on the internet.</div></div>
     <fieldset id="models"><legend>Model</legend></fieldset>
     <label class="title" for="key" id="key-label">Your @AI_NAME@ key</label>
     <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">

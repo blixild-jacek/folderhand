@@ -449,7 +449,7 @@ class Route {
         return reply(conn.sock, 403, { error: { message, type: "invalid_request_error", code: "tool_not_allowed" } });
       }
     }
-    if (this.provider && !prov.pathAllowed(this.provider, upstreamPath)) {
+    if (this.provider && !prov.pathAllowed(this.provider, upstreamPath, this.own ? this.base : null)) {
       const message = `${this.provider.name}'s ${upstreamPath.split("?")[0]} isn't open to the agent: only its models can be used, not the account's other calls.`;
       Object.assign(entry, { status: 403, error: message });
       writeRequestLog(this.logDir, entry);

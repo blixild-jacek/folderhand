@@ -17,7 +17,8 @@
 //                          never a provider's server-side tool (web search or fetch, code execution, MCP, plugins), which
 //                          would have the provider's servers reach any address for the agent, outside the filter's dialog
 //     .normalPath(path)    a request path as a server would see it: decoded, dot segments and empty segments dropped
-//     .pathAllowed(p, up)  whether the upstream path may pass (p.paths)
+//     .pathAllowed(p, up, at) whether the upstream path may pass (p.paths); a server of the person's own: after the path
+//                          `at` of the address its route was started with, and with no query
 //     .baseOf(id)          the address of a provider's service: the catalog's, or, for check.sh, a stand-in on this
 //                          Mac when FALLBACK_AGENT_PROVIDER_PORT_ID names its port (plain HTTP, same path, still a key)
 //     .listModels(id, key) the text models a provider lists for a key: { ok, models: [{ id, name, context? }] } or { ok: false, message }
@@ -125,14 +126,12 @@ function bodyRefusal(obj) {
 // The request path as written must equal its normal form: a path with dot segments, doubled slashes or %-coding is
 // refused, not read as one that would pass.
 // A server of the person's own: the paths after its address's own path (/v1/chat/completions for http://host:8000/v1).
-function pathAllowed(p, upstream) {
+function pathAllowed(p, upstream, at = null) {
   const bare = upstream.split("?")[0];
   if (normalPath(upstream) !== bare) return false;
   let tested = bare;
-  if (p.own) {
-    const base = ownBase();
-    const at = base ? new URL(base).pathname.replace(/\/+$/, "") : null;
-    if (at === null || !bare.startsWith(at + "/")) return false;
+  if (p.own) {   // (the route's own path, fixed at its start: the kept address may change while it runs)
+    if (at === null || upstream !== bare || !bare.startsWith(at + "/")) return false;
     tested = bare.slice(at.length);
   }
   return p.paths.some((re) => new RegExp(re).test(tested));
@@ -140,8 +139,9 @@ function pathAllowed(p, upstream) {
 
 // A provider's text models for a key, asked outside the sandbox (the key never goes in): { ok, models } or { ok: false,
 // message }. Its models' ids kept and dropped by the catalog's regexes; a Google model counts when it can generate content.
-async function listModels(id, key) {
-  const p = providers[id], m = p.models, base = baseOf(id);
+// base: an address to try instead of the kept one (a server of the person's own, tested before it is kept).
+async function listModels(id, key, base = baseOf(id)) {
+  const p = providers[id], m = p.models;
   if (!base) return { ok: false, message: `${p.name}: no address kept on this computer` };
   const url = new URL(base.replace(/\/+$/, "") + m.list.path);
   let r;
