@@ -23,6 +23,11 @@
 // that service takes it (a bearer token, x-api-key, x-goog-api-key) whatever the sandbox's placeholder was sent in, and
 // only the paths the catalog lists passed: a model can be asked, the account's other calls (files, fine-tunes, keys)
 // answer 403 path_not_allowed. Logged like a model request, with the provider's name.
+// A server of the person's own (--provider own, providers.json's own entry): the address the person typed on this
+// computer (fallback-agent-providers.js ownBase, a file outside the folder and the sandbox), reached as typed: their
+// network, their tailnet, this computer or the internet, plain HTTP too. This is the one route to an address off the
+// public internet, and only because the person named it outside the agent's reach; the proxy below still refuses such
+// addresses whatever the answer. Its key is added when they gave one; only its chat and model-list paths pass.
 //
 // The service's web search (--web, where the person turned it on in the kit's settings): Blixild AI's /v1/search and /v1/fetch, each call billed to
 // the key the route adds. Without --web the route refuses them, 403
@@ -61,6 +66,7 @@ const dns = require("dns").promises;
 const path = require("path");
 const { spawn } = require("child_process");
 const prov = require("./fallback-agent-providers.js");
+const sys = require("./fallback-agent-os.js");   // the system's own dialog and who asked: macOS or Windows
 
 const HOST_RE = /^[A-Za-z0-9.-]{1,253}$|^\[[0-9A-Fa-f:.]+\]$/;
 const HOP = new Set(["host", "authorization", "connection", "keep-alive", "proxy-authorization", "proxy-connection",
@@ -74,7 +80,7 @@ const LOGGED_ANSWER = 5 * 1024 * 1024;
 // the site alone), and the dialog then says the agent gave
 // no reason.
 const clean = (t, n) => String(t || "").replace(/"/g, "'").replace(/\\/g, "").replace(/\s+/g, " ").trim().slice(0, n);
-const DIALOG = (title, target, why, by) => `display dialog "${title} wants to connect to:
+const DIALOG = (title, target, why, by) => `${title} wants to connect to:
 
 ${target}
 
@@ -83,29 +89,15 @@ ${why ? `The agent says: ${clean(why.said, 320) || "(nothing: it gave no reason)
 It is running: ${clean(why.tool, 200) || "(no command)"}
 Your request: ${clean(why.task, 220)}` : "The agent gave no reason: nothing it said in the last 15 minutes asks for this."}
 
-Allow it only if this fits what you asked." with title "${title}: network" \
-buttons {"Deny", "Allow once", "Allow this session"} default button "Deny" with icon caution giving up after 120`;
+Allow it only if this fits what you asked.`;
 
-// The program at the other end of a connection to this filter (its client port), as this Mac's lsof and ps see it:
-// opencode by its name (its own fetches, and its web fetch tool), anything else by its command line. "" if unknown.
-function run(cmd, args) {
-  return new Promise((resolve) => {
-    let out = "";
-    const p = spawn(cmd, args, { stdio: ["ignore", "pipe", "ignore"] });
-    const t = setTimeout(() => p.kill(), 3000);
-    p.stdout.on("data", (d) => (out += d));
-    p.on("error", () => resolve(""));
-    p.on("close", () => { clearTimeout(t); resolve(out); });
-  });
-}
+// The program at the other end of a connection to this filter (its client port), as this computer sees it
+// (fallback-agent-os.js: lsof and ps on a Mac, the TCP table and the process list on Windows): opencode by its name (its
+// own fetches, and its web fetch tool), anything else by its command line. "" if unknown.
 async function asker(clientPort) {
-  if (!clientPort) return "";
-  const listed = await run("/usr/sbin/lsof", ["-nP", `-iTCP@127.0.0.1:${clientPort}`, "-sTCP:ESTABLISHED", "-Fp"]);
-  const pid = listed.split("\n").filter((l) => l.startsWith("p")).map((l) => l.slice(1)).find((p) => p !== String(process.pid));
-  if (!pid) return "";
-  const cmd = (await run("/bin/ps", ["-ww", "-o", "command=", "-p", pid])).replace(/\\012/g, " ").trim();   // ps: a newline as \012
+  const cmd = await sys.asker(clientPort);
   if (!cmd) return "";
-  return /(^|\/)opencode( |$)/.test(cmd) ? "opencode, the program the agent runs in" : cmd;
+  return /(^|[\/\\])opencode(\.exe)?"?( |$)/i.test(cmd) ? "opencode, the program the agent runs in" : cmd;
 }
 
 function stamp(t = new Date()) {
@@ -213,18 +205,9 @@ class Policy {
     this.noteWhy(target, by);
     return answer === "Allow once" || answer === "Allow this session";
   }
-  dialog(target, why, by) {
-    return new Promise((resolve) => {
-      const p = spawn("/usr/bin/osascript", ["-e", DIALOG(this.title, clean(target, 400), why, by)],
-        { stdio: ["ignore", "pipe", "ignore"] });
-      let out = "";
-      p.stdout.on("data", (d) => (out += d));
-      p.on("error", () => resolve(""));
-      p.on("close", () => {
-        const m = out.match(/button returned:([^,]*)/);
-        resolve(m && !out.includes("gave up:true") ? m[1].trim() : "");
-      });
-    });
+  dialog(target, why, by) {   // the system's own dialog, gone with no answer after 2 minutes
+    return sys.ask({ title: `${this.title}: network`, text: DIALOG(this.title, clean(target, 400), why, by),
+      buttons: ["Deny", "Allow once", "Allow this session"], default: "Deny", caution: true, seconds: 120 });
   }
 }
 
@@ -438,9 +421,12 @@ class Route {
     Object.assign(this, { prefix, host: u.hostname, base: u.pathname.replace(/\/+$/, ""), port: Number(u.port) || (u.protocol === "http:" ? 80 : 443), logDir, web, provider });
     this.local = keyvar === null;   // a model server on this Mac (--local): plain HTTP to 127.0.0.1, no key
     if (this.local) return;
-    this.plain = u.protocol === "http:";   // a stand-in for a provider on this Mac (--provider's test address), plain HTTP, still with the key
+    this.own = !!(provider && provider.own);   // a server of the person's own: the address as typed, any address, http or https
+    this.hostHeader = this.own ? u.host : u.hostname;
+    this.tls = u.protocol === "https:";
+    this.plain = !this.own && u.protocol === "http:";   // a stand-in for a provider on this Mac (--provider's test address), plain HTTP, still with the key
     this.key = process.env[keyvar] || "";
-    if (!this.key) { console.error(`fallback-agent-net: ${keyvar} is empty, so the model route would have no key`); process.exit(2); }
+    if (!this.key && !(provider && provider.keyOptional)) { console.error(`fallback-agent-net: ${keyvar} is empty, so the model route would have no key`); process.exit(2); }
   }
   matches(p) { return p.startsWith(this.prefix + (this.provider ? "" : "v1/")); }
   async forward(conn, method, p, headerLines, policy) {
@@ -463,7 +449,7 @@ class Route {
         return reply(conn.sock, 403, { error: { message, type: "invalid_request_error", code: "tool_not_allowed" } });
       }
     }
-    if (this.provider && !prov.pathAllowed(this.provider, upstreamPath)) {
+    if (this.provider && !prov.pathAllowed(this.provider, upstreamPath, this.own ? this.base : null)) {
       const message = `${this.provider.name}'s ${upstreamPath.split("?")[0]} isn't open to the agent: only its models can be used, not the account's other calls.`;
       Object.assign(entry, { status: 403, error: message });
       writeRequestLog(this.logDir, entry);
@@ -494,12 +480,16 @@ class Route {
     // service takes it.
     const own = this.provider ? prov.authHeaders(this.provider, this.key) : { Authorization: `Bearer ${this.key}` };
     const kept = Object.entries(headers).filter(([n]) => !HOP.has(n) && !(this.provider && prov.authNames.includes(n))).map(([n, v]) => `${n}: ${v}`);
-    const request = [`${method} ${upstreamPath} HTTP/1.1`, this.local || this.plain ? `Host: 127.0.0.1:${this.port}` : `Host: ${this.host}`,
+    const request = [`${method} ${upstreamPath} HTTP/1.1`, this.local || this.plain ? `Host: 127.0.0.1:${this.port}` : `Host: ${this.hostHeader}`,
       ...(this.local ? [] : Object.entries(own).map(([n, v]) => `${n}: ${v}`)), ...kept, `Content-Length: ${body.length}`, "Connection: close"].join("\r\n") + "\r\n\r\n";
     let up;
     try {
       if (this.local || this.plain) up = await connect("127.0.0.1", this.port);
-      else {
+      else if (this.own) {   // where the person said, private or public (looked up here, outside the sandbox)
+        const h = this.host.replace(/^\[|\]$/g, "");
+        const ip = isIp(h) ? h : (await dns.lookup(h)).address;
+        up = await connect(ip, this.port, this.tls ? { servername: isIp(h) ? undefined : h } : undefined);
+      } else {
         const ip = await resolvePublic(this.host, this.port);
         if (!ip) throw new Error(`${this.host} resolves to an address off the public internet`);
         up = await connect(ip, this.port, { servername: this.host });
@@ -678,6 +668,7 @@ function args(argv) {
     else if (k === "--provider") {   // --provider ID: another AI provider's route /ID/, from providers.json
       const id = argv[++i], p = prov.providers[id];
       if (!p) { console.error(`fallback-agent-net: no provider ${id} in providers.json`); process.exit(2); }
+      if (!prov.baseOf(id)) { console.error(`fallback-agent-net: no address kept for ${p.name} on this computer (AGENT_HOME/own-server)`); process.exit(2); }
       a.routes.push([`/${id}/`, prov.baseOf(id), prov.keyVar(id), p]);
     }
     else if (k === "--request-log") a.requestLog = argv[++i];

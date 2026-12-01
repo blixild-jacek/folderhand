@@ -37,6 +37,7 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 const { spawn, spawnSync } = require("child_process");
+const sys = require("./fallback-agent-os.js");
 
 const [folderArg, agentDir, command, commandArg] = process.argv.slice(2);
 if (!folderArg || !agentDir) { console.error("usage: fallback-agent-watch.js FOLDER AGENT_DIR [--status|--accept HASH|--pause]"); process.exit(2); }
@@ -126,7 +127,7 @@ function scan(dir) {   // relative path -> "mtime:size", the folder's own part a
 // ── Notifications, the run log ────────────────────────────────────────────────────────────────────────────────────
 function notify(text) {
   if (process.env.FALLBACK_AGENT_NO_NOTIFY === "1") return;
-  spawnSync("/usr/bin/osascript", ["-e", `display notification ${JSON.stringify(cut(text, 200))} with title ${JSON.stringify(NAMES.AGENT_TITLE)}`]);
+  sys.notify(NAMES.AGENT_TITLE, cut(text, 200));   // macOS's or Windows' own notice (fallback-agent-os.js)
 }
 function logRun(line) {
   fs.mkdirSync(RUNS, { recursive: true });
@@ -149,7 +150,10 @@ function runRule(rule, trigger, sites) {
     const prompt = `This is an automatic run of a rule in RULES.md, with nobody watching: don't ask questions; if something is ` +
       `missing or a site is refused, say so in your last message.\nRule: ${rule.heading}\nTriggered by: ${trigger}\n\n${rule.task}`;
     const started = Date.now();
-    const child = spawn(path.join(agentDir, "fallback-agent.sh"), ["run", prompt], {
+    // the agent's runner: fallback-agent.sh on a Mac, fallback-agent-win.js on this Bun on Windows
+    const [cmd, args] = sys.WIN ? [process.execPath, [path.join(agentDir, "fallback-agent-win.js"), "run", prompt]]
+      : [path.join(agentDir, "fallback-agent.sh"), ["run", prompt]];
+    const child = spawn(cmd, args, {
       cwd: FOLDER, env: { ...env, FALLBACK_AGENT_ROOT: FOLDER, FALLBACK_AGENT_ASK: "0", FALLBACK_AGENT_ALLOW: sites.map((s) => `${s}:443`).join(" ") },
       stdio: ["ignore", "pipe", "pipe"],
     });

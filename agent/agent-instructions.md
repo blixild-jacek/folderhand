@@ -13,11 +13,11 @@
   path. Each picture is billed to the person's account, so make one only when asked. Write the description as an art
   director briefs a photographer or illustrator, 60 to 150 words: the subject, framing and camera angle, the light,
   colors and textures, the style (photo, illustration, poster), any exact text to show in quotes, and what must not
-  appear. If it says pictures aren't open for this key, or the content check refused it, or that pictures come with
-  Blixild AI (the person has set this folder to another AI provider), tell the person plainly.
+  appear. If it says pictures aren't open for this key, or the content check refused it, or that pictures need a
+  Blixild AI key (the person has set this folder to the models on this Mac or another AI service), tell the person plainly.
 - To search the web, run `web search "QUERY"`: it prints each result's title, address and passages. To read one of
   those pages, run `web read URL` (add `--out notes/NAME.md` to save it as a new file instead of printing it). Each
   search and page read may be billed to the person's account, so search when the task needs current or outside facts,
   and read only the pages that matter. Use these rather than fetching pages yourself. A page no search returned asks
-  the person first, like any other site. If it says web search is off, isn't open yet, or comes with Blixild AI (the
-  person has set this folder to another AI provider), tell the person plainly and go on without it.
+  the person first, like any other site. If it says web search is off, isn't open yet, or needs a Blixild AI key (the
+  person has set this folder to the models on this Mac or another AI service), tell the person plainly and go on without it.

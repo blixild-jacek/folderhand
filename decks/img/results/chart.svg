@@ -1,26 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="600" height="430" viewBox="0 0 600 430">
-<rect width="100%" height="100%" fill="white"/>
-<text x="320" y="28" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#333">Monthly totals</text>
-<line x1="70" y1="370.0" x2="570" y2="370.0" stroke="#ddd"/>
-<text x="62" y="374.0" text-anchor="end" font-family="sans-serif" font-size="12" fill="#666">0</text>
-<line x1="70" y1="306.0" x2="570" y2="306.0" stroke="#ddd"/>
-<text x="62" y="310.0" text-anchor="end" font-family="sans-serif" font-size="12" fill="#666">1000</text>
-<line x1="70" y1="242.0" x2="570" y2="242.0" stroke="#ddd"/>
-<text x="62" y="246.0" text-anchor="end" font-family="sans-serif" font-size="12" fill="#666">2000</text>
-<line x1="70" y1="178.0" x2="570" y2="178.0" stroke="#ddd"/>
-<text x="62" y="182.0" text-anchor="end" font-family="sans-serif" font-size="12" fill="#666">3000</text>
-<line x1="70" y1="114.0" x2="570" y2="114.0" stroke="#ddd"/>
-<text x="62" y="118.0" text-anchor="end" font-family="sans-serif" font-size="12" fill="#666">4000</text>
-<line x1="70" y1="50.0" x2="570" y2="50.0" stroke="#ddd"/>
-<text x="62" y="54.0" text-anchor="end" font-family="sans-serif" font-size="12" fill="#666">5000</text>
-<line x1="70" y1="370" x2="570" y2="370" stroke="#333"/>
-<rect x="108.3" y="92.7" width="90" height="277.3" fill="#8C6E5A" rx="3"/>
-<text x="153.3" y="84.7" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#333">4333.20</text>
-<text x="153.3" y="392" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#333">2026-09</text>
-<rect x="275.0" y="110.6" width="90" height="259.4" fill="#8C6E5A" rx="3"/>
-<text x="320.0" y="102.6" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#333">4053.60</text>
-<text x="320.0" y="392" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#333">2026-10</text>
-<rect x="441.7" y="240.7" width="90" height="129.3" fill="#8C6E5A" rx="3"/>
-<text x="486.7" y="232.7" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#333">2020.45</text>
-<text x="486.7" y="392" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#333">2026-11</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420" font-family="Helvetica, Arial, sans-serif">
+<rect width="640" height="420" fill="white"/>
+<text x="320.0" y="28" text-anchor="middle" font-size="17" font-weight="bold" fill="#333">Monthly expense totals, 2026</text>
+<line x1="90" y1="340.0" x2="610" y2="340.0" stroke="#ddd"/>
+<text x="82" y="344.0" text-anchor="end" font-size="12" fill="#666">0</text>
+<line x1="90" y1="282.0" x2="610" y2="282.0" stroke="#ddd"/>
+<text x="82" y="286.0" text-anchor="end" font-size="12" fill="#666">1000</text>
+<line x1="90" y1="224.0" x2="610" y2="224.0" stroke="#ddd"/>
+<text x="82" y="228.0" text-anchor="end" font-size="12" fill="#666">2000</text>
+<line x1="90" y1="166.0" x2="610" y2="166.0" stroke="#ddd"/>
+<text x="82" y="170.0" text-anchor="end" font-size="12" fill="#666">3000</text>
+<line x1="90" y1="108.0" x2="610" y2="108.0" stroke="#ddd"/>
+<text x="82" y="112.0" text-anchor="end" font-size="12" fill="#666">4000</text>
+<line x1="90" y1="50.0" x2="610" y2="50.0" stroke="#ddd"/>
+<text x="82" y="54.0" text-anchor="end" font-size="12" fill="#666">5000</text>
+<line x1="90" y1="340" x2="610" y2="340" stroke="#999"/>
+<rect x="131.7" y="88.7" width="90" height="251.3" fill="#a0672f"/>
+<text x="176.7" y="80.7" text-anchor="middle" font-size="13" fill="#333">4,333.20</text>
+<text x="176.7" y="362" text-anchor="middle" font-size="14" fill="#333">September</text>
+<rect x="305.0" y="104.9" width="90" height="235.1" fill="#a0672f"/>
+<text x="350.0" y="96.9" text-anchor="middle" font-size="13" fill="#333">4,053.60</text>
+<text x="350.0" y="362" text-anchor="middle" font-size="14" fill="#333">October</text>
+<rect x="478.3" y="222.8" width="90" height="117.2" fill="#a0672f"/>
+<text x="523.3" y="214.8" text-anchor="middle" font-size="13" fill="#333">2,020.45</text>
+<text x="523.3" y="362" text-anchor="middle" font-size="14" fill="#333">November</text>
 </svg>

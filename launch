@@ -14,14 +14,12 @@
 #                                 (the app's bar has the same Undo)
 #   zsh FOLDER/start watch        24/7 mode while this window is open: the rules in the folder's RULES.md, once
 #                                 you accept them on this Mac (fallback-agent-watch.js)
-#   zsh FOLDER/start --folder DIR ...   any of these on another folder of the person's instead of FOLDER
 #   launch app                    what the double-click app (app) runs: no Terminal; the first start's questions on
 #                                 a page in the browser, the browser view with a bar (the folder, when it last saved,
 #                                 Rules, Stop), the rules on a page of their own, its own log (app.log)
-# The work folder: FOLDER, the one that holds
-# this agent, unless another is chosen: --folder from Terminal, or in the app the folder chosen on its first-start page
-# or with the bar's folder button (kept for this Mac in AGENT_HOME/folder). The agent's own part stays in FOLDER; the
-# work folder gets its conversations, its RULES.md and AGENTS.md.
+# The work folder:
+# FOLDER, the folder this one sits in. To work in another folder, copy this one into it and start it there. The agent's
+# own part stays in this folder; the work folder gets its conversations, its RULES.md and AGENTS.md.
 # The first start on a Mac asks the options and the person's Blixild AI key (kept in their Keychain, never in the
 # folder) and runs the quick check. Every start brings in the conversations saved in the folder by whoever used it
 # last, warns when someone else has it open, and saves this person's back when it stops (fallback-agent-tools.js
@@ -36,7 +34,7 @@ set -u
 AGENT=${0:A:h}            # FOLDER/.NAME/agent
 KIT=${AGENT:h}            # FOLDER/.NAME
 OWN=${KIT:h}              # the folder this agent came in: its app, start file and guide
-FOLDER=$OWN               # the work folder: this one unless another is chosen
+FOLDER=${OWN:h}           # the work folder: the folder this one sits in (one folder: Folderhand lives in the project folder)
 BLX=$AGENT; source "$AGENT/fallback-agent-env.zsh" || exit 2
 # The engine for this Mac's own processor, whatever this program runs as: on Apple silicon it is arm64 even when
 # something started it under Rosetta (a double-click did, until the app declared its architecture; uname then says
@@ -56,7 +54,6 @@ js() { BUN_BE_BUN=1 opencode "$@"; }
 export XDG_DATA_HOME=$AGENT_DATA_HOME
 export AI_KEY_ITEM AI_SITE   # for fallback-agent-tools.js key-save and the app's first-start page
 SETTINGS=$AGENT_HOME/settings
-CHOSEN=$AGENT_HOME/folder   # the app's work folder on this Mac, as last chosen on its page
 PASSED=$AGENT_HOME/fence-passed
 LOGS=$AGENT_LOGS
 mkdir -p "$AGENT_DATA_HOME" "${SETTINGS:h}" "$LOGS"
@@ -76,6 +73,19 @@ save_settings() {   # save_settings MODEL CONSOLE BROWSER SEARCH LOCAL [PROVIDER
   local line="MODEL=$1 CONSOLE=$2 BROWSER=$3 SEARCH=$4 LOCAL=$5"
   [[ ${6:-blixild} == blixild && ${7:-blixild} == blixild ]] || line+=" PROVIDER=$6 PROVIDERS=$7"
   print -r -- "$line" > "$SETTINGS"
+}
+# The app page's choices, as the door wrote them (setup.json on a first start, settings.json from Settings), saved:
+# the model, web search, the provider the agent starts with and those turned on (PROVIDERS local: the models on this Mac
+# alone, the provider then being ollama or lm-studio), local models too (Settings' box; a file without it keeps the
+# setting), the console off and the browser on as the app has them. They stay in choice.
+choices() {   # choices FILE
+  choice=("${(@f)$(F=$1 BUN_BE_BUN=1 opencode -e 'const s = JSON.parse(require("fs").readFileSync(process.env.F, "utf8"));
+    process.stdout.write([s.model, s.search ? 1 : 0, s.provider || "blixild", s.providers || s.provider || "blixild", s.local === undefined ? "" : (s.local ? 1 : 0)].join("\n"))')}")
+  # (providers are words of the catalog's ids, the servers' and local; anything else is Blixild AI's)
+  [[ ${choice[3]} =~ '^[a-z][a-z0-9-]*$' && ${choice[4]} =~ '^[a-z][a-z0-9-]*(,[a-z][a-z0-9-]*)*$' ]] || choice[3,4]=(blixild blixild)
+  LOCAL=0; [[ -r $SETTINGS ]] && source "$SETTINGS"
+  [[ -n ${choice[5]:-} ]] && LOCAL=${choice[5]}
+  save_settings ${choice[1]} 0 1 ${choice[2]} $LOCAL ${choice[3]} ${choice[4]}
 }
 
 # The options, this person's on this Mac (the models are opencode.json's own list; the first is the default).
@@ -100,23 +110,26 @@ options() {
     print "Mac's own memory ($(( $(sysctl -n hw.memsize) / 1073741824 )) GB here): a model needs enough of it, and answers slower than $AI_NAME." > /dev/tty
     print "Set its context length to 32k or more in Ollama's or LM Studio's settings: less is too short for the agent's work." > /dev/tty
     ask "Local models too?" N && LOCAL=1 || LOCAL=0
-    other_providers
+    (( LOCAL )) && local_only || other_providers
   fi
+  # Back on Blixild AI with another service's model kept from before: its first model instead.
+  [[ $PROVIDER == blixild && -z ${ids[(r)$MODEL]} ]] && MODEL=${ids[1]}
   (( CONSOLE || BROWSER )) || CONSOLE=1
   save_settings $MODEL $CONSOLE $BROWSER $SEARCH $LOCAL $PROVIDER $PROVIDERS
   local label=${names[${ids[(i)$MODEL]}]:-$MODEL}; [[ $PROVIDER == blixild ]] || label="$PROVIDER/$MODEL"
+  [[ $PROVIDERS == local ]] && label+=" on this Mac alone, no key"
   print "✓ $label, console ${${CONSOLE/1/on}/0/off}, browser ${${BROWSER/1/on}/0/off}, web search ${${SEARCH/1/on}/0/off}, local models ${${LOCAL/1/on}/0/off}"
 }
 
 # The key: the person's own, tested against the service it is for (Blixild AI's, or another provider's: key_step ID)
 # and saved in their Keychain (never on a command line).
 key_step() {
-  local id=${1:-blixild} key= code try name=$AI_NAME site=$AI_SITE how="sign in, then Copy API key" line
+  local id=${1:-blixild} key= code try name=$AI_NAME site=$AI_SITE how="sign in, then Copy API key" line f
   if [[ $id == blixild ]]; then
     if [[ -n ${BLIXILD_API_KEY:-} ]] && ask "Use the $AI_NAME key in BLIXILD_API_KEY?" Y; then key=$BLIXILD_API_KEY; fi
   else
-    for line in "${(@f)$(js "$AGENT/fallback-agent-tools.js" providers)}"; do
-      [[ ${line%%$'\t'*} == $id ]] && { name=${${line#*$'\t'}%%$'\t'*}; site=${line##*$'\t'}; how="make a key there"; }
+    for line in "${(@f)$(js "$AGENT/fallback-agent-tools.js" providers)}"; do   # id, name, site, kind
+      f=("${(@ps:\t:)line}"); [[ $f[1] == $id ]] && { name=$f[2]; site=$f[3]; how="make a key there"; }
     done
   fi
   for try in 1 2 3; do
@@ -138,20 +151,73 @@ key_step() {
   [[ -n $key ]] || { print -u2 "No working key: get one at $site, then start again."; return 1; }
   print "✓ the key works ($code models), saved in your Keychain"
 }
+# A server of the person's own (providers.json's own entry): its address, and its key if it asks for one (typed hidden),
+# asked for its models and kept (fallback-agent-tools.js own-save, which the app's page uses too); an address kept
+# before may be kept as it is.
+own_step() {
+  local address= key= out was= try
+  [[ -s $AGENT_HOME/own-server ]] && was=$(<"$AGENT_HOME/own-server")
+  (( yes )) && { [[ -n $was ]] || print -u2 "No address for your own server on this Mac."; [[ -n $was ]]; return; }
+  [[ -n $was ]] && ask "  Keep $was?" Y && return 0
+  for try in 1 2 3; do
+    print -n "  Its address (like http://192.168.1.40:8000/v1): " > /dev/tty; read -r address < /dev/tty
+    stty -echo < /dev/tty
+    print -n "  Its key, if it asks for one (Return for none): " > /dev/tty; read -r key < /dev/tty
+    stty echo < /dev/tty; print > /dev/tty
+    if out=$(print -r -- "$address"$'\n'"$key" | js "$AGENT/fallback-agent-tools.js" own-save); then print "✓ your server answers ($out models)"; return 0; fi
+    print "${(U)out[1]}${out[2,-1]}. Try again."
+  done
+  return 1
+}
 # Whether a provider's key is already in this Mac's Keychain (Blixild AI's may also be in BLIXILD_API_KEY).
-have_key() { [[ $1 == blixild ]] && { [[ -n ${BLIXILD_API_KEY:-} && $yes == 0 ]] || [[ -n $(agent_key) ]]; return; }; [[ -n $(provider_key $1) ]]; }
+# A server of the person's own (providers.json's entry "own") is ready when its address is kept (a key is optional);
+# the models on this Mac (local) need nothing.
+have_key() {
+  [[ $1 == local ]] && return 0
+  [[ $1 == blixild ]] && { [[ -n ${BLIXILD_API_KEY:-} && $yes == 0 ]] || [[ -n $(agent_key) ]]; return; }
+  [[ $1 == own ]] && { [[ -s $AGENT_HOME/own-server ]]; return; }
+  [[ -n $(provider_key $1) ]]
+}
+# What a provider turned on needs before a start: a server of the person's own its address, any other its key.
+provider_step() { [[ $1 == own ]] && { own_step; return; }; key_step $1; }
+
+# The models on this Mac alone (after a yes to local models): no AI service on the internet, so no key and no web search
+# or pictures; the model the agent starts with, from those Ollama and LM Studio offer now. Sets PROVIDER, PROVIDERS,
+# MODEL and SEARCH; 1 for no (or none to choose), and the other providers are asked next.
+local_only() {
+  local lines line n i mark
+  ask "Only the models on this Mac, with no AI service on the internet and no key (no web search or pictures then)?" N || return 1
+  if ! lines=$(js "$AGENT/fallback-agent-tools.js" models "$AGENT/opencode.json" local 2>&1); then
+    print -r -- "$lines" > /dev/tty; return 1
+  fi
+  lines=("${(@f)lines}")
+  print "\nModel to start with:" > /dev/tty
+  for i in {1..$#lines}; do
+    line=${lines[i]}; mark=; [[ $PROVIDERS == local && ${line%%$'\t'*} == $PROVIDER/$MODEL ]] && mark="   (now)"
+    print "  $i  ${line#*$'\t'}$mark" > /dev/tty
+  done
+  print -n "Choose 1-$#lines, Enter takes the first: " > /dev/tty; read -r n < /dev/tty
+  [[ $n == <1-> && $n -le $#lines ]] || n=1
+  line=${lines[n]%%$'\t'*}
+  PROVIDERS=local PROVIDER=${line%%/*} MODEL=${line#*/} SEARCH=0
+}
 
 # Other AI providers, beside Blixild AI's models: a yes for each one, its key (asked, tested against the service and saved in the
 # Keychain), then the model the agent starts with, from every provider turned on. Sets PROVIDER, PROVIDERS and MODEL.
 other_providers() {
-  local lines=("${(@f)$(js "$AGENT/fallback-agent-tools.js" providers)}") line id name site on=blixild choices=() n i mark names=()
-  for line in $lines; do names+=${${line#*$'\t'}%%$'\t'*}; done
-  print "\nOther AI providers: the agent can also use ${(j:, :)names} (each with your own key, billed by them), beside $AI_NAME's models." > /dev/tty
+  local lines=("${(@f)$(js "$AGENT/fallback-agent-tools.js" providers)}") line id name site kind f on=blixild choices=() n i mark names=()
+  for line in $lines; do f=("${(@ps:\t:)line}"); [[ $f[4] == own ]] || names+=$f[2]; done
+  print "\nOther AI providers: the agent can also use ${(j:, :)names} (each with your own key, billed by them), or a server of your own, beside $AI_NAME's models." > /dev/tty
   ask "Other AI providers too?" N || { PROVIDER=blixild PROVIDERS=blixild; return; }
   for line in $lines; do
-    id=${line%%$'\t'*} name=${${line#*$'\t'}%%$'\t'*} site=${line##*$'\t'}
-    ask "  $name (a key from $site)?" N || continue
-    have_key $id || key_step $id || continue
+    f=("${(@ps:\t:)line}"); id=$f[1] name=$f[2] site=$f[3] kind=$f[4]
+    if [[ $kind == own ]]; then   # a server of the person's own: an address, a key only if it asks for one
+      ask "  $name (any server that speaks the OpenAI API: vLLM, llama.cpp, Ollama, LiteLLM, on your network or the internet)?" N || continue
+      own_step || continue
+    else
+      ask "  $name (a key from $site)?" N || continue
+      have_key $id || key_step $id || continue
+    fi
     on+=,$id
   done
   ask "Keep $AI_NAME's models too?" Y || on=${on#blixild}; on=${on#,}
@@ -216,7 +282,7 @@ rollback() {
     print "Version $to has no rollback of its own: to come back to $was or newer, run the one line you installed with."
   fi
   if ask "Switch $AGENT_TITLE in this folder from $was to $to?" Y; then
-    for part in agent opencode licenses VERSION; do
+    for part in ${(f)"$(<"$AGENT/parts")"}; do   # (build.sh names them: the agent, its engines, Windows' runner, ...)
       [[ -e $prev/$part ]] || continue
       mv "$KIT/$part" "$swap" && mv "$prev/$part" "$KIT/$part" && mv "$swap" "$prev/$part" ||
         { print -u2 "The switch stopped at $part: send this line to $AI_NAME."; return 2; }
@@ -254,29 +320,38 @@ case ${1:-} in
   settings) options; exit 0 ;;
 esac
 tools=(js "$AGENT/fallback-agent-tools.js" folder)
-# Another folder of the person's, from Terminal: --folder DIR before the command. The same check as the app's chooser (fallback-agent-tools.js folder check).
-if [[ ${1:-} == --folder ]]; then
-  [[ -n ${2:-} ]] || { print -u2 "--folder: which folder?"; exit 2; }
-  why=$($tools check "$2") || { print -u2 "${2/#$HOME/~}: $why"; exit 2; }
-  FOLDER=${2:A}; shift 2
-fi
 # The app (the double-click Folderhand app runs `launch app`): no Terminal. It writes its own log, and the first start's questions are a page in the browser (the door's).
-# Its work folder is the one last chosen on this Mac, while that can still be used (a drive taken out or a folder
-# moved: this one, as the bar then shows).
 app=0
 if [[ ${1:-} == app ]]; then
   app=1; shift
   exec >> "$LOGS/app.log" 2>&1 < /dev/null
-  if [[ -s $CHOSEN ]]; then
-    chosen=$(<"$CHOSEN")
-    if why=$($tools check "$chosen"); then FOLDER=${chosen:A}; else print -r -- "the folder chosen before, $chosen, can't be used: $why"; fi
-  fi
   print -r -- "--- $(date '+%Y-%m-%d %H:%M:%S') ${FOLDER/#$HOME/~}"
 fi
-# Settings, key and the quick check done: what the agent starts with.
+# The work folder is the one Folderhand sits in; some places can't be one (the home folder, Desktop, Documents,
+# Downloads, Applications: fallback-agent-tools.js folder check), and then nothing starts.
+if ! why=$($tools check "$FOLDER"); then
+  print -u2 "$why"
+  (( app )) && /usr/bin/osascript -e "display dialog \"$why\" buttons {\"OK\"} default button \"OK\" with title \"$AGENT_TITLE\"" > /dev/null 2>&1
+  exit 2
+fi
+# Where this Folderhand was last used (fallback-agent-tools.js folder where: the project's ID, which travels with the
+# project folder). The same project, moved, renamed or back from someone else's computer: a normal start. A copy put
+# into another project: asked first, on the page or in the Terminal. A copy brings no conversations or rules: they live
+# in the folder it helps with, so the new folder has its own.
+copy_of=; was=$($tools where "$OWN" "$FOLDER"); [[ $was == copy$'\t'* ]] && copy_of=${was#copy$'\t'}
+note_where() { $tools where "$OWN" "$FOLDER" --note; }
+[[ -n $copy_of ]] || note_where
+copy_message="This copy was last used in ${copy_of/#$HOME/~}. Start fresh here?"
+# Settings, key and the quick check done: what the agent starts with. On the models on this Mac alone, the model chosen
+# must be there now (Ollama or LM Studio running, the model in it, its context long enough): when it isn't, 1 with the
+# reason in plain words in why, said here rather than by opencode at the first question.
 settled() {
+  why=
   quick_step || return 1
   LOCAL=0 SEARCH=0 PROVIDER=blixild PROVIDERS=blixild; source "$SETTINGS"   # (settings from before 0.4.0 have no LOCAL, from before 0.6.0 no provider)
+  if [[ $PROVIDERS == local ]] && ! why=$(js "$AGENT/fallback-agent-tools.js" local-check "$PROVIDER/$MODEL"); then
+    [[ -n $why ]] || why="$AGENT_TITLE couldn't look at the models on this Mac."; return 1
+  fi
   # web search where the person said yes: the network filter lets the agent's `web` command through to the service;
   # the AI providers turned on and the one the agent starts with
   export FALLBACK_AGENT_LOCAL=$LOCAL FALLBACK_AGENT_SEARCH=$SEARCH FALLBACK_AGENT_PROVIDERS=$PROVIDERS FALLBACK_AGENT_CHOICE=$PROVIDER/$MODEL
@@ -293,8 +368,8 @@ if (( ! app )); then
   fi
   # a key for each AI provider turned on (Blixild AI's only where the settings say Blixild AI)
   PROVIDERS=blixild; source "$SETTINGS"
-  for id in ${(s:,:)PROVIDERS}; do have_key $id || key_step $id || exit 1; done
-  settled || exit 1
+  for id in ${(s:,:)PROVIDERS}; do have_key $id || provider_step $id || exit 1; done
+  settled || { [[ -n $why ]] && print -u2 -- "$why Then start again, or choose another model: zsh start settings"; exit 1; }
 fi
 if [[ ${1:-} == watch ]]; then
   export FALLBACK_AGENT_ROOT=$FOLDER
@@ -332,7 +407,10 @@ if (( app )) && [[ -s $opened ]] && curl -s -o /dev/null -m 2 "${$(<"$opened")%%
   [[ ${FALLBACK_AGENT_NO_OPEN:-0} == 1 ]] || open "$(<"$opened")"
   exit 0
 fi
-if (( ! app )); then take_folder || exit 0; fi
+if (( ! app )); then
+  if [[ -n $copy_of ]]; then ask "$copy_message" Y || exit 0; note_where; fi
+  take_folder || exit 0
+fi
 web= door= appdir= watcher= switch_to=
 below() { local p; for p in $(pgrep -P $1); do below $p; print $p; done; }
 leave() {
@@ -344,9 +422,8 @@ leave() {
   if (( taken )); then hist snap close; $tools push "$FOLDER"; $tools unlock "$FOLDER"; fi   # (hist: the task under way, if any, ends here)
   [[ -n $appdir ]] && command rm -f "$opened"
   [[ $appdir == */fallback-agent-run.* ]] && command rm -rf "$appdir"   # the app's run folder (status, choices, stop)
-  # The bar's "Open another folder": kept for this Mac, then the app again, on that folder.
+  # Settings saved: the app again, on the same folder.
   if [[ -n $switch_to ]]; then
-    print -r -- "$switch_to" > "$CHOSEN"
     /bin/zsh "$AGENT/launch" app < /dev/null > /dev/null 2>&1 &!
   fi
 }
@@ -406,40 +483,35 @@ if (( app )); then
   # The start's own folder (fallback-agent-run.*: the sandbox keeps the agent out of it): the launcher's status for the
   # page, the page's choices for the launcher, the rules' state, the bar's choice of another folder.
   appdir=$(mktemp -d -t fallback-agent-run) || exit 2
-  st() { print -r -- "{\"state\":\"$1\",\"message\":\"${2:-}\",\"page\":\"${3:-}\",\"model\":\"${MODEL:-}\",\"provider\":\"${PROVIDER:-blixild}\"}" > "$appdir/status.tmp" &&
+  st() { print -r -- "{\"state\":\"$1\",\"message\":\"${2:-}\",\"page\":\"${3:-}\",\"model\":\"${MODEL:-}\",\"provider\":\"${PROVIDER:-blixild}\",\"providers\":\"${PROVIDERS:-blixild}\",\"local\":${LOCAL:-0}}" > "$appdir/status.tmp" &&
          mv -f "$appdir/status.tmp" "$appdir/status.json"; }
   setup=1
   if [[ -r $SETTINGS ]]; then   # settings made, and a key for each AI provider turned on: no first-start page
     PROVIDERS=blixild; source "$SETTINGS"; setup=0
     for id in ${(s:,:)PROVIDERS}; do have_key $id || setup=1; done
   fi
-  (( setup )) && st setup || st checking "Checking the sandbox on this computer (about 20 seconds)..."
+  if [[ -n $copy_of ]]; then st copy "$copy_message"
+  elif (( setup )); then st setup
+  else st checking "Checking the sandbox on this computer (about 20 seconds)..."; fi
   start_door
   up "$view" $door || exit 2
   mkdir -p "${opened:h}" && print -r -- "$page" > "$opened" && chmod 600 "$opened"
   [[ ${FALLBACK_AGENT_NO_OPEN:-0} == 1 ]] || open "$page"
   print "$AGENT_TITLE: the browser view is at ${page%%\?*}"
+  if [[ -n $copy_of ]]; then   # a copy: the page asks; yes starts here fresh, no (Stop) ends this start
+    until [[ -e $appdir/fresh ]]; do kill -0 $door 2> /dev/null || exit 0; sleep 0.5; done
+    note_where; copy_of=
+    if (( setup )); then st setup; else st checking "Checking the sandbox on this computer (about 20 seconds)..."; fi
+  fi
   if (( setup )); then   # the page's choices; the key went from the page to the keychain, through the door
     until [[ -s $appdir/setup.json ]]; do kill -0 $door 2> /dev/null || exit 0; sleep 0.5; done
-    choice=("${(@f)$(F=$appdir/setup.json BUN_BE_BUN=1 opencode -e 'const s = JSON.parse(require("fs").readFileSync(process.env.F, "utf8")); process.stdout.write([s.model, s.search ? 1 : 0, s.provider || "blixild", s.folder].join("\n"))')}")
-    LOCAL=0; [[ -r $SETTINGS ]] && source "$SETTINGS"
-    # (the provider is a word of the catalog's ids; the folder last, as its name may hold a line break)
-    [[ ${choice[3]} =~ '^[a-z][a-z0-9]*$' ]] || choice[3]=blixild
-    chosen_folder=${(F)choice[4,-1]}
-    save_settings ${choice[1]} 0 1 ${choice[2]} $LOCAL ${choice[3]} ${choice[3]}
-    # The folder chosen on the page (the door checked it), kept for this Mac; the page's address follows it.
-    if [[ -n $chosen_folder ]] && $tools check "$chosen_folder" > /dev/null; then
-      print -r -- "$chosen_folder" > "$CHOSEN"
-      if [[ $chosen_folder != $FOLDER ]]; then
-        command rm -f "$opened"; FOLDER=$chosen_folder; opened=$(opened_for "$FOLDER"); page_for
-        print -r -- "$page" > "$opened" && chmod 600 "$opened"
-      fi
-    fi
+    choices "$appdir/setup.json"
     st checking "Checking the sandbox on this computer (about 20 seconds)..."
   fi
   take_folder || { st failed "$AGENT_TITLE didn't open the folder: someone else has it open."; sleep 3; exit 0; }
   if ! settled; then
-    st failed "The sandbox check didn't pass on this computer, so $AGENT_TITLE won't start. Send its log to $AI_NAME: ~/${LOGS#$HOME/}/app.log"
+    [[ -n $why ]] && st failed "$why Then double-click $AGENT_TITLE again." ||
+      st failed "The sandbox check didn't pass on this computer, so $AGENT_TITLE won't start. Send its log to $AI_NAME: ~/${LOGS#$HOME/}/app.log"
     wait $door; exit 1
   fi
   st starting "Starting $AGENT_TITLE..."
@@ -458,12 +530,8 @@ if (( app )); then
   watcher=$!
   st ready "" "$path_"
   wait $door   # Stop on the page, nothing open for 30 minutes (and no rules on), or another folder chosen
-  [[ -s $appdir/switch ]] && switch_to=$(<"$appdir/switch")
   if [[ -s $appdir/settings.json ]]; then   # the page's Settings: kept, then the app starts again on this folder with them
-    new=("${(@f)$(F=$appdir/settings.json BUN_BE_BUN=1 opencode -e 'const s = JSON.parse(require("fs").readFileSync(process.env.F, "utf8")); process.stdout.write([s.model, s.search ? 1 : 0, s.provider || "blixild"].join("\n"))')}")
-    LOCAL=0; [[ -r $SETTINGS ]] && source "$SETTINGS"
-    [[ ${new[3]} =~ '^[a-z][a-z0-9]*$' ]] || new[3]=blixild
-    save_settings ${new[1]} 0 1 ${new[2]} $LOCAL ${new[3]} ${new[3]}
+    choices "$appdir/settings.json"
     switch_to=$FOLDER
   fi
   exit 0

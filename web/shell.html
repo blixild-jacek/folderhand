@@ -28,7 +28,7 @@ folder's files on the right, which open in the Mac's own apps. The names are fil
   .brand { display: flex; align-items: center; gap: 9px; font: 800 17px var(--sans); letter-spacing: -0.01em; margin-right: 6px; }
   .brand svg { display: block; }
   .tab { display: none; border: 0; background: transparent; padding: 6px 10px; font: 600 13px var(--sans); color: var(--barText); }
-  #folder { border: 0; background: transparent; font: 400 15px var(--serif); color: #c9d1cb; text-decoration: underline dotted; text-underline-offset: 4px;
+  #folder { border: 0; background: transparent; font: 400 15px var(--serif); color: #c9d1cb;
     padding: 4px 6px; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #saved { font: 500 13px var(--sans); color: #9fb0a5; }
   .grow { flex: 1; }
@@ -81,7 +81,7 @@ folder's files on the right, which open in the Mac's own apps. The names are fil
   <header>
     <div class="brand"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M0 0H13L18 5H32V32H0Z" fill="#5DCAA5"/></svg>@TITLE@</div>
     <button class="tab" id="tab-left">Conversations</button><button class="tab" id="tab-right">Files</button>
-    <button id="folder" title="Open another folder">@FOLDER@</button>
+    <span id="folder" title="The folder @TITLE@ works in">@FOLDER@</span>
     <span id="saved"></span>
     <span class="grow"></span>
     <button class="hbtn" id="rules"><span class="dot"></span><span id="rules-text">Rules</span></button>
@@ -96,9 +96,9 @@ folder's files on the right, which open in the Mac's own apps. The names are fil
     </aside>
     <section id="chat"></section>
     <aside id="files">
-      <div class="colhead"><h2>Files</h2><button class="small" id="reveal" title="Show this folder in Finder">Open in Finder</button></div>
+      <div class="colhead"><h2>Files</h2><button class="small" id="reveal" title="Show this folder in @FILER@">Open in @FILER@</button></div>
       <div class="crumbs" id="crumbs"></div>
-      <div class="hint">Click a file to open it with your Mac's own app.</div>
+      <div class="hint">Click a file to open it with @OWNAPP@.</div>
       <div id="toast" role="status"></div>
       <div class="list" id="file-list"></div>
     </aside>

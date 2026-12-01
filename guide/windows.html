@@ -1,0 +1,177 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- guide/windows.html   Folderhand on Windows, getting started: what a Windows computer needs, the start by
+     double-click, working in it, how it keeps you safe there, what is tested and what isn't (Folderhand 0.8.0). Printed
+     to PDF by guide/windows-pdf.py. Facts from windows-test/WINDOWS-MXC-TEST-2026-11-28.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folderhand on Windows</title>
+<link rel="stylesheet" href="../brand/fonts.css">
+<style>
+  :root { --green: #0F6E56; --ink: #1d2422; --muted: #5b6763; --line: #d9e2df; --soft: #eef5f2; --warn: #8a5a00; --warnbg: #fff6e0; }
+  @page { size: A4; margin: 18mm 17mm 18mm 17mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 11pt/1.5 'Newsreader', Georgia, serif; }
+  h1, h2, h3, .label, th, .pill, .foot { font-family: 'Bricolage Grotesque', system-ui, sans-serif; }
+  h1 { font-size: 26pt; line-height: 1.1; margin: 10mm 0 3mm; letter-spacing: -0.01em; }
+  h2 { font-size: 14.5pt; margin: 9mm 0 2.5mm; color: var(--green); break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 5mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  a { color: var(--green); text-decoration: underline; text-underline-offset: 2px; word-break: break-word; }
+  .logo { height: 11mm; }
+  .lede { font-size: 13pt; color: var(--muted); max-width: 150mm; }
+  .pill { display: inline-block; font-size: 8.5pt; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+          padding: 1mm 2.5mm; border-radius: 99px; background: var(--soft); color: var(--green); }
+  .pill.warn { background: var(--warnbg); color: var(--warn); }
+  .box { border: 1px solid var(--line); border-radius: 3mm; padding: 4mm 5mm; margin: 3mm 0 4mm; break-inside: avoid; }
+  .box.warn { border-color: #ecd59a; background: var(--warnbg); }
+  .box.soft { background: var(--soft); border-color: transparent; }
+  ol, ul { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin: 0 0 1.5mm; }
+  code, kbd { font: 9.5pt/1.4 ui-monospace, Menlo, Consolas, monospace; background: #f3f5f4; border-radius: 1mm; padding: 0.2mm 1.2mm; }
+  pre { font: 9pt/1.45 ui-monospace, Menlo, Consolas, monospace; background: #f3f5f4; border-radius: 2mm; padding: 3mm 4mm;
+        white-space: pre-wrap; margin: 2mm 0 3mm; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 10pt; }
+  tr { break-inside: avoid; }
+  th { text-align: left; font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+  th, td { padding: 1.6mm 2mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.ok { color: var(--green); font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; white-space: nowrap; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .foot { margin-top: 10mm; padding-top: 3mm; border-top: 1px solid var(--line); font-size: 8.5pt; color: var(--muted); }
+  .break { break-before: page; }
+  figure { margin: 3mm 0 5mm; break-inside: avoid; }
+  figure img { display: block; border: 1px solid var(--line); border-radius: 2mm; max-width: 100%; }
+  figure.tall img { width: 78mm; } figure.wide img { width: 110mm; }
+  figcaption { font-size: 9pt; color: var(--muted); margin-top: 1.5mm; }
+  .side { display: grid; grid-template-columns: 80mm 1fr; gap: 6mm; align-items: start; }
+  @media screen and (max-width: 600px) { .side { grid-template-columns: 1fr; } }
+  @media screen { body { max-width: 180mm; margin: 0 auto; padding: 12mm 16px; } }
+  @media screen and (max-width: 600px) { .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<img class="logo" src="../brand/folderhand-logo.svg" alt="Folderhand">
+<h1>Folderhand on Windows</h1>
+<p class="lede">Getting started: what your computer needs, how to start it, how to work with it, and how it keeps your
+files safe.</p>
+<p><span class="pill">Folderhand 0.8.0</span>&nbsp; <span class="pill warn">Preview, 30 November 2026</span></p>
+
+<div class="box warn">
+  <p><strong>Where it stands.</strong> Folderhand now starts on Windows with a double-click, in Windows' own sandbox. We
+  tested it end to end on Windows 11 on ARM, in a virtual machine, with a stand-in for the AI service. Still to try: a
+  real Blixild AI key on Windows, an Intel/AMD Windows computer, and the full rules check of the Windows side (section 6).</p>
+</div>
+
+<h2>1. What you need</h2>
+<div class="two">
+  <div class="box">
+    <h3>Windows 11, version 25H2 or newer</h3>
+    <p>Folderhand keeps the agent in Windows' own sandbox, which first came in <strong>build 26200.9278</strong>. To see
+    your build, press <kbd>Win</kbd>&nbsp;+&nbsp;<kbd>R</kbd>, type <code>winver</code>, press Enter. If yours is lower,
+    run Windows Update first. A standard account is enough: nothing needs an administrator, and nothing is installed.</p>
+  </div>
+  <div class="box">
+    <h3>A Blixild AI key</h3>
+    <p>The agent thinks with Blixild AI's models. Get your key at <a href="https://ai.blixild.com">ai.blixild.com</a>:
+    sign in, then <em>Copy API key</em>. Folderhand keeps it in Windows' Credential Manager, never in the folder, and the
+    agent itself never sees it. You can also use OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter with your own key.</p>
+  </div>
+</div>
+
+<h2>2. Start it</h2>
+<div class="side">
+  <figure class="tall"><img src="img/windows-first-start.png" alt="Folderhand's first-start page on Windows: the AI service, the model and the key">
+    <figcaption>The first-start page, on Windows 11.</figcaption></figure>
+  <div>
+    <ol>
+      <li><strong>Unzip the Folderhand folder into the folder you want help with</strong>, for example
+        Documents\Bakery. Folderhand works only in the folder that holds it, and refuses your user folder, Desktop,
+        Documents and Downloads themselves. The project folder, Folderhand inside it, is the same on a Mac and on
+        Windows: send it to someone, or share it through OneDrive, Dropbox or any sync service, and back. To use
+        Folderhand on another project, copy the Folderhand folder into that project: it notices the copy and asks
+        "Start fresh here?" before it starts.</li>
+      <li><strong>Double-click <code>Folderhand.cmd</code></strong> in it. Windows may say it protected your computer from
+        a file from the internet: choose <em>More info</em>, then <em>Run anyway</em>. Folderhand starts with no window of
+        its own and opens a page in your browser.</li>
+      <li><strong>On the first-start page</strong>, choose the AI service and the model, and paste your key. Then
+        <em>Start</em>.</li>
+      <li>Folderhand checks the sandbox on your computer (about 20 seconds, the first time only). If a wall doesn't hold,
+        it doesn't start, and says so.</li>
+      <li>The view opens: your conversations on the left, the chat in the middle, the folder's files on the right. Click
+        a file to open it with its own app.</li>
+    </ol>
+  </div>
+</div>
+
+<h2>3. Work with it</h2>
+<ul>
+  <li><strong>Say what you need</strong> in the box at the bottom, for example "Put the receipts in this folder into one
+    spreadsheet, a row each." You see each step as it works: the files it reads, the commands it runs, its answer.</li>
+  <li><strong>When it wants a site</strong>, Windows asks you first, saying who asked and why. Allow it once, for the
+    session, or deny it. Nothing reaches the internet any other way.</li>
+  <li><strong>Undo last task</strong>, at the top of the view, puts back the files the last task changed or removed.
+    Undo it again for the task before.</li>
+  <li><strong>Stop</strong> ends Folderhand. Your conversations are saved in the folder, in <code>Conversations</code>,
+    as you work and when you stop.</li>
+</ul>
+<figure class="wide"><img src="img/windows-network-question.png" alt="Windows dialog: Folderhand wants to connect to example.com, with Deny, Allow once and Allow this session">
+  <figcaption>The question before a site, on Windows: the site, who asked, the agent's own words, and your choice.</figcaption></figure>
+
+<h2 class="break">4. How it keeps your files safe on Windows</h2>
+<table>
+  <tr><th>The agent</th><th>On Windows</th><th>Tested</th></tr>
+  <tr><td>reads and writes in your work folder</td><td>yes</td><td class="ok">Passed</td></tr>
+  <tr><td>writes anywhere else, or reads your Desktop</td><td>refused by Windows</td><td class="ok">Refused</td></tr>
+  <tr><td>changes its own program, rules, the Folderhand folder or the folder's history</td><td>refused by Windows</td><td class="ok">Refused</td></tr>
+  <tr><td>goes to a site by itself</td><td>only through Folderhand's filter, which asks you</td><td class="ok">Refused</td></tr>
+  <tr><td>reaches other programs on your computer</td><td>no: every connection lands on the filter</td><td class="ok">Refused</td></tr>
+  <tr><td>sees your key</td><td>no: the filter adds it on the way out</td><td class="ok">Passed</td></tr>
+  <tr><td>deletes a file in your work folder</td><td>possible; <strong>Undo</strong> brings it back</td><td class="ok">Undone</td></tr>
+</table>
+<div class="box soft">
+  <h3>Two differences from the Mac</h3>
+  <p><strong>Deletes.</strong> On a Mac the agent can't delete anything in your folder. Windows' sandbox can't forbid that:
+  it allows a folder read and written, read only, or not at all. So on Windows Undo is the safety net. Before each task
+  Folderhand keeps a copy of the folder's files, out of the agent's reach, and Undo puts them back.</p>
+  <p><strong>The chat.</strong> Windows' sandbox lets nothing outside it reach a program inside, which is what keeps the
+  agent in. So on Windows the middle column is Folderhand's own chat, each message one task in the sandbox, instead of
+  the fuller view a Mac shows.</p>
+</div>
+
+<h2>5. What we tested</h2>
+<p>In a Windows 11 virtual machine (25H2, build 26200.9974, ARM64, a standard user signed in), with the folder built,
+zipped and unzipped as you get it:</p>
+<ul>
+  <li>The sandbox's walls: 12 of 12 attempts to get past them failed as they should; the 20-second check at the first
+    start, 7 of 7.</li>
+  <li>The app from start to Stop: 15 of 15. It starts, opens the view, answers a message through the sandbox and the
+    filter, lists, reads back and saves the conversation, stops leaving nothing running, and Undo brings back a file the
+    agent deleted.</li>
+  <li><code>Folderhand.cmd</code> opens the first-start page; the question before a site shows and takes your answer.</li>
+</ul>
+
+<h2>6. Not tested yet</h2>
+<ul>
+  <li>A real Blixild AI key on Windows (the tests used a stand-in for the service).</li>
+  <li>An Intel or AMD Windows computer (the folder carries its engine; only ARM was tried).</li>
+  <li>The "Windows protected your PC" message for a folder downloaded from the internet: Folderhand isn't signed with a
+    Windows certificate yet.</li>
+  <li>The full rules check of the Windows side, which each Folderhand version passes before it ships.</li>
+  <li>Windows 10, and Windows 11 before 25H2: Folderhand needs Windows' sandbox and won't start without it.</li>
+</ul>
+
+<h2>7. Help</h2>
+<p>Folderhand is made by Blixild. For a key, your account and questions: <a href="https://ai.blixild.com">ai.blixild.com</a>.
+What Folderhand carries for Windows, each checked against its published checksum: opencode 1.14.33
+(<a href="https://github.com/anomalyco/opencode/releases/tag/v1.14.33">github.com/anomalyco/opencode</a>) and Microsoft's
+sandbox runner (<a href="https://www.npmjs.com/package/@microsoft/mxc-sdk">@microsoft/mxc-sdk 1.1.0</a>, MIT licence;
+source at <a href="https://github.com/microsoft/mxc">github.com/microsoft/mxc</a>).</p>
+
+<p class="foot">Folderhand on Windows, getting started. Folderhand 0.8.0, preview of 30 November 2026. Folderhand is
+licensed under Apache 2.0.</p>
+</body>
+</html>

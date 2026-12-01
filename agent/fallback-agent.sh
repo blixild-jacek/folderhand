@@ -37,8 +37,8 @@
 # sites a person accepted in RULES.md, for the 24/7 mode's runs, fallback-agent-watch.js), FALLBACK_AGENT_LOCAL=1 (local
 # models: Ollama's and LM Studio's on this Mac too, through the filter; the kit's settings turn it on),
 # FALLBACK_AGENT_SEARCH=1 (the service's web search, billed to the key: the filter's --web; the kit's settings turn it
-# on), FALLBACK_AGENT_PROVIDERS (the AI providers turned on, comma-separated ids, "blixild" among them or not: the
-# kit's settings; Blixild AI alone when not set) with FALLBACK_AGENT_CHOICE (provider/model the agent starts with),
+# on), FALLBACK_AGENT_PROVIDERS (the AI providers turned on, comma-separated ids, "blixild" among them or not, "local"
+# for the models on this Mac: the kit's settings; Blixild AI alone when not set) with FALLBACK_AGENT_CHOICE (provider/model the agent starts with),
 # FALLBACK_AGENT_PROVIDER_PORT_ID (check.sh only: that provider's service is a stand-in on that port of this Mac),
 # FALLBACK_AGENT_API_PORT (check.sh only: the model route goes to a stand-in for the service on that port of
 # this Mac, plain HTTP and no key, as a local model's route does). --rules-id prints what the gate compares.
@@ -61,7 +61,7 @@ DONE_LINE="When the whole task is done, end your last message with a line that s
 rules_id() {
   print -r -- "opencode $(opencode --version 2>/dev/null) rules $({ print -r -- "$AGENT_TITLE"; cat "$BLX/opencode.json" \
     "$BLX/fallback-agent.sb" "$BLX/fallback-agent-net.js" "$BLX/fallback-agent.sh" "$BLX/fallback-agent-env.zsh" \
-    "$BLX/profile.zsh" "$BLX/opencode-quiet.zsh" "$BLX/shims/git" "$BLX/providers.json" "$BLX/fallback-agent-providers.js" "$SAFEHOUSE"; } | shasum -a 256 | cut -c1-12)"
+    "$BLX/profile.zsh" "$BLX/opencode-quiet.zsh" "$BLX/shims/git" "$BLX/providers.json" "$BLX/fallback-agent-providers.js" "$BLX/fallback-agent-os.js" "$BLX/service.env" "$SAFEHOUSE"; } | shasum -a 256 | cut -c1-12)"
 }
 if [[ ${1:-} == --rules-id ]]; then rules_id; exit 0; fi
 
@@ -83,15 +83,17 @@ if [[ ${FALLBACK_AGENT_GATE:-1} != 0 ]]; then
 fi
 # The AI providers turned on (the kit's settings: Blixild AI and/or the others of providers.json, each with the person's
 # own key from the Keychain). Blixild AI's key is needed only where it is turned on; another provider's goes to the
-# network filter alone (its environment), never to the sandbox.
+# network filter alone (its environment), never to the sandbox. A provider with no key kept here gets an empty one: the
+# filter refuses to start where its provider needs a key (providers.json's keyOptional says which: a server of the
+# person's own may ask for none), and says so in net-errors.log, shown below.
 providers=(${(s:,:)${FALLBACK_AGENT_PROVIDERS:-blixild}})
+# "local" among them: the models on this Mac (Ollama, LM Studio), which need no key: the filter's routes to them, as
+# with FALLBACK_AGENT_LOCAL=1. Alone, no AI service on the internet is turned on and no key is needed at all.
+(( ${providers[(Ie)local]} )) && FALLBACK_AGENT_LOCAL=1
+providers=(${providers:#local})
 blixild=; (( ${providers[(Ie)blixild]} )) && blixild=1
 provider_env=()
-for id in ${providers:#blixild}; do
-  key=$(provider_key $id)
-  [[ -n $key ]] || { print -u2 "$AGENT_NAME: no key for $id in the Keychain (${AGENT_KEY_PREFIX}$id)"; exit 2; }
-  provider_env+=(FOLDERHAND_KEY_${(U)id}=$key)
-done
+for id in ${providers:#blixild}; do provider_env+=(FOLDERHAND_KEY_${(U)id}=$(provider_key $id)); done
 if [[ -n $blixild ]]; then
   [[ -n ${BLIXILD_API_KEY:-} ]] || BLIXILD_API_KEY=$(agent_key)
   [[ -n $BLIXILD_API_KEY ]] || { print -u2 "$AGENT_NAME: no $AI_NAME key in the Keychain ($AI_KEY_ITEM)"; exit 2; }
@@ -155,7 +157,7 @@ env $provider_env BUN_BE_BUN=1 opencode "$BLX/fallback-agent-net.js" --port-file
   --deny-quiet registry.npmjs.org:443 $allow $ask > /dev/null 2>> "$LOGS/net-errors.log" &
 net_pid=$!
 for i in {1..50}; do [[ -s $work/port ]] && break; sleep 0.1; done
-[[ -s $work/port ]] || { print -u2 "$AGENT_NAME: the network filter didn't start"; exit 2; }
+[[ -s $work/port ]] || { print -u2 "$AGENT_NAME: the network filter didn't start: $(tail -1 "$LOGS/net-errors.log" 2> /dev/null)"; exit 2; }
 port=$(<"$work/port")
 # The folder's top files a person opens (build.sh's agent/top-files: start, the guide, the app), never written, in the
 # work folder and in the folder that holds the agent (they differ when the app works on a folder of the person's).
@@ -168,7 +170,14 @@ if [[ -f $BLX/top-files ]]; then
   done
 fi
 tops=${tops//\\/\\\\}; tops=${tops//&/\\&}; tops=${tops//|/\\|}   # as sed's replacement text
-sed -e "s|@PORT@|$port|g" -e "s|@BLX@|$BLX|g" -e "s|@NAME@|$AGENT_NAME|g" -e "s|@TOPFILES@|$tops|g" \
+# The kit folder this agent came in (FOLDER/.NAME/agent: the folder holding the app and start file) is never written
+# either; anywhere else (the archive's own use) there is none, and the rule names a path that doesn't exist.
+own=/var/empty/no-kit-folder; [[ ${BLX:h:t} == $AGENT_PART ]] && own=${BLX:h:h}
+# Its searches (opencode's grep and glob run ripgrep) skip that folder when it sits directly in the work folder: it is
+# the app, not the person's files. The glob is anchored to the work folder, so a folder of the same name deeper in
+# stays searchable.
+rg_conf=; if [[ ${own:h} == $root ]]; then rg_conf=$work/rg.conf; printf '%s\n' "--glob=!/${own:t}" "--glob=!/${own:t}/**" > "$rg_conf"; fi
+sed -e "s|@PORT@|$port|g" -e "s|@BLX@|$BLX|g" -e "s|@OWN@|$own|g" -e "s|@NAME@|$AGENT_NAME|g" -e "s|@TOPFILES@|$tops|g" \
   "$BLX/fallback-agent.sb" > "$work/rules.sb"
 
 # Read-only outside the work folder: this folder (search_engines.py, when the work folder is elsewhere) and the
@@ -190,20 +199,24 @@ pass+=,OPENCODE_DISABLE_DEFAULT_PLUGINS,OPENCODE_DISABLE_PROJECT_CONFIG
 # The password of opencode's server (`web`/`serve`) where the caller set one: the kit's browser view makes a new one at
 # every start. The agent's own commands can't use it: the sandbox lets them connect to the network filter only.
 pass+=,OPENCODE_SERVER_PASSWORD,LOCAL_OLLAMA_BASE,LOCAL_LMSTUDIO_BASE
+pass+=,RIPGREP_CONFIG_PATH
 pass+=,HTTPS_PROXY,https_proxy,HTTP_PROXY,http_proxy,ALL_PROXY,all_proxy,NO_PROXY,no_proxy
 cd "$root" || exit 2
 
 # opencode in the sandbox. Safehouse also reads SAFEHOUSE_* from the environment, which could widen it: cleared here,
 # workdir settings off. The key it gets is a placeholder: the filter's model route puts the real one in. The search
-# pool's address only where the profile turns the pool on.
+# pool's address only where the profile turns the pool on. The routes' variables the caller's environment may hold
+# are cleared first and set again only for what this start turns on: --env-pass would otherwise hand the sandbox the
+# caller's own (a BLIXILD_API_BASE of the person's shell, on the models on this Mac alone, 1 Dec 2026).
 sandboxed() {
   local program=(opencode)
   [[ ${FALLBACK_AGENT_EXEC:-0} == 1 ]] && program=()
   env -u SAFEHOUSE_ADD_DIRS -u SAFEHOUSE_ADD_DIRS_RO -u SAFEHOUSE_ENV_PASS -u SAFEHOUSE_WORKDIR \
+    -u BLIXILD_API_KEY -u BLIXILD_API_BASE -u BLIXILD_SEARCH_POOL -u LOCAL_OLLAMA_BASE -u LOCAL_LMSTUDIO_BASE \
     SAFEHOUSE_TRUST_WORKDIR_CONFIG=0 \
     ${blixild:+BLIXILD_API_KEY=$PLACEHOLDER} ${blixild:+BLIXILD_API_BASE=$proxy/blixild/v1} ${pool:+BLIXILD_SEARCH_POOL=$proxy/search-pool} \
     ${local_models:+LOCAL_OLLAMA_BASE=$proxy/ollama/v1} ${local_models:+LOCAL_LMSTUDIO_BASE=$proxy/lmstudio/v1} \
-    XDG_CONFIG_HOME=$work/config ${AGENT_DATA_HOME:+XDG_DATA_HOME=$AGENT_DATA_HOME} \
+    XDG_CONFIG_HOME=$work/config ${AGENT_DATA_HOME:+XDG_DATA_HOME=$AGENT_DATA_HOME} ${rg_conf:+RIPGREP_CONFIG_PATH=$rg_conf} \
     HTTPS_PROXY=$proxy https_proxy=$proxy HTTP_PROXY=$proxy http_proxy=$proxy ALL_PROXY=$proxy all_proxy=$proxy \
     NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost \
     bash "$SAFEHOUSE" --workdir="$root" --append-profile="$work/rules.sb" \

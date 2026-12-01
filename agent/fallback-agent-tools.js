@@ -21,8 +21,15 @@
 //                                the filter's /ID/ route at --proxy with --placeholder for a key, and makes --choice
 //                                (provider/model) the model, and the title model too when it isn't Blixild AI's
 //   models SRC [PROVIDER]        the models in SRC, one a line: id, tab, name; or a provider's text models for the key
-//                                in the keychain (providers.json)
-//   providers                    the other providers, one a line: id, name, where a key is made (providers.json)
+//                                in the keychain (providers.json); or, for PROVIDER local, the models Ollama and LM
+//                                Studio offer on this Mac now with a context of 32k or more (or none said), as
+//                                SERVER/MODEL (exit 1 with the reason when there is none)
+//   local-check SERVER/MODEL     whether that model on this Mac can start the agent now: exit 1 with the reason when not
+//                                (the launcher's look before a start on the models on this Mac alone)
+//   providers                    the other providers, one a line: id, name, where a key is made, and "own" for a server
+//                                of the person's own (its address asked, a key optional) or "key" (providers.json)
+//   own-save                     a server of the person's own: its address and a key (or an empty line) on stdin, asked
+//                                for its models and kept (ownSave); prints how many, or why not (exit 1)
 //   key-check | key-save [PROVIDER]
 //                                a key on stdin (Blixild AI's, or PROVIDER's), tested against the service (key-save:
 //                                then saved in the keychain, unseen): prints how many models answer,
@@ -37,7 +44,10 @@
 //                                warns a second person for 12 hours; init writes AGENTS.md (the agent's rules for a
 //                                shared folder) when missing. opencode's database stays out of the synced folder:
 //                                two Macs writing one database through a sync service corrupt it. check: whether a
-//                                folder a person chose can be the work folder: prints the reason and exits 1 when not.
+//                                folder can be the work folder: prints the reason and exits 1 when not.
+//   folder where OWN FOLDER [--note]
+//                                whether this Folderhand (OWN) last worked in this project (FOLDER): "same", or "copy",
+//                                a tab and where it was last used; --note records FOLDER as its project (folderWhere)
 //   web-door PORT DOOR_PORT      the browser view's door on 127.0.0.1:DOOR_PORT, in front of opencode's server on PORT,
 //                                which has a password made for this start (OPENCODE_SERVER_PASSWORD, read from the
 //                                environment, never the command line). The page the launcher opens carries it once
@@ -63,6 +73,7 @@ const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const prov = require("./fallback-agent-providers.js");
+const sys = require("./fallback-agent-os.js");   // the key store, dialogs, chooser and opening files: macOS or Windows
 
 const [cmd, sub, ...rest] = process.argv.slice(2);
 
@@ -133,10 +144,12 @@ function eventsRender(sessionFile) {
 }
 
 // ── config, models, key-check ─────────────────────────────────────────────────────────────────────────────────────
-// The model servers on this Mac: each one's id in opencode, its name,
-// its port and the filter's route that reaches it (the sandbox can't connect to them itself).
-const LOCAL = [["ollama", "Ollama on this Mac", 11434, "LOCAL_OLLAMA_BASE"],
-  ["lm-studio", "LM Studio on this Mac", 1234, "LOCAL_LMSTUDIO_BASE"]];
+// The model servers on this computer: each one's id in opencode, its name,
+// its port and the filter's route that reaches it (the sandbox can't connect to them itself). HERE: the computer as the
+// person's messages name it.
+const HERE = process.platform === "win32" ? "this computer" : "this Mac";
+const LOCAL = [["ollama", `Ollama on ${HERE}`, 11434, "LOCAL_OLLAMA_BASE"],
+  ["lm-studio", `LM Studio on ${HERE}`, 1234, "LOCAL_LMSTUDIO_BASE"]];
 // Each local model's context, read from its server at each start: opencode
 // shortens a long conversation only for a model whose context it knows. Ollama: the num_ctx the model's settings give,
 // else the model's own maximum (/api/show); LM Studio: the length a loaded model runs with, else its maximum
@@ -154,28 +167,75 @@ async function localContexts(id, port, models) {
   } catch {}
   return ctx;
 }
-async function localModels(c) {
-  const found = [], empty = [], short = [];
+// What opencode is told of a model whose context its server names: that context, and an answer of a quarter of it at most.
+const limitFor = (ctx) => ({ context: ctx, output: Math.min(8192, Math.floor(ctx / 4)) });
+// What the model servers on this Mac offer right now, asked here, outside the sandbox: one entry a server, its state
+// "off" (not running), "empty" (running, no models) or "on", and its models with their contexts (0: not found).
+async function localServers() {
+  const out = [];
   for (const [id, name, port, env] of LOCAL) {
-    const label = name.replace(" on this Mac", "");
-    let listed = [];
+    const s = { id, name, label: name.replace(` on ${HERE}`, ""), port, env, state: "off", models: [] };
+    out.push(s);
+    let listed;
     try {
       const r = await fetch(`http://127.0.0.1:${port}/v1/models`, { signal: AbortSignal.timeout(1500) });
       listed = ((await r.json()).data || []).map((m) => m.id).filter((m) => typeof m === "string");
     } catch { continue; }
-    if (!listed.length) { empty.push(label); continue; }
+    if (!listed.length) { s.state = "empty"; continue; }
     const ctx = await localContexts(id, port, listed);
-    c.provider[id] = { npm: "@ai-sdk/openai-compatible", name, options: { baseURL: `{env:${env}}`, apiKey: "local" },
-      models: Object.fromEntries(listed.map((m) => [m, ctx[m] > 0
-        ? { name: m, limit: { context: ctx[m], output: Math.min(8192, Math.floor(ctx[m] / 4)) } } : { name: m }])) };
-    c.enabled_providers = [...(c.enabled_providers || []), id];
-    found.push(`${listed.length} in ${label}`);
-    for (const m of listed) if (ctx[m] > 0 && ctx[m] < 32768) short.push(`${m} in ${label} (${Math.round(ctx[m] / 1024)}k)`);
+    s.state = "on"; s.models = listed.map((m) => ({ id: m, ctx: ctx[m] || 0 }));
   }
+  return out;
+}
+// A context under 32k is too short for the agent's work; one its server doesn't say is let through.
+const MIN_CONTEXT = 32768;
+const tooShort = (m) => m.ctx > 0 && m.ctx < MIN_CONTEXT;
+const kOf = (ctx) => `${Math.round(ctx / 1024)}k`;
+const MODEL_ID = /^[A-Za-z0-9._:@/-]{1,120}$/;   // a model id a page may send and the settings line may hold (@: LM Studio's quantizations)
+async function localModels(c, alone) {   // alone: the models on this Mac are the only AI service turned on
+  const found = [], empty = [], short = [];
+  for (const s of await localServers()) {
+    if (s.state === "empty") empty.push(s.label);
+    if (s.state !== "on") continue;
+    c.provider[s.id] = { npm: "@ai-sdk/openai-compatible", name: s.name, options: { baseURL: `{env:${s.env}}`, apiKey: "local" },
+      models: Object.fromEntries(s.models.map((m) => [m.id, m.ctx > 0
+        ? { name: m.id, limit: limitFor(m.ctx) } : { name: m.id }])) };
+    c.enabled_providers = [...(c.enabled_providers || []), s.id];
+    found.push(`${s.models.length} in ${s.label}`);
+    for (const m of s.models) if (tooShort(m)) short.push(`${m.id} in ${s.label} (${kOf(m.ctx)})`);
+  }
+  const rest = alone ? "" : `, so only ${need("AI_NAME")}'s`;
   if (short.length) console.error(`Local models: too short a context for the agent's work: ${short.join(", ")}; set it to 32k or more in that app's settings.`);
   if (found.length) console.error(`Local models: ${found.join(", ")} (choose one in the agent's model list).`);
-  else if (empty.length) console.error(`Local models: ${empty.join(" and ")} runs here but has no models yet, so only ${need("AI_NAME")}'s.`);
-  else console.error(`Local models: neither Ollama nor LM Studio answers on this Mac, so only ${need("AI_NAME")}'s models.`);
+  else if (empty.length) console.error(`Local models: ${empty.join(" and ")} runs here but has no models yet${rest}.`);
+  else console.error(`Local models: neither Ollama nor LM Studio answers on ${HERE}${rest}${alone ? "" : " models"}.`);
+}
+// The models on this Mac a person can choose as the only AI service (the first-start page, Settings, the Terminal's
+// questions, and the launcher's look before a start): { models: [{ id: SERVER/MODEL, name, ok }], problem }, ok false for
+// a context too short; problem: why none can be chosen, in plain words, else "".
+async function localChoices() {
+  const servers = await localServers(), models = [];
+  for (const s of servers) for (const m of s.models) {
+    const id = `${s.id}/${m.id}`, short = tooShort(m), odd = !MODEL_ID.test(id);
+    models.push({ id, ok: !short && !odd, short,
+      name: `${m.id} (${s.label}${m.ctx ? `, ${kOf(m.ctx)}` : ""})${short ? `: too short a context, set 32k or more in ${s.label}`
+        : odd ? ": a name with characters the agent can't take (letters, digits and . _ : @ / - only)" : ""}` });
+  }
+  const on = servers.filter((s) => s.state !== "off").map((s) => s.label);
+  const problem = models.some((m) => m.ok) ? ""
+    : !on.length ? `Neither Ollama nor LM Studio is running on ${HERE}: open one of them and load a model.`
+    : !models.length ? `${on.join(" and ")} has no models yet: download one there.`
+    : models.every((m) => m.short) ? `Every model there has too short a context: set it to 32k or more in ${on.join(" or ")}'s settings.`
+    : "None of the models there can be chosen: the reason is beside each one.";
+  return { models, problem };
+}
+// Whether SERVER/MODEL can start the agent now: "" when it can, else why not, in plain words.
+async function localProblem(choice) {
+  const { models, problem } = await localChoices(), m = models.find((x) => x.id === choice);
+  if (m && m.ok) return "";
+  if (m) return `${m.name}.`;
+  const server = LOCAL.find(([id]) => choice.startsWith(`${id}/`)), app = server ? server[1].replace(` on ${HERE}`, "") : "Ollama or LM Studio";
+  return problem || `${choice.slice(server ? server[0].length + 1 : 0)} isn't in ${app} on ${HERE} now: open ${app} and load it.`;
 }
 // The other providers a start turns on (--providers): each one's text models for the person's key, listed here (outside
 // the sandbox, where the key is), as opencode's provider, its address the filter's route for it. Blixild AI is on only
@@ -186,13 +246,14 @@ async function otherProviders(c, list, proxy, placeholder, choice) {
   const [chosenProvider, ...rest] = (choice || "").split("/"), chosenModel = rest.join("/");
   for (const id of on) {
     if (id === "blixild") continue;
-    const p = prov.providers[id], key = process.env[prov.keyVar(id)] || keychainKey(prov.keyItem(id));
-    const listed = key ? await prov.listModels(id, key) : { ok: false, message: "no key in the keychain" };
+    const p = prov.providers[id], key = process.env[prov.keyVar(id)] || keychainKey(prov.keyItem(id)), base = prov.baseOf(id);
+    if (!base) { console.error(`${p.name}: no address kept on this computer; left out.`); continue; }
+    const listed = key || p.keyOptional ? await prov.listModels(id, key) : { ok: false, message: "no key in the keychain" };
     const found = listed.ok ? listed.models : [];
     if (!listed.ok) console.error(`${p.name}: ${listed.message}; only the model chosen is offered.`);
     if (chosenProvider === id && chosenModel && !found.some((m) => m.id === chosenModel)) found.push({ id: chosenModel, name: chosenModel });
-    c.provider[id] = { npm: p.sdk, name: p.name, options: { baseURL: `${proxy}/${id}${new URL(p.base).pathname.replace(/\/+$/, "")}`, apiKey: placeholder },
-      models: Object.fromEntries(found.map((m) => [m.id, { name: m.name, limit: p.limit }])) };
+    c.provider[id] = { npm: p.sdk, name: p.name, options: { baseURL: `${proxy}/${id}${new URL(base).pathname.replace(/\/+$/, "")}`, apiKey: placeholder },
+      models: Object.fromEntries(found.map((m) => [m.id, { name: m.name, limit: m.context ? limitFor(m.context) : p.limit }])) };
   }
   c.enabled_providers = [...on.filter((id) => id === "blixild" || c.provider[id]), ...(c.enabled_providers || []).filter((id) => !prov.providers[id] && id !== "blixild")];
   if (choice) c.model = choice;
@@ -200,11 +261,8 @@ async function otherProviders(c, list, proxy, placeholder, choice) {
   else if (!on.includes("blixild")) delete c.small_model;
   if (!on.includes("blixild")) delete c.provider.blixild;
 }
-function keychainKey(item) {
-  const kc = process.env.FALLBACK_AGENT_KEYCHAIN || "";
-  const r = spawnSync("/usr/bin/security", ["find-generic-password", "-s", item, "-w", ...(kc ? [kc] : [])], { encoding: "utf8" });
-  return r.status === 0 ? r.stdout.trim() : "";
-}
+// The key kept for this person under ITEM: the Mac's Keychain or Windows' Credential Manager (fallback-agent-os.js).
+const keychainKey = (item) => sys.readKey(item);
 async function config(src, out, root, args) {
   const c = JSON.parse(fs.readFileSync(src, "utf8"));
   const opt = {}, readOnly = [];
@@ -213,8 +271,9 @@ async function config(src, out, root, args) {
     else if (["--providers", "--proxy", "--choice", "--placeholder"].includes(args[i])) opt[args[i].slice(2)] = args[++i];
     else readOnly.push(args[i]);
   }
-  if (opt.local) await localModels(c);
-  if (opt.providers) await otherProviders(c, opt.providers.split(",").filter(Boolean), opt.proxy || "", opt.placeholder || "", opt.choice);
+  const list = (opt.providers || "").split(",").filter(Boolean);   // ("local" in it: the models on this Mac, --local)
+  if (opt.local) await localModels(c, !!opt.providers && !list.some((id) => id === "blixild" || prov.providers[id]));
+  if (opt.providers) await otherProviders(c, list, opt.proxy || "", opt.placeholder || "", opt.choice);
   // How the agent works here (agent-instructions.md beside opencode.json: say which site and why before reaching it,
   // for the network dialog), then the work folder's AGENTS.md, which opencode stops reading by itself once it reads no
   // project settings.
@@ -233,11 +292,17 @@ async function config(src, out, root, args) {
 const modelList = (src) => Object.entries(JSON.parse(fs.readFileSync(src, "utf8")).provider.blixild.models)
   .map(([id, v]) => ({ id, name: v.name || id }));
 async function models(src, provider) {
+  if (provider === "local") {   // the models on this Mac that can be chosen, as SERVER/MODEL
+    const r = await localChoices();
+    if (r.problem) { console.error(r.problem); process.exit(1); }
+    for (const m of r.models.filter((x) => x.ok)) process.stdout.write(`${m.id}\t${m.name}\n`);
+    return;
+  }
   if (provider && provider !== "blixild") {
     const p = prov.providers[provider];
     if (!p) { console.error(`no provider ${provider}`); process.exit(2); }
     const key = process.env[prov.keyVar(provider)] || keychainKey(prov.keyItem(provider));
-    const r = key ? await prov.listModels(provider, key) : { ok: false, message: "no key in the keychain" };
+    const r = key || p.keyOptional ? await prov.listModels(provider, key) : { ok: false, message: "no key in the keychain" };
     if (!r.ok) { console.error(r.message); process.exit(1); }
     for (const m of r.models) process.stdout.write(`${m.id}\t${m.name}\n`);
     return;
@@ -245,7 +310,7 @@ async function models(src, provider) {
   for (const m of modelList(src)) process.stdout.write(`${m.id}\t${m.name}\n`);
 }
 function providersList() {
-  for (const [id, p] of Object.entries(prov.providers)) process.stdout.write(`${id}\t${p.name}\t${p.site}\n`);
+  for (const [id, p] of Object.entries(prov.providers)) process.stdout.write(`${id}\t${p.name}\t${p.site}\t${p.own ? "own" : "key"}\n`);
 }
 // A key tested against the model service: { ok, count } or { ok: false, message }. The Terminal's first start (key-check,
 // key-save) and the app's (the door's /folderhand/setup) both use it.
@@ -263,13 +328,28 @@ async function checkKey(key, provider = "blixild") {
     return { ok: true, count: ((await r.json()).data || []).length };
   } catch (e) { return { ok: false, message: `${need("AI_NAME")} didn't answer (${e.name})` }; }
 }
-// The key into this computer's keychain through `security -i` on its standard input, so it is never on a command line
-// (FALLBACK_AGENT_KEYCHAIN: another keychain file, for tests).
+// The key into this computer's own store, never on a command line (fallback-agent-os.js: the Mac's Keychain through
+// `security -i` on its standard input, FALLBACK_AGENT_KEYCHAIN another keychain file for tests; Windows' Credential
+// Manager through PowerShell's standard input).
 function saveKey(key, provider = "blixild") {
-  const kc = process.env.FALLBACK_AGENT_KEYCHAIN || "";
-  const item = provider === "blixild" ? need("AI_KEY_ITEM") : prov.keyItem(provider);
-  const r = spawnSync("/usr/bin/security", ["-i"], { input: `add-generic-password -U -s ${item} -a ${need("AGENT_NAME")} -w ${key} ${kc}\n` });
-  return r.status === 0;
+  return sys.saveKey(provider === "blixild" ? need("AI_KEY_ITEM") : prov.keyItem(provider), need("AGENT_NAME"), key);
+}
+// A server of the person's own (providers.json's own entry): its address made plain and asked for its models, with the key
+// given, else the one kept for that same address (never an old server's key for a new address); then the address kept and
+// the key kept, or removed when a new address came without one. { ok, models } or { ok: false, message }.
+async function ownSave(address, key) {
+  const a = prov.ownAddress(address);
+  if (!a) return { ok: false, message: `that isn't an address ${need("AGENT_TITLE")} can use: write it like http://192.168.1.40:8000/v1` };
+  if (key && !/^[A-Za-z0-9_.-]{16,200}$/.test(key)) return { ok: false, message: "that isn't a key: paste only the key itself (letters, digits, - _ .)" };
+  const before = prov.ownBase(), same = a === before;
+  const useKey = key || (same ? keychainKey(prov.keyItem("own")) : "");
+  // Tried at the new address before anything is kept; then the key (kept, or the old one removed for a new address),
+  // and the address last, so no start ever pairs the new address with the old server's key.
+  const res = await prov.listModels("own", useKey, a);
+  if (!res.ok) return res;
+  if (key ? !saveKey(key, "own") : !same && !sys.deleteKey(prov.keyItem("own"))) return { ok: false, message: "couldn't keep the key in this computer's keychain, so the address wasn't changed" };
+  if (!prov.saveOwnBase(a)) return { ok: false, message: "couldn't keep the address on this computer" };
+  return res;
 }
 async function keyCheck(save, provider = "blixild") {
   const key = fs.readFileSync(0, "utf8").trim(), res = await checkKey(key, provider);
@@ -297,7 +377,7 @@ ${state()}/sessions, so the next person can carry on where the last one stopped.
   start watch). You can read it but not change it; a run started by a rule tells you which rule and what triggered it.
 - "Removed by undo" holds the files of tasks a person undid. Leave it alone unless they ask about it.
 `;
-// Whether a folder a person chose can be the agent's work folder: "" when it can, else the reason in plain words. Not
+// Whether the folder Folderhand sits in can be the agent's work folder: "" when it can, else the reason in plain words. Not
 // the home folder or the disk (every file in reach; fallback-agent.sh refuses them too), not the system's or apps'
 // own places; ~/Library only where the cloud drives keep their folders (iCloud Drive, and Dropbox, Google Drive and
 // OneDrive in CloudStorage).
@@ -307,12 +387,16 @@ function folderProblem(dir) {
   try { if (!fs.statSync(real).isDirectory()) return "That isn't a folder."; } catch { return "That folder can't be read."; }
   const home = fs.realpathSync(os.homedir()), lib = path.join(home, "Library");
   const under = (p, base) => p === base || p.startsWith(base + path.sep);
-  if (real === "/" || real === home) return "That's your whole Mac or home folder: choose a folder for one piece of work.";
+  if (real === "/" || real === home) return "That's your whole Mac or home folder. Move the Folderhand folder into the folder of one piece of work, then start it again.";
+  // Folderhand lives in the folder it helps with (the one-folder model): the places a downloaded
+  // folder lands, or where apps live, aren't a project, so they are refused with what to do instead.
+  const bare = [path.join(home, "Desktop"), path.join(home, "Documents"), path.join(home, "Downloads"), "/Applications", path.join(home, "Applications")];
+  if (bare.includes(real)) return "Move the Folderhand folder into the folder you want help with, then double-click it again.";
   if (["/System", "/Library", "/Applications", "/usr", "/bin", "/sbin", "/private", "/opt", "/cores"].some((b) => under(real, b)))
-    return "That's one of macOS's own folders: choose one of yours.";
+    return "That's one of macOS's own folders. Move the Folderhand folder into a folder of yours, then start it again.";
   const clouds = [path.join(lib, "Mobile Documents", "com~apple~CloudDocs"), path.join(lib, "CloudStorage")];
-  if (under(real, lib) && !clouds.some((c) => under(real, c) && real !== c)) return "That's inside Library, where apps keep their own files: choose one of yours.";
-  if (real.split(path.sep).includes(need("AGENT_PART"))) return `That's inside ${need("AGENT_TITLE")}'s own part: choose one of yours.`;
+  if (under(real, lib) && !clouds.some((c) => under(real, c) && real !== c)) return "That's inside Library, where apps keep their own files. Move the Folderhand folder into a folder of yours, then start it again.";
+  if (real.split(path.sep).includes(need("AGENT_PART"))) return `That's inside ${need("AGENT_TITLE")}'s own part. Move the Folderhand folder into a folder of yours, then start it again.`;
   try { fs.accessSync(real, fs.constants.W_OK); } catch { return "You can't make changes in that folder."; }
   return "";
 }
@@ -332,12 +416,14 @@ const OPENABLE = new Set(("txt md csv tsv json xml html htm css svg pdf rtf doc 
   "png jpg jpeg gif webp heic tif tiff bmp ico mp3 wav m4a aac flac aif aiff mp4 mov m4v log yaml yml ics vcf eml zip").split(" "));
 // A path in the folder from a person's relative one: inside the folder after symlinks, no hidden part (the folder's own
 // part among them), or null.
+// The kit folder (the one holding this app) is not part of the work either: neither listed nor opened from the page.
+const inKit = (abs) => { try { const k = require("./fallback-agent-history.js").kitFolder(); return !!k && (abs === fs.realpathSync(k) || abs.startsWith(fs.realpathSync(k) + path.sep)); } catch { return false; } };
 function inFolder(folder, rel) {
   const parts = String(rel || "").split("/").filter(Boolean);
   if (parts.some((x) => x === ".." || x.startsWith("."))) return null;
   try {
     const abs = fs.realpathSync(path.join(folder, ...parts));
-    return abs === folder || abs.startsWith(folder + path.sep) ? abs : null;
+    return (abs === folder || abs.startsWith(folder + path.sep)) && !inKit(abs) ? abs : null;
   } catch { return null; }
 }
 function listFolder(folder, rel) {
@@ -345,7 +431,7 @@ function listFolder(folder, rel) {
   if (!abs || !fs.statSync(abs).isDirectory()) return null;
   const items = [];
   for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
-    if (e.name.startsWith(".")) continue;
+    if (e.name.startsWith(".") || inKit(path.join(abs, e.name))) continue;
     let st;
     try { st = fs.statSync(path.join(abs, e.name)); } catch { continue; }
     const dir = st.isDirectory() && !/\.(app|bundle|pkg|framework|plugin|workflow|action)$/i.test(e.name);
@@ -468,6 +554,24 @@ function folderInit(folder) {
   fs.mkdirSync(path.join(folder, state(), "sessions"), { recursive: true });
   if (!fs.existsSync(path.join(folder, "AGENTS.md"))) writeAtomic(path.join(folder, "AGENTS.md"), agentsText());
 }
+// Where this Folderhand was last used, so a copy put into another project is asked about before it starts. The project
+// folder keeps a random ID in its own part (FOLDER/.NAME/project-id, out of the agent's reach on both systems), and
+// this Folderhand folder keeps the ID and path of the project it last worked in (OWN/.NAME/where). The same ID is the
+// same project, wherever it is now: moved, renamed, or sent to someone on a Mac or on Windows and back, all start
+// quietly. Another ID, or none, in a folder this Folderhand has worked in before: a copy of it in another project.
+// where: prints "same", or "copy", a tab and the path it was last used in. --note: records this project as its own.
+function folderWhere(own, folder, note) {
+  const whereFile = path.join(own, state(), "where"), idFile = path.join(folder, state(), "project-id");
+  const read = (f) => { try { return fs.readFileSync(f, "utf8").split("\n"); } catch { return null; } };
+  const id = (read(idFile) || [""])[0].trim(), was = read(whereFile);
+  if (note) {
+    let mine = id;
+    if (!/^[0-9a-f]{32}$/.test(mine)) { mine = require("crypto").randomBytes(16).toString("hex"); writeAtomic(idFile, mine + "\n"); }
+    return writeAtomic(whereFile, `${mine}\n${folder}\n`);
+  }
+  if (!was || !/^[0-9a-f]{32}$/.test(was[0])) return console.log("same");   // its first start (or a record from before IDs)
+  console.log(was[0] === id ? "same" : `copy\t${was[1] || ""}`);
+}
 function folderLock(folder, force) {
   const file = path.join(folder, state(), "in-use");
   let held = null;
@@ -530,22 +634,37 @@ function folderPush(folder) {
 async function providerApi(p, req) {
   const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   if (p === "/folderhand/providers" && req.method === "GET") {
-    const out = [{ id: "blixild", name: need("AI_NAME"), site: process.env.AI_SITE || "", saved: !!keychainKey(need("AI_KEY_ITEM")) }];
-    for (const [id, v] of Object.entries(prov.providers)) out.push({ id, name: v.name, site: v.site, saved: !!keychainKey(prov.keyItem(id)) });
+    // which keys are kept, in one look (on Windows each look is a PowerShell start: six took several seconds, 30 Nov 2026)
+    const kept = sys.savedKeys([need("AI_KEY_ITEM"), ...Object.keys(prov.providers).map((id) => prov.keyItem(id))]);
+    const out = [{ id: "blixild", name: need("AI_NAME"), site: process.env.AI_SITE || "", saved: kept.has(need("AI_KEY_ITEM")) },
+      { id: "local", name: `Models on ${HERE} (Ollama or LM Studio)`, site: "", keyless: true }];   // no key, no account
+    for (const [id, v] of Object.entries(prov.providers)) {
+      // a server of the person's own: kept when its address is (a key is optional), the address shown to change it
+      if (v.own) { const address = prov.ownBase(); out.push({ id, name: v.name, site: "", own: true, address, saved: !!address }); continue; }
+      out.push({ id, name: v.name, site: v.site, saved: kept.has(prov.keyItem(id)) });
+    }
     return j({ providers: out });
+  }
+  if (p === "/folderhand/provider-models" && req.method === "GET" && new URL(req.url).searchParams.get("provider") === "local") {
+    const r = await localChoices();   // asked again at each look: a model loaded meanwhile shows up
+    return r.problem && !r.models.length ? j({ error: r.problem }, 502) : j(r);
   }
   if (p === "/folderhand/key" && req.method === "POST") {
     const b = await req.json().catch(() => ({}));
     const id = String(b.provider || ""), key = String(b.key || "").trim();
     if (!prov.providers[id]) return j({ error: "No such AI provider." }, 400);
+    if (prov.providers[id].own) {
+      const res = await ownSave(String(b.address || ""), key);
+      return res.ok ? j({ ok: true, models: res.models, address: prov.ownBase() }) : j({ error: `${res.message[0].toUpperCase()}${res.message.slice(1)}.` }, 400);
+    }
     const res = await checkKey(key, id);
     if (!res.ok) return j({ error: `The key didn't work (${res.message}). Check it and try again.` }, 400);
     if (!saveKey(key, id)) return j({ error: "Couldn't save the key in this computer's keychain." }, 500);
     return j({ ok: true, models: res.models });
   }
   if (p === "/folderhand/provider-models" && req.method === "GET") {
-    const id = new URL(req.url).searchParams.get("provider") || "", key = prov.providers[id] ? keychainKey(prov.keyItem(id)) : "";
-    if (!key) return j({ error: "No key for it on this computer yet." }, 400);
+    const id = new URL(req.url).searchParams.get("provider") || "", p = prov.providers[id], key = p ? keychainKey(prov.keyItem(id)) : "";
+    if (p && p.own ? !prov.ownBase() : !key) return j({ error: p && p.own ? "No address for it on this computer yet." : "No key for it on this computer yet." }, 400);
     const res = await prov.listModels(id, key);
     return res.ok ? j({ models: res.models }) : j({ error: res.message }, 502);
   }
@@ -553,11 +672,20 @@ async function providerApi(p, req) {
 }
 
 // What the first-start page and the Settings page choose: the AI
-// service (Blixild AI, or another provider of providers.json), its model, web search (Blixild AI's only). Blixild AI's
-// key is tested and kept here when the page sent one (it may be kept already); another provider's was tested and kept by
-// /folderhand/key before, so only the model is checked here. { value, count } or { error, status }.
+// service (Blixild AI, the models on this Mac, or another provider of providers.json), its model, web search (Blixild
+// AI's only). Blixild AI's key is tested and kept here when the page sent one (it may be kept already); another
+// provider's was tested and kept by /folderhand/key before, so only the model is checked here; the models on this Mac
+// need no key, only a model their server offers now with context enough. { value, count } or { error, status }; value's
+// providers, where it isn't the provider itself, is what the settings line keeps as PROVIDERS ("local": the models on
+// this Mac alone, the provider then being the server, ollama or lm-studio).
 async function chooseService(b) {
   const provider = String(b.provider || "blixild"), key = String(b.key || "").trim();
+  if (provider === "local") {
+    const model = String(b.model || ""), why = MODEL_ID.test(model) ? await localProblem(model) : "Choose a model.";
+    if (why) return { error: why, status: 400 };
+    const [server, ...rest] = model.split("/");
+    return { value: { provider: server, providers: "local", model: rest.join("/"), search: false } };
+  }
   if (provider === "blixild") {
     const ids = modelList(process.env.AGENT_MODELS).map((m) => m.id);
     let count = null;
@@ -570,7 +698,7 @@ async function chooseService(b) {
     return { value: { provider, model: ids.includes(b.model) ? b.model : ids[0], search: !!b.search }, count };
   }
   if (!prov.providers[provider]) return { error: "No such AI provider.", status: 400 };
-  if (!keychainKey(prov.keyItem(provider))) return { error: "Check its key first.", status: 400 };
+  if (prov.providers[provider].own ? !prov.ownBase() : !keychainKey(prov.keyItem(provider))) return { error: prov.providers[provider].own ? "Check your server first." : "Check its key first.", status: 400 };
   const model = String(b.model || "");
   if (!/^[A-Za-z0-9._:/-]{1,120}$/.test(model)) return { error: "Choose a model.", status: 400 };
   return { value: { provider, model, search: false } };
@@ -586,6 +714,11 @@ function webDoor(up, port) {
   const mine = digest(secret);
   const same = (s) => crypto.timingSafeEqual(digest(s), mine);   // the same time whatever the guess
   const cookie = `${need("AGENT_NAME")}-${port}`;                        // cookies don't tell 127.0.0.1's ports apart
+  // opencode's server on 127.0.0.1:PORT (a Mac's sandbox lets the door reach it). On Windows (AGENT_CHAT_RUNNER, the
+  // runner) there is none to reach: nothing outside Windows' sandbox can reach a server inside it (30 Nov 2026), so the
+  // chat column is Folderhand's own page, each message a task through the runner (fallback-agent-chat.js).
+  const chatMode = !!process.env.AGENT_CHAT_RUNNER;
+  const upstream = (p, init = {}) => chatMode ? Promise.resolve(new Response("Not Found", { status: 404 })) : fetch(`http://127.0.0.1:${up}${p}`, init);
   const refused = () => new Response(`${need("AGENT_TITLE")}'s browser view opens only from its own start.\n`,
     { status: 401, headers: { "content-type": "text/plain; charset=utf-8" } });
   // The app (app, `launch app`). AGENT_APP_STATE is this
@@ -606,14 +739,15 @@ function webDoor(up, port) {
   // console attached to opencode directly); it ends when opencode says every session is idle again.
   const history = folder ? require("./fallback-agent-history.js") : null;   // (folder: the work folder, above)
   const note = (what, f) => { try { f(); } catch (e) { console.error(`web-door: history ${what}: ${e.message}`); } };
-  const opencodeGet = (p) => fetch(`http://127.0.0.1:${up}${p}`, { headers: { authorization: basic }, signal: AbortSignal.timeout(5000) });
+  const opencodeGet = (p) => upstream(p, { headers: { authorization: basic }, signal: AbortSignal.timeout(5000) });
   let begun = 0;   // when this door last began a task: for 5 s it counts as working, before opencode may say it is busy
   const begin = (title) => note("before", () => { if (history.snap(folder, "before", title)) begun = Date.now(); });
   const busyNow = async () => {   // any session busy now (opencode's own list; unreachable: nothing is running)
     try { return Object.values(await (await opencodeGet("/session/status")).json()).some((s) => s && s.type !== "idle"); } catch { return false; }
   };
-  const working = async () => Date.now() - begun < 5000 || busyNow();   // for Undo
-  if (history) (async () => {   // opencode's event stream, read for as long as the door runs
+  let chatBusy = false;   // chat mode: a task under way, told by fallback-agent-chat.js
+  const working = async () => chatBusy || Date.now() - begun < 5000 || (!chatMode && busyNow());   // for Undo
+  if (history && !chatMode) (async () => {   // opencode's event stream, read for as long as the door runs
     const busy = new Set();
     let quiet = null;
     const seen = (e) => {
@@ -629,7 +763,7 @@ function webDoor(up, port) {
     };
     for (;;) {
       try {
-        const r = await fetch(`http://127.0.0.1:${up}/global/event`, { headers: { authorization: basic, accept: "text/event-stream" } });
+        const r = await upstream("/global/event", { headers: { authorization: basic, accept: "text/event-stream" } });
         const reader = r.body.getReader(), text = new TextDecoder();
         for (let buf = "";;) {
           const { value, done } = await reader.read();
@@ -642,12 +776,18 @@ function webDoor(up, port) {
       await Bun.sleep(1000);   // opencode not up yet, or restarted
     }
   })();
+  // The system's own words on the pages, filled in here once: what the sandbox promises (on Windows the agent can
+  // delete in the folder, and Undo brings it back), where the key is kept, the file manager, a document's own app.
+  const win = process.platform === "win32";
   const names = { TITLE: need("AGENT_TITLE"), NAME: need("AGENT_NAME"), AI_NAME: need("AI_NAME"),
-    AI_SITE: process.env.AI_SITE || "", FOLDER: folder ? folderLabel(folder) : "" };
+    AI_SITE: process.env.AI_SITE || "", FOLDER: folder ? folderLabel(folder) : "",
+    PROMISE: win ? "It works only in the folder it sits in, and every task can be undone." : "It works only in the folder it sits in, and it never deletes your files.",
+    KEYSTORE: win ? "Windows' Credential Manager" : "this computer's keychain", HERE,
+    FILER: win ? "File Explorer" : "Finder", OWNAPP: win ? "its own app" : "your Mac's own app" };
   // The folder's name is the person's (any characters a folder may have): HTML-escaped, as it lands only in the pages'
   // text and attributes; the other names come from the build.
   const html = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const fill = (s) => s.replace(/@(TITLE|NAME|AI_NAME|AI_SITE|FOLDER)@/g, (_, k) => (k === "FOLDER" ? html(names[k]) : names[k]));
+  const fill = (s) => s.replace(/@(TITLE|NAME|AI_NAME|AI_SITE|FOLDER|PROMISE|KEYSTORE|FILER|OWNAPP|HERE)@/g, (_, k) => (k === "FOLDER" ? html(names[k]) : names[k]));
   const asset = (f, type) => new Response(fill(fs.readFileSync(path.join(web, f), "utf8")),
     { headers: { "content-type": type, "cache-control": "no-store" } });
   const json = (o, status = 200) => new Response(JSON.stringify(o),
@@ -706,32 +846,26 @@ function webDoor(up, port) {
     if (r.code === 0) saved = Date.now();
     if (r.out.trim()) console.log(r.out.trim());   // what it saved, or couldn't, into web.log
   };
-  // A folder chosen in macOS's own chooser, run
-  // here outside the sandbox. FALLBACK_AGENT_CHOOSE, for tests and screenshots: a file holding the folder the person
-  // would pick, read at each choice.
-  const choose = () => new Promise((done) => {
-    if (process.env.FALLBACK_AGENT_CHOOSE) return done({ folder: fs.readFileSync(process.env.FALLBACK_AGENT_CHOOSE, "utf8").trim() });
-    const c = require("child_process").spawn("/usr/bin/osascript", ["-e", "tell me to activate", "-e",
-      `POSIX path of (choose folder with prompt ${JSON.stringify(`Choose the folder ${need("AGENT_TITLE")} works in`)} default location (path to documents folder))`]);
-    let out = "";
-    c.stdout.on("data", (d) => (out += d));
-    c.on("close", (code) => done(code === 0 ? { folder: out.trim().replace(/(.)\/$/, "$1") } : { cancelled: true }));
-  });
   const watcher = (args) => bun(path.join(agentDir, "fallback-agent-watch.js"), [folder, agentDir, ...args]);
   if (appDir) {
     const idle = Number(process.env.FALLBACK_AGENT_IDLE_MIN || 30) * 60000;
     setInterval(() => { if (!active && !sockets && Date.now() - last > idle && !rulesOn()) leave("idle"); }, 15000);
   }
   setInterval(save, Number(process.env.FALLBACK_AGENT_SAVE_S || 30) * 1000);   // the app's start and the Terminal's browser view
+  const chat = chatMode && folder ? require("./fallback-agent-chat.js").chatApi({ folder, runner: process.env.AGENT_CHAT_RUNNER,
+    opencode, json, asset, env: process.env,
+    begin: (title) => { chatBusy = true; begin(title); }, after: () => { chatBusy = false; note("after", () => history.snap(folder, "after")); } }) : null;
   async function app(req, url, server) {   // the app's own requests; undefined for everything else
     const p = url.pathname;
+    if (chat && appState().state === "ready") { const r = await chat(p, req, url); if (r) return r; }
     if (p === "/folderhand/shell.js") return asset("shell.js", "text/javascript; charset=utf-8");
     if (p === "/folderhand/inner.js") return asset("inner.js", "text/javascript; charset=utf-8");
     if (p === "/folderhand/undo.js") return asset("undo.js", "text/javascript; charset=utf-8");   // Undo last task: the button's panel
     if (p === "/folderhand/brand.css") return asset("brand.css", "text/css; charset=utf-8");   // brand, by build.sh
     if (p === "/folderhand/page.css") return asset("page.css", "text/css; charset=utf-8");     // its own pages' style
     if (p === "/folderhand/logo.svg" || p === "/folderhand/logo-dark.svg") return asset(p.slice(12), "image/svg+xml");
-    if (p === "/folderhand/status") return json({ ...appState(), folder: names.FOLDER, dir: folder, saved, rules: rulesOn() ? "on" : "off" });
+    if (p === "/folderhand/status") return json({ ...appState(), folder: names.FOLDER, dir: folder, saved, rules: rulesOn() ? "on" : "off",
+      chat: chatMode, local: appState().local === 1 });
     // The folder column: this folder's files, and opening one with the Mac's own app (or showing it in Finder).
     if (p === "/folderhand/files" && folder) {
       const r = listFolder(folder, url.searchParams.get("dir") || "");
@@ -746,7 +880,7 @@ function webDoor(up, port) {
       const open = st.isDirectory() ? abs === folder || !/\.(app|bundle|pkg|framework|plugin|workflow|action)$/i.test(abs)
         : OPENABLE.has(ext) && !b.reveal;
       if (process.env.FALLBACK_AGENT_NO_OPEN !== "1")   // (tests: nothing opens on the Mac's screen)
-        require("child_process").spawn("/usr/bin/open", open ? [abs] : ["-R", abs], { stdio: "ignore", detached: true }).unref();
+        sys.openPath(abs, !open);   // its own app, or shown in Finder / File Explorer
       return json({ ok: true, revealed: !open });
     }
     if (p === "/folderhand/models") return json({ models: modelList(process.env.AGENT_MODELS), current: appState().model || "" });
@@ -755,21 +889,11 @@ function webDoor(up, port) {
     // (The launcher saves the conversations as it ends, and again here would only be slower: Bun ends a request left
     // waiting for ten seconds.)
     if (p === "/folderhand/stop" && req.method === "POST") { leave("stopped"); return json({ ok: true }); }
-    if (p === "/folderhand/choose" && req.method === "POST") {
-      server.timeout(req, 0);   // macOS's chooser waits for the person as long as they take (Bun's default is ten seconds)
-      const b = await req.json().catch(() => ({}));
-      const c = await choose();
-      if (c.cancelled) return json({ cancelled: true });
-      const why = folderProblem(c.folder);
-      if (why) return json({ error: why }, 400);
-      const real = fs.realpathSync(c.folder);
-      if (b.open && appState().state === "ready") {   // the bar's "Open another folder": this start ends, the launcher starts on it
-        if (real === folder) return json({ same: true, label: folderLabel(real) });
-        await save();
-        fs.writeFileSync(path.join(appDir, "switch"), real + "\n");
-        leave("switch");
-      }
-      return json({ folder: real, label: folderLabel(real) });
+    // A copy of Folderhand asked "Start fresh here?" (the launcher's state "copy"): yes is this file, which the launcher waits for.
+    if (p === "/folderhand/fresh" && req.method === "POST") {
+      if (appState().state !== "copy") return json({ error: "Nothing is waiting for an answer." }, 409);
+      fs.writeFileSync(path.join(appDir, "fresh"), "yes\n");
+      return json({ ok: true });
     }
     if (p === "/folderhand/undo" && history) {   // GET: what Undo would do; POST {task}: do it
       if (await working()) return json({ busy: true });
@@ -782,13 +906,11 @@ function webDoor(up, port) {
     if (p === "/folderhand/setup" && req.method === "POST") {
       if (appState().state !== "setup") return json({ error: "It's set up already." }, 409);
       const b = await req.json().catch(() => ({}));
-      const chosen = String(b.folder || folder), why = folderProblem(chosen);
+      const why = folderProblem(folder);   // (the folder Folderhand sits in; the launcher checked it too)
       if (why) return json({ error: why }, 400);
       const c = await chooseService(b);
       if (c.error) return json({ error: c.error }, c.status);
-      folder = fs.realpathSync(chosen);   // the launcher takes it from setup.json; the bar, saves and rules from here
-      names.FOLDER = folderLabel(folder);
-      fs.writeFileSync(path.join(appDir, "setup.json"), JSON.stringify({ ...c.value, folder }));
+      fs.writeFileSync(path.join(appDir, "setup.json"), JSON.stringify(c.value));   // the launcher takes the choices from here
       return json({ ok: true, models: c.count });
     }
     // Settings, from the page's header (the same page as the first start, without the folder): the AI service, model and
@@ -796,9 +918,10 @@ function webDoor(up, port) {
     if (p === "/folderhand/settings" && req.method === "GET") return asset("setup.html", "text/html; charset=utf-8");
     if (p === "/folderhand/settings" && req.method === "POST") {
       if (appState().state !== "ready") return json({ error: "It's still starting. Try again in a moment." }, 409);
-      const c = await chooseService(await req.json().catch(() => ({})));
+      const b = await req.json().catch(() => ({}));
+      const c = await chooseService(b);
       if (c.error) return json({ error: c.error }, c.status);
-      fs.writeFileSync(path.join(appDir, "settings.json"), JSON.stringify(c.value));   // (the launcher saves the conversations as it ends)
+      fs.writeFileSync(path.join(appDir, "settings.json"), JSON.stringify({ ...c.value, local: b.local === true }));   // (the launcher saves the conversations as it ends)
       leave("settings");
       return json({ ok: true });
     }
@@ -863,7 +986,7 @@ function webDoor(up, port) {
         { url.searchParams.set("directory", folder); search = url.search; }
       const target = `127.0.0.1:${up}${url.pathname}${search}`;
       if ((req.headers.get("upgrade") || "").toLowerCase() === "websocket")
-        return server.upgrade(req, { data: { target: `ws://${target}`, queue: [] } }) ? undefined : refused();
+        return chatMode ? refused() : server.upgrade(req, { data: { target: `ws://${target}`, queue: [] } }) ? undefined : refused();
       const headers = new Headers(req.headers);
       for (const h of ["host", "cookie", "authorization", "accept-encoding"]) headers.delete(h);
       headers.set("authorization", basic);
@@ -878,7 +1001,7 @@ function webDoor(up, port) {
         } catch {}
         begin(title);
       }
-      const r = await fetch(`http://${target}`, { method: req.method, headers, body, redirect: "manual" });
+      const r = await upstream(target.slice(target.indexOf("/")), { method: req.method, headers, body, redirect: "manual" });
       const out = new Headers(r.headers);
       out.delete("content-encoding"); out.delete("content-length");   // fetch has unpacked the body already
       if (appDir && (r.headers.get("content-type") || "").includes("text/html")) {   // the trimming on opencode's pages
@@ -911,14 +1034,29 @@ const usage = () => { console.error("usage: see the top of fallback-agent-tools.
   if (cmd === "events" && sub === "render" && rest.length === 1) return eventsRender(rest[0]);
   if (cmd === "config" && sub && rest.length >= 2) return config(sub, rest[0], rest[1], rest.slice(2));
   if (cmd === "models" && sub) return models(sub, rest[0]);
+  if (cmd === "local-check" && sub) {
+    const why = await localProblem(sub);
+    if (why) { console.log(why); process.exit(1); }
+    return;
+  }
   if (cmd === "providers") return providersList();
   if (cmd === "key-check") return keyCheck(false, sub);
   if (cmd === "key-save") return keyCheck(true, sub);
+  if (cmd === "own-save") {
+    const [address = "", key = ""] = fs.readFileSync(0, "utf8").split(/\r?\n/).map((l) => l.trim());
+    return ownSave(address, key).then((r) => { if (!r.ok) { console.log(r.message); process.exit(1); } process.stdout.write(`${r.models.length}\n`); });
+  }
   if (cmd === "web-door" && /^\d+$/.test(sub || "") && /^\d+$/.test(rest[0] || "")) return webDoor(Number(sub), Number(rest[0]));
   if (cmd === "folder" && sub === "check" && rest[0]) {
     const why = folderProblem(rest[0]);
     if (why) { console.log(why); process.exit(1); }
     return console.log(folderLabel(fs.realpathSync(rest[0])));
+  }
+  if (cmd === "folder" && sub === "where" && rest[0] && rest[1]) {
+    let own, folder;
+    try { own = fs.realpathSync(rest[0]); folder = fs.realpathSync(rest[1]); } catch { console.error("folder where: no such folder"); process.exit(2); }
+    fs.mkdirSync(path.join(folder, state()), { recursive: true });
+    return folderWhere(own, folder, rest.includes("--note"));
   }
   if (cmd === "history" && ["snap", "show", "undo"].includes(sub) && rest[0]) {
     const h = require("./fallback-agent-history.js");

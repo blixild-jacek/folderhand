@@ -73,32 +73,32 @@
 
 <img class="logo light" src="logo.svg" alt="@TITLE@"><img class="logo dark" src="logo-dark.svg" alt="@TITLE@">
 <h1>Getting started with @TITLE@</h1>
-<p class="lede">An AI helper for a folder of your files. You choose the folder and say what you need; it reads your
+<p class="lede">An AI helper for a folder of your files. Put @TITLE@ in the folder and say what you need; it reads your
 files, writes new ones, runs small programs and keeps going until the job is done. Five minutes from here, it's working
 for you.</p>
 
 <div class="need">
   <div><b>A Mac</b>with an Apple chip or an Intel processor.</div>
   <div><b>A @AI_NAME@ key</b>from <a href="https://@AI_SITE@">@AI_SITE@</a>: sign in, then Copy API key.</div>
-  <div><b>A folder of your files</b>on this Mac, the one you want help with. Or drop your files into this
-  @TITLE@ folder and work here.</div>
+  <div><b>A folder of your files</b>on this Mac, the one you want help with. @TITLE@ goes inside it and works
+  only there.</div>
 </div>
 
 <h2><span class="n">1</span>Double-click @TITLE@</h2>
-<p>In the folder, double-click <b>@TITLE@</b>. It opens in your browser. Nothing gets installed on your Mac: everything
+<p>Put the @TITLE@ folder inside the folder you want help with (not your Desktop, Documents or Downloads folder
+itself: use a folder inside one), and double-click <b>@TITLE@</b> in it. It opens in your browser. Nothing gets installed on your Mac: everything
 the agent needs is already inside the folder.</p>
-<p>The first time on each Mac, a page asks how you want it: the folder to work in (press <b>Choose</b> and pick the
-folder with your files; until you do, it's this @TITLE@ folder), the model (the AI that does the thinking; Qwen3.8 27B is
+<p>The first time on each Mac, a page asks how you want it: the model (the AI that does the thinking; Qwen3.8 27B is
 a good start, and you can switch later), your @AI_NAME@ key, and web search (coming soon, so leave it off). Get the key
 at @AI_SITE@: sign in, then Copy API key. @TITLE@ checks it with @AI_NAME@ and keeps it in your Mac's Keychain, never in a
 folder.</p>
-<figure class="browser"><img src="../decks/img/setup-filled.png" alt="The first-start page in the browser: Welcome to @TITLE@, the folder chosen, the model list, the key field and Start.">
-<figcaption>The first start on a Mac: choose your folder, paste your key, press Start. For a start, pick a folder on
-this Mac; one in iCloud Drive or Dropbox shares the work (step 4).</figcaption></figure>
+<figure class="browser"><img src="../decks/img/setup-filled.png" alt="The first-start page in the browser: Welcome to @TITLE@, the model list, the key field and Start.">
+<figcaption>The first start on a Mac: choose a model, paste your key, press Start. A folder in iCloud Drive or Dropbox
+shares the work (step 4).</figcaption></figure>
 <p>Then it runs a quick safety check of about 20 seconds (more about the safety in step 6), and opens.</p>
 <figure class="browser"><img src="../decks/img/view.png" alt="@TITLE@ in the browser: your conversations at the left, the chat in the middle, your folder's files at the right, and the bar along the top.">
 <figcaption>Three columns: your conversations in this folder, the chat, and your folder's files, which open in your
-Mac's own apps when you click them. The bar along the top: your folder (click it to open another), when the
+Mac's own apps when you click them. The bar along the top: your folder's name, when the
 conversations were last saved, Rules, and Stop. With no tab open for 30 minutes, and no rules on, it stops by
 itself.</figcaption></figure>
 <p>Your conversations save themselves in your folder every half minute: a page for each in <code>Conversations</code>,
@@ -150,9 +150,10 @@ and ask for a small program that does it.</div>
 
 <h2><span class="n">4</span>Share the work</h2>
 <p>The folder you work in holds the work: your files, what the agent made and the conversations. Share it through
-iCloud Drive, Dropbox, Google Drive or OneDrive, and each person chooses it in their own @TITLE@, with their own
-@AI_NAME@ key, and picks up where the last one left off. Or, if you work in this @TITLE@ folder itself, send it as a zip
-(in Finder: right-click it, Compress): the agent goes with it.</p>
+iCloud Drive, Dropbox, Google Drive or OneDrive, or send it as a zip (in Finder: right-click it, Compress): @TITLE@
+goes with it. Each person double-clicks @TITLE@ in their copy, with their own @AI_NAME@ key, and picks up where the
+last one left off. A copy of the @TITLE@ folder that you put into <i>another</i> project asks "Start fresh here?"
+before it starts; moving or renaming the folder asks nothing.</p>
 <p>One of you at a time: if someone else has the folder open, the agent tells you who, and asks before it starts.</p>
 <figure><img src="img/in-use.png" alt="The agent saying a colleague has had the folder open for half an hour, and asking whether to open it anyway.">
 </figure>

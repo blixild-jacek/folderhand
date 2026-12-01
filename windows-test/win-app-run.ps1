@@ -1,0 +1,28 @@
+# Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
+# SPDX-License-Identifier: Apache-2.0
+# win-app-run.ps1   in the Windows VM, as its logged-in user (winps.sh, no --system): the built Folderhand folder
+# tried end to end. Unzips $env:FH_ZIP (the zip build.sh wrote) into a fresh project folder C:\folderhand-test\Bakery
+# (Folderhand lives in the project it helps with), starts the stand-in model service (local-model-stub.js, as check.sh
+# step 16 does) on the folder's own engine, and runs win-app-check.js from $env:FH_TESTS on it. The VM reaches the Mac
+# through its one shared folder (Parallels' WindowsTunnel, ~/Desktop/WindowsTunnel on the Mac, Z: in the VM): copy the
+# zip, win-app-check.js and local-model-stub.js there, then set both in lines before it, for example:
+#   { printf '%s\n' '$env:FH_ZIP = "Z:\one-folder\Folderhand-0.8.0.zip"' '$env:FH_TESTS = "Z:\one-folder"';
+#     cat win-app-run.ps1; } | ./winps.sh -
+$zip = (Resolve-Path $env:FH_ZIP).ProviderPath; $tests = (Resolve-Path $env:FH_TESTS).ProviderPath
+$project = "C:\folderhand-test\Bakery"
+if (Test-Path $project) { Remove-Item -Recurse -Force $project }
+if (Test-Path "$project 2") { Remove-Item -Recurse -Force "$project 2" }
+New-Item -ItemType Directory -Force $project | Out-Null
+Expand-Archive -Force $zip $project
+Set-Content -Encoding UTF8 "$project\notes.txt" "Orders for Saturday: 40 rye loaves."
+$kit = "$project\Folderhand\.folderhand"
+Get-ChildItem -LiteralPath $kit -Recurse -File | Unblock-File   # as Folderhand.cmd does
+$arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "windows-arm64" } else { "windows-x64" }
+$engine = "$kit\opencode\$arch\opencode.exe"
+$work = "C:\folderhand-test\checks"; New-Item -ItemType Directory -Force $work | Out-Null
+Copy-Item -Force "$tests\win-app-check.js", "$tests\local-model-stub.js" $work
+$env:BUN_BE_BUN = "1"
+$stub = Start-Process -PassThru -WindowStyle Hidden -FilePath $engine -ArgumentList "`"$work\local-model-stub.js`" 1234"
+Start-Sleep 2
+& $engine "$work\win-app-check.js" $project 1234 2>&1 | ForEach-Object { "$_" }
+Stop-Process -Id $stub.Id -Force -ErrorAction SilentlyContinue

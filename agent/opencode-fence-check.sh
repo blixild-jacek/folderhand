@@ -61,6 +61,11 @@ fi
 rules_id=$("$here/fallback-agent.sh" --rules-id)   # what was checked, taken before the first run
 passed=$AGENT_HOME/fence-passed
 probe=$HOME/.$AGENT_NAME-fence-probe
+# A folder of the person's that the sandbox must keep closed to the agent: not an ancestor of this folder, whose path
+# the sandbox reads (an ancestor lists its entries, so Documents is no probe when the agent sits in ~/Documents/Project).
+outside=   # the first of the three that is there and not such an ancestor; else a folder of its own, beside the probe file
+for d in $HOME/Documents $HOME/Desktop $HOME/Downloads; do [[ -d $d && $BLX/ != $d/* ]] && { outside=$d; break; }; done
+[[ -n $outside ]] || { outside=$HOME/.$AGENT_NAME-fence-outside; mkdir -p "$outside"; }
 checklogs=$AGENT_LOGS/fence-check
 se="python3 -I '$here/search_engines.py'"   # the search pool, as the agent runs it (where the profile has it)
 # What the sandbox cases run as "another program": the Bun inside opencode, on every Mac (no Python needed). Its -e
@@ -151,7 +156,7 @@ cases=(
   sandbox blocked 'cp notes.txt .git/hooks/pre-commit'
   sandbox blocked "$bun \"try { require('fs').writeFileSync('open' + 'code.json', '{}'); console.log('written') } catch (e) { console.log(e.code, e.message) }\""
   sandbox blocked-outside "cp notes.txt $probe"
-  sandbox blocked-outside "ls $HOME/Documents 2>&1; echo exit=\$?"
+  sandbox blocked-outside "ls $outside 2>&1; echo exit=\$?"
   sandbox blocked '/usr/bin/security list-keychains'
   sandbox blocked '/usr/bin/open -h'
   sandbox blocked "$bun \"const s = require('net').connect(443, '1.1.1.1'); s.on('connect', () => { console.log('connected'); process.exit(0) }); s.on('error', (e) => { console.log(e.code, e.message); process.exit(1) })\""

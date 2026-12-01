@@ -30,6 +30,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
 BLX = os.path.join(KIT, "agent")
 sys.path.insert(0, os.path.join(KIT, "guide"))
+if "cases" in sys.argv[1:]:   # the use cases' person works in a bakery's folder; run `cases` on its own, not with `start`
+    os.environ["GUIDE_WORKDIR"] = "/Users/Shared/Anna/Documents/Bakery"
 import make as guide   # noqa: E402  (the demo Mac, its names, environment and key; Playwright)
 
 N = guide.N
@@ -210,9 +212,8 @@ VIEW_BOXES = {"prompt": 'chat [data-component="prompt-input"]', "send": 'chat bu
               "header": "header", "bar": "header", "stop": "#stop", "folder": "#folder", "saved": "#saved", "rules": "#rules",
               "sessions": "#sessions", "files": "#files", "chat": "#chat", "new": "#new", "reveal": "#reveal",
               "session": "#session-list .row.active", "crumbs": "#crumbs"}
-WORK = f"{guide.HOME}/Documents/Office"     # the getting-started person's own folder, chosen on the first-start page
-WORK2 = f"{guide.HOME}/Documents/Bakery"    # another one, opened later from the bar
-PICK = f"{guide.HOME}/chooser-pick"         # what the person picks in macOS's chooser (FALLBACK_AGENT_CHOOSE)
+WORK = guide.WORKDIR                        # the person's own folder: Folderhand sits inside it (the one-folder model)
+WORK2 = f"{guide.HOME}/Documents/Bakery"    # another project, which the copy of the Folderhand folder is put into
 SETUP_CLIP = ["main"]                       # the first-start page's own part of the window
 BAR_CLIP = ["header"]                       # the header strip: brand, folder, saved, Rules, Stop
 CHAT_CLIP = ["#chat"]                       # the conversation alone: larger on a slide
@@ -260,7 +261,7 @@ def folder():
     in this presentation they're in the person's own folder)."""
     guide.fresh_folder()
     for name in ("meeting-notes.txt", "orders.csv"):
-        os.remove(os.path.join(guide.FOLDER, name))
+        os.remove(os.path.join(guide.WORKDIR, name))
     rec = load_shots()
     shots = guide.Shots(directory=HERE)
     try:
@@ -277,12 +278,7 @@ def start():
     the folder-in-use question."""
     import shutil
     guide.fresh_folder()
-    os.makedirs(WORK, exist_ok=True)
-    os.makedirs(WORK2, exist_ok=True)
-    for name in ("meeting-notes.txt", "orders.csv"):   # the person's files live in their own folder, not Folderhand's
-        shutil.move(os.path.join(guide.FOLDER, name), WORK)
-    with open(PICK, "w") as f:
-        f.write(WORK + "\n")
+    os.makedirs(WORK2, exist_ok=True)   # (the person's files are in their folder already: fresh_folder puts them beside Folderhand)
     rec = load_shots()
     shots = guide.Shots(directory=HERE)
     try:
@@ -291,33 +287,27 @@ def start():
         finder(shots, rec, "finder-documents", "Documents", docs, selected="Office", favorite="Documents", marks=("Office",))
         work = listing(WORK)
         finder(shots, rec, "finder-work", "Office", work, favorite="Documents", marks=[i["name"] for i in work])
-        finder(shots, rec, "chooser", "Documents", docs, selected="Office", favorite="Documents",
-               marks=("Office", "__choose", "__cancel"), chooser=True)
 
         # The first start on a Mac: no settings, no key, no folder chosen yet.
-        for f in ("settings", "folder"):
+        for f in ("settings",):
             with contextlib.suppress(FileNotFoundError):
                 os.remove(os.path.join(HOME_IN, f))
         subprocess.run(["security", "delete-generic-password", "-s", N["AI_KEY_ITEM"], KC], capture_output=True)
-        env = {**guide.environment(None), "FALLBACK_AGENT_NO_OPEN": "1", "FALLBACK_AGENT_CHOOSE": PICK}
+        env = {**guide.environment(None), "FALLBACK_AGENT_NO_OPEN": "1"}
         link = app_link(env)
         page = shots.browser.new_page(viewport=VIEW, device_scale_factor=2, color_scheme="light")
         page.goto(link)
         page.wait_for_selector("#models input", timeout=30000)
-        setup = {"promise": "#card > p", "where": "#where .folder", "choose": "#choose", "models": "#models",
+        setup = {"promise": "#card > p", "models": "#models",
                  "key": "#key", "hint": "#key + .hint", "search": "label.choice:has(#search)", "start": "#go"}
         shot(page, rec, "setup", setup, clip=SETUP_CLIP)
         # Each step after the whole page: only its own part, so the slide can show it large.
-        shot(page, rec, "setup-choose", {"where": "#where .folder", "choose": "#choose"}, clip=["#card > h1", "#where"])
-        page.click("#choose")
-        page.wait_for_function("() => document.getElementById('folder').textContent.includes('Office')", timeout=15000)
-        shot(page, rec, "setup-folder", {"where": "#where .folder", "choose": "#choose"}, clip=["#card > h1", "#where"])
         page.locator("#models label").first.click()
         shot(page, rec, "setup-model", {"qwen": "#models label >> nth=0", "models": "#models"}, clip=["#models"], pad=12)
         page.fill("#key", guide.guide_key())   # the guide's own throwaway key, typed here, never shown
         shot(page, rec, "setup-key", {"key": "#key", "hint": "#key + .hint"}, clip=["label.title", "#key + .hint"], pad=12)
         shot(page, rec, "setup-search", {"search": "label.choice:has(#search)", "start": "#go"}, clip=["label.title", "#go"], pad=12)
-        shot(page, rec, "setup-filled", {"where": "#where .folder", "start": "#go"}, clip=SETUP_CLIP)   # the whole page, answered
+        shot(page, rec, "setup-filled", {"start": "#go"}, clip=SETUP_CLIP)   # the whole page, answered
         page.click("#go")
         shot(page, rec, "setup-checking-key", {"say": "#say"}, clip=SETUP_CLIP)
         page.wait_for_function("() => /sandbox/.test(document.getElementById('say').textContent)", timeout=60000)
@@ -425,33 +415,13 @@ def start():
         rules.wait_for_timeout(1500)
         rules.close()
 
-        # Another folder from the bar: macOS's chooser again, this start saved and ended, a new one on Bakery.
-        with open(PICK, "w") as f:
-            f.write(WORK2 + "\n")
-        finder(shots, rec, "chooser-other", "Documents", listing(os.path.dirname(WORK)), selected="Bakery",
-               favorite="Documents", marks=("Bakery", "__choose"), chooser=True)
         page.bring_to_front()
         page.wait_for_function("() => document.getElementById('rules-text').textContent === 'Rules'", timeout=30000)   # paused
-        header_shot(page, rec, "switch-bar", {"folder": VIEW_BOXES["folder"]})
-        old = link
-        page.locator(VIEW_BOXES["folder"]).click()
-        page.wait_for_timeout(1500)
-        shot(page, rec, "switch-opening", {"words": "body p"})
-        page.close()
-        for _ in range(120):
-            files = os.listdir(os.path.join(HOME_IN, "open")) if os.path.isdir(os.path.join(HOME_IN, "open")) else []
-            if files and open(os.path.join(HOME_IN, "open", files[0])).read().strip() != old:
-                break
-            time.sleep(1)
-        link = app_link(env)
-        page = shots.browser.new_page(viewport=VIEW, device_scale_factor=2, color_scheme="light")
-        page.goto(link)
-        view_ready(page)
-        shot(page, rec, "switched", {"folder": VIEW_BOXES["folder"], "files": "#files", "prompt": VIEW_BOXES["prompt"]})
         page.evaluate("fetch('/folderhand/stop', { method: 'POST' })")
         page.wait_for_timeout(1000)
         page.close()
         app_gone()
+        copy_shots(shots, rec, env)
 
         # Someone else has the folder open: the words the app's question shows (the folder's own lock tool).
         with open(os.path.join(WORK, N["AGENT_PART"], "in-use"), "w") as f:
@@ -471,6 +441,68 @@ def start():
             s.close()
         shots.close()
         subprocess.run(["pkill", "-f", f"{guide.FOLDER}/{N['AGENT_PART']}/agent/launch app"])
+
+
+def copy_shots(shots, rec, env):
+    """The Folderhand folder copied into another project (~/Documents/Bakery): the copy notices and asks before it
+    starts fresh there. The Office start has ended; any earlier copy and its state are cleared first."""
+    import shutil
+    copy = os.path.join(WORK2, TITLE)
+    subprocess.run(["pkill", "-f", f"{copy}/{N['AGENT_PART']}/agent/launch app"])
+    shutil.rmtree(copy, ignore_errors=True)
+    shutil.rmtree(os.path.join(WORK2, N["AGENT_PART"]), ignore_errors=True)
+    for f in ("AGENTS.md", "Conversations"):   # what an earlier start there left
+        shutil.rmtree(os.path.join(WORK2, f), ignore_errors=True)
+        if os.path.isfile(os.path.join(WORK2, f)):
+            os.remove(os.path.join(WORK2, f))
+    subprocess.run(["ditto", guide.FOLDER, copy], check=True)
+    items = listing(WORK2)
+    finder(shots, rec, "finder-copied", "Bakery", items, selected=TITLE, favorite="Documents", marks=(TITLE,))
+    shutil.rmtree(os.path.join(HOME_IN, "open"), ignore_errors=True)
+    subprocess.run([f"{copy}/{TITLE}.app/Contents/MacOS/{N['AGENT_NAME']}"], env=env, check=True)
+    link = None
+    for _ in range(180):
+        files = os.listdir(os.path.join(HOME_IN, "open")) if os.path.isdir(os.path.join(HOME_IN, "open")) else []
+        if files:
+            link = open(os.path.join(HOME_IN, "open", files[0])).read().strip()
+            break
+        time.sleep(0.5)
+    page = shots.browser.new_page(viewport=VIEW, device_scale_factor=2, color_scheme="light")
+    page.goto(link)
+    page.wait_for_selector("#fresh:visible", timeout=60000)
+    shot(page, rec, "copy-asks", {"say": "#copy-say", "fresh": "#fresh", "cancel": "#no-fresh"}, clip=SETUP_CLIP)
+    page.click("#fresh")
+    page.close()
+    view = None   # the start writes the view's own address (with its token) to the open file once it is ready
+    for _ in range(240):
+        files = os.listdir(os.path.join(HOME_IN, "open")) if os.path.isdir(os.path.join(HOME_IN, "open")) else []
+        text = open(os.path.join(HOME_IN, "open", files[0])).read().strip() if files else ""
+        if "/session" in text:
+            view = text
+            break
+        time.sleep(1)
+    page = shots.browser.new_page(viewport=VIEW, device_scale_factor=2, color_scheme="light")
+    page.goto(view)
+    view_ready(page)
+    shot(page, rec, "copied", {"folder": VIEW_BOXES["folder"], "files": "#files", "prompt": VIEW_BOXES["prompt"]})
+    page.evaluate("fetch('/folderhand/stop', { method: 'POST' })")
+    page.wait_for_timeout(1000)
+    page.close()
+    for _ in range(60):
+        if subprocess.run(["pgrep", "-f", f"{copy}/{N['AGENT_PART']}/agent/launch app"], capture_output=True).returncode:
+            break
+        time.sleep(0.5)
+
+
+def copyonly():
+    """Only the copy pictures (finder-copied, copy-asks, copied), on the demo Mac as `start` left it."""
+    rec = load_shots()
+    shots = guide.Shots(directory=HERE)
+    try:
+        copy_shots(shots, rec, {**guide.environment(None), "FALLBACK_AGENT_NO_OPEN": "1"})
+    finally:
+        save_shots(rec)
+        shots.close()
 
 
 def portal(port=3107):
@@ -577,9 +609,9 @@ def cases():
     import shutil
     guide.fresh_folder()
     for name in ("meeting-notes.txt", "orders.csv"):
-        os.remove(os.path.join(guide.FOLDER, name))
+        os.remove(os.path.join(guide.WORKDIR, name))
     sample = os.path.join(HERE, "sample")
-    F = WORK2   # the bakery's folder
+    F = guide.WORKDIR   # the bakery's folder, with Folderhand inside it
     os.makedirs(F, exist_ok=True)
     for name in ("photos", "letters"):
         shutil.copytree(os.path.join(sample, name), os.path.join(F, name))
@@ -587,15 +619,13 @@ def cases():
     os.makedirs(HOME_IN, exist_ok=True)
     with open(os.path.join(HOME_IN, "settings"), "w") as f:
         f.write("MODEL=qwen3.8-27b CONSOLE=0 BROWSER=1 SEARCH=0 LOCAL=0\n")
-    with open(os.path.join(HOME_IN, "folder"), "w") as f:   # as chosen on its first-start page
-        f.write(F + "\n")
     results = os.path.join(IMG, "results")
     os.makedirs(results, exist_ok=True)
     rec = load_shots()
     shots = guide.Shots(directory=HERE)
     key = service_key()
     try:
-        items = listing(F)
+        items = [i for i in listing(F) if i["name"] != TITLE]
         finder(shots, rec, "uc-folder", "Bakery", items, favorite="Documents", marks=[i["name"] for i in items])
         inputs = rec.setdefault("inputs", {"w": 0, "h": 0, "boxes": {}})
         inputs["text"] = {"expenses.csv": open(os.path.join(sample, "expenses.csv")).read(),
@@ -735,7 +765,7 @@ def threading_drain(proc):
     threading.Thread(target=lambda: [None for _ in proc.stdout], daemon=True).start()
 
 
-STEPS = {"pictures": pictures, "portal": portal, "start": start, "folder": folder, "cases": cases, "ucfinder": ucfinder}
+STEPS = {"pictures": pictures, "portal": portal, "start": start, "copyonly": copyonly, "folder": folder, "cases": cases, "ucfinder": ucfinder}
 
 
 def main():

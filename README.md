@@ -33,8 +33,8 @@ With Folderhand, anyone can hand one a folder.
 * **A locked room on your Mac.** macOS itself keeps the agent from deleting your files or going anywhere online
   without asking you first.
 * **No subscription, no lock-in.** Pay only for what the AI model does, to Blixild AI or to OpenAI, Anthropic, Google
-  Gemini, Mistral or OpenRouter, with your own key for each. Your work stays ordinary files in your folder, so if you
-  stop, you keep everything.
+  Gemini, Mistral or OpenRouter, with your own key for each. Or use a model server of your own, on your network or
+  anywhere else. Your work stays ordinary files in your folder, so if you stop, you keep everything.
 * **An undo for the agent's last task.** The files it changed go back as they were, and the files it made are moved
   aside into a folder you can open. Nothing is deleted.
 
@@ -56,7 +56,7 @@ flowchart TB
     agent[Folderhand: opencode and its tools] <-->|reads and writes, never deletes| files[(Your files)]
   end
   agent --> gate{{The gate, outside the locked room: adds your key}}
-  gate --> ai[Blixild AI, or a model on your own Mac]
+  gate --> ai[The AI model you chose: Blixild AI, another service, your own server, or your Mac]
   gate -.->|only after your yes| web[Any other website]
 ```
 
@@ -93,29 +93,44 @@ Five minutes from here, it's working for you.
 ### What you need
 
 * A Mac with an Apple chip or an Intel processor.
-* A Blixild AI key from [ai.blixild.com][blixild-ai-url]: sign in, then Copy API key. A new account comes with $1 of
-  credit, and you top up from $5 when you want more. There's no monthly fee.
-* Optional: a model running on your own Mac in [Ollama][ollama-url] or [LM Studio][lmstudio-url], with its context
-  length set to 32k or more.
+* An AI model to do the thinking. One of these is enough:
+  * A Blixild AI key from [ai.blixild.com][blixild-ai-url]: sign in, then Copy API key. A new account comes with $1 of
+    credit, and you top up from $5 when you want more. There's no monthly fee.
+  * Your own key for OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter, billed by them.
+  * A server of your own that speaks the OpenAI API, such as vLLM, llama.cpp, Ollama or LiteLLM, on your network, your
+    tailnet or the internet: its address, and its key if it asks for one. Over plain `http://` the key travels
+    unencrypted, so use `https://` for a server on the internet.
+  * A model running on your own Mac in [Ollama][ollama-url] or [LM Studio][lmstudio-url]: choose Models on this Mac,
+    with no key and no account.
+
+  Whichever you choose, give the model a context of 32k or more: less is too short for the agent's work. Web search
+  and pictures need a Blixild AI key.
 
 ### Install
 
 1. Download **[Folderhand.zip][download-url]** (the newest version, also listed on the [latest release][release-url]) and
-   double-click it. Finder unzips it into a
-   folder named Folderhand, with Apple-chip and Intel versions both inside. Keep it where you like, for example on your
-   Desktop. Nothing outside the folder is installed.
+   double-click it. Finder unzips it into a folder named Folderhand, with Apple-chip and Intel versions both inside.
+   Move that folder into the folder you want help with. Nothing outside the folder is installed.
 
-   Rather use Terminal? This one line downloads the same zip, checks it against the checksum in the installer (a check
-   against a broken download, not a signature), puts it at `~/Folderhand` and starts it:
+   Rather use Terminal? Open it (press <kbd>⌘</kbd> <kbd>Space</kbd>, type Terminal and press Return), go to the folder you
+   want help with (type `cd`, a space, drag the folder into the window and press Return), and run the one line:
    ```sh
    curl -fsSL https://github.com/blixild-jacek/folderhand/releases/latest/download/install.sh | zsh
    ```
+   It downloads the same zip, refuses it unless its checksum matches (a check against a broken download, not a
+   signature), puts the Folderhand folder inside yours, and starts it.
+
+   Folderhand works only in the folder that holds it; it refuses your home folder, Desktop, Documents and Downloads.
+   The folder can travel: send the whole project folder, Folderhand inside it, to someone on a Mac or on Windows, and
+   back. To use Folderhand on another project, copy the Folderhand folder into that project and double-click it: it
+   notices the copy and asks "Start fresh here?" before it starts. Moving or renaming the folder asks nothing.
 
    ![The Folderhand folder in Finder: the app, the start file, the guide and your own files][folder-screenshot]
 
 2. Double-click **Folderhand** in the folder. It opens in your browser. The first time on each Mac, a page asks for the
-   AI service (Blixild AI, or another with your own key), its model (the AI that does the thinking) and your key, and
-   checks the key before it keeps it. Settings, in the page's header, changes them later.
+   AI service (Blixild AI, the models on your Mac with no key, another with your own key, or your own server's
+   address), its model (the AI that does the thinking) and your key, and checks them before it keeps them. Settings,
+   in the page's header, changes them later.
 
    ![The first start on a Mac: choose a model, paste your key, press Start][setup-screenshot]
 
@@ -126,9 +141,12 @@ Five minutes from here, it's working for you.
    folder and stops Folderhand when you're done. With no tab open for 30 minutes it stops by itself. Either way, the
    conversations are saved in the folder.
 
-4. To update later, run the one line again. It replaces only the agent's own part, keeps your files and conversations,
-   and keeps the version it replaced: `zsh ~/Folderhand/start rollback` brings that one back. For a folder somewhere
-   else than `~/Folderhand`, name it: `curl -fsSL https://github.com/blixild-jacek/folderhand/releases/latest/download/install.sh | FALLBACK_AGENT_FOLDER=~/Desktop/Folderhand zsh`.
+   If your Mac won't open Folderhand the first time (it can say so when the folder came as a zip from someone), start
+   it once from Terminal: type `zsh` and a space, drag the `start` file from the folder into the window, and press
+   Return. After that, the double-click works.
+
+4. To update later, run the one line again. It replaces only the agent's own part and keeps your files and
+   conversations. Changed your mind? `zsh Folderhand/start rollback` brings back the version it replaced.
 
 A step-by-step guide with pictures comes in every folder, as `Getting started.html`.
 
@@ -185,7 +203,7 @@ Other starts you can use: `When a file changes in orders/`, `Every 2 hours`, `Ev
 `Sites: example.com` for websites the agent may use while you're away, and `Limit: 40 runs a day` if you want a cap.
 
 If anyone changes `RULES.md`, the rules wait until you say yes again, so nobody can quietly add work that runs on your
-Mac and your key. Prefer Terminal? `zsh ~/Folderhand/start watch` shows the rules as it understood them and runs
+Mac and your key. Prefer Terminal? `zsh Folderhand/start watch` shows the rules as it understood them and runs
 nothing until you type `yes`.
 
 ### Pass the folder on
@@ -200,14 +218,14 @@ The double-click covers most days. In Terminal, drag the `start` file into the w
 
 | Command | What it does |
 |---|---|
-| `zsh ~/Folderhand/start` | Start the agent: the browser tab and the console, as you chose |
-| `zsh ~/Folderhand/start -c` | Carry on with the last conversation |
-| `zsh ~/Folderhand/start run "…"` | One task, from start to finish, without the chat |
-| `zsh ~/Folderhand/start watch` | Work while you're away, on the rules in `RULES.md` |
-| `zsh ~/Folderhand/start settings` | Choose the AI services, model, console, browser and local models again |
-| `zsh ~/Folderhand/start undo` | Undo the agent's last task on your files (nothing is deleted) |
-| `zsh ~/Folderhand/start check` | Run the safety check again |
-| `zsh ~/Folderhand/start rollback` | Go back to the version the last update replaced |
+| `zsh Folderhand/start` | Start the agent: the browser tab and the console, as you chose |
+| `zsh Folderhand/start -c` | Carry on with the last conversation |
+| `zsh Folderhand/start run "…"` | One task, from start to finish, without the chat |
+| `zsh Folderhand/start watch` | Work while you're away, on the rules in `RULES.md` |
+| `zsh Folderhand/start settings` | Choose the AI services, model, console, browser and local models again |
+| `zsh Folderhand/start undo` | Undo the agent's last task on your files (nothing is deleted) |
+| `zsh Folderhand/start check` | Run the safety check again |
+| `zsh Folderhand/start rollback` | Go back to the version the last update replaced |
 
 ## What it doesn't do (yet)
 
@@ -231,13 +249,14 @@ control and audit logs, look at a managed service instead.
 - [x] A double-click app with a first-start page and a Stop bar
 - [x] Models running on your own Mac, from Ollama or LM Studio
 - [x] Updates in place, and a way back with `start rollback`
-- [x] Folderhand on any folder you choose, from the app
+- [x] One folder: Folderhand lives in the folder it works in; a copy asks before starting fresh
 - [x] Rules written and accepted in the browser, with no Terminal
 - [x] Undo the last task
 - [x] Web search, billed to your Blixild AI account
 - [x] Pictures drawn on request, with every key
 - [x] A signed app that macOS opens on the first double-click
 - [x] Other AI providers
+- [x] A model server of your own, on your network or the internet
 - [ ] Windows
 
 See the [open issues][issues-url] for the full list of proposed features and known problems.
