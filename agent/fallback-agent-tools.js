@@ -191,7 +191,7 @@ async function localServers() {
 const MIN_CONTEXT = 32768;
 const tooShort = (m) => m.ctx > 0 && m.ctx < MIN_CONTEXT;
 const kOf = (ctx) => `${Math.round(ctx / 1024)}k`;
-const MODEL_ID = /^[A-Za-z0-9._:/-]{1,120}$/;   // a model id a page may send and the settings line may hold
+const MODEL_ID = /^[A-Za-z0-9._:@/-]{1,120}$/;   // a model id a page may send and the settings line may hold (@: LM Studio's quantizations)
 async function localModels(c, alone) {   // alone: the models on this Mac are the only AI service turned on
   const found = [], empty = [], short = [];
   for (const s of await localServers()) {
@@ -216,15 +216,17 @@ async function localModels(c, alone) {   // alone: the models on this Mac are th
 async function localChoices() {
   const servers = await localServers(), models = [];
   for (const s of servers) for (const m of s.models) {
-    const id = `${s.id}/${m.id}`, short = tooShort(m);
-    models.push({ id, ok: !short && MODEL_ID.test(id),
-      name: `${m.id} (${s.label}${m.ctx ? `, ${kOf(m.ctx)}` : ""})${short ? `: too short a context, set 32k or more in ${s.label}` : ""}` });
+    const id = `${s.id}/${m.id}`, short = tooShort(m), odd = !MODEL_ID.test(id);
+    models.push({ id, ok: !short && !odd, short,
+      name: `${m.id} (${s.label}${m.ctx ? `, ${kOf(m.ctx)}` : ""})${short ? `: too short a context, set 32k or more in ${s.label}`
+        : odd ? ": a name with characters the agent can't take (letters, digits and . _ : @ / - only)" : ""}` });
   }
   const on = servers.filter((s) => s.state !== "off").map((s) => s.label);
   const problem = models.some((m) => m.ok) ? ""
     : !on.length ? `Neither Ollama nor LM Studio is running on ${HERE}: open one of them and load a model.`
     : !models.length ? `${on.join(" and ")} has no models yet: download one there.`
-    : `Every model there has too short a context: set it to 32k or more in ${on.join(" or ")}'s settings.`;
+    : models.every((m) => m.short) ? `Every model there has too short a context: set it to 32k or more in ${on.join(" or ")}'s settings.`
+    : "None of the models there can be chosen: the reason is beside each one.";
   return { models, problem };
 }
 // Whether SERVER/MODEL can start the agent now: "" when it can, else why not, in plain words.

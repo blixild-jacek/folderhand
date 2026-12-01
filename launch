@@ -112,6 +112,8 @@ options() {
     ask "Local models too?" N && LOCAL=1 || LOCAL=0
     (( LOCAL )) && local_only || other_providers
   fi
+  # Back on Blixild AI with another service's model kept from before: its first model instead.
+  [[ $PROVIDER == blixild && -z ${ids[(r)$MODEL]} ]] && MODEL=${ids[1]}
   (( CONSOLE || BROWSER )) || CONSOLE=1
   save_settings $MODEL $CONSOLE $BROWSER $SEARCH $LOCAL $PROVIDER $PROVIDERS
   local label=${names[${ids[(i)$MODEL]}]:-$MODEL}; [[ $PROVIDER == blixild ]] || label="$PROVIDER/$MODEL"
@@ -347,7 +349,9 @@ settled() {
   why=
   quick_step || return 1
   LOCAL=0 SEARCH=0 PROVIDER=blixild PROVIDERS=blixild; source "$SETTINGS"   # (settings from before 0.4.0 have no LOCAL, from before 0.6.0 no provider)
-  if [[ $PROVIDERS == local ]] && ! why=$(js "$AGENT/fallback-agent-tools.js" local-check "$PROVIDER/$MODEL"); then return 1; fi
+  if [[ $PROVIDERS == local ]] && ! why=$(js "$AGENT/fallback-agent-tools.js" local-check "$PROVIDER/$MODEL"); then
+    [[ -n $why ]] || why="$AGENT_TITLE couldn't look at the models on this Mac."; return 1
+  fi
   # web search where the person said yes: the network filter lets the agent's `web` command through to the service;
   # the AI providers turned on and the one the agent starts with
   export FALLBACK_AGENT_LOCAL=$LOCAL FALLBACK_AGENT_SEARCH=$SEARCH FALLBACK_AGENT_PROVIDERS=$PROVIDERS FALLBACK_AGENT_CHOICE=$PROVIDER/$MODEL

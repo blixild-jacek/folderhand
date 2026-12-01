@@ -32,7 +32,8 @@ reaches the folder or a file. -->
   <h1>Welcome to @TITLE@</h1>
   <p>@PROMISE@</p>
   <form id="setup">
-    <!-- Blixild AI and the models on this Mac (no key) in sight, the other services folded under them, named in the
+    <!-- Blixild AI and your own server in sight, the others (the models on this Mac, no key; the services with a key of
+    your own) folded under them, named in the
     fold's label (a person missed them as "Other AI services" alone, 30 Nov 2026); open when one of them is the chosen
     one. -->
     <fieldset id="service"><legend>AI service</legend><div id="service-main"></div>
@@ -97,7 +98,7 @@ if (settingsMode) {
   $("local-box").hidden = false; $("go").textContent = "Save"; $("back").hidden = false;
   document.querySelector(".card > p").textContent = "Another AI service or model, or web search on or off. Saving starts @TITLE@ again, in a new tab.";
 }
-// The AI services: Blixild AI and the models on this Mac first, then the others; a model list for each, Blixild AI's
+// The AI services: Blixild AI and your own server first, then the others; a model list for each, Blixild AI's
 // known, another's asked of it with the key (kept in this computer's keychain once it works), the models on this Mac
 // asked of Ollama and LM Studio by the door, with no key (keyless), at each look.
 let services = [], service = "blixild", blixildModels = [], listed = [], current = {};
@@ -166,14 +167,15 @@ Promise.all([fetch("/folderhand/providers").then((r) => r.json()), fetch("/folde
   const chosen = st.providers === "local" ? "local" : st.provider || "blixild";
   services = p.providers; blixildModels = m.models;
   current = { model: m.current ? (chosen === "local" ? `${st.provider}/${m.current}` : m.current) : "", provider: chosen };
-  const main = services.filter((s) => s.id === "blixild" || s.keyless), others = services.filter((s) => !main.includes(s));
+  // In sight: Blixild AI and your own server; the models on this Mac and the services with a key of your own folded.
+  const main = services.filter((s) => s.id === "blixild" || s.own), others = services.filter((s) => !main.includes(s));
   radios($("service-main"), "service", main, chosen, pick, !others.some((s) => s.id === chosen));
   $("local").checked = !!st.local;
   radios($("service-others"), "service", others, chosen, pick, false);
   $("service-more").hidden = !others.length; $("service-more").open = others.some((s) => s.id === chosen);
-  const keyed = others.filter((s) => !s.own).map((s) => s.name), own = others.some((s) => s.own);
-  $("service-more").querySelector("summary").textContent = `Other AI services: ${keyed.length ? `your own key for ${keyed.join(", ")}` : ""}` +
-    `${keyed.length && own ? ", or " : ""}${own ? "your own server" : ""}`;
+  const keyed = others.filter((s) => !s.keyless).map((s) => s.name), here = others.find((s) => s.keyless);
+  $("service-more").querySelector("summary").textContent = "Other AI services: " + [here && `the ${here.name.replace(/^Models/, "models")}`,
+    keyed.length && `your own key for ${keyed.join(", ")}`].filter(Boolean).join(", or ");
   pick(chosen);
 });
 $("setup").addEventListener("submit", async (ev) => {

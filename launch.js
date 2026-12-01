@@ -156,7 +156,7 @@ async function app() {
     }
     if (settings?.PROVIDERS === "local") {   // the model chosen on this computer must be there now (launch's settled does the same)
       const l = tools(["local-check", `${settings.PROVIDER}/${settings.MODEL}`]);
-      if (l.status !== 0) { st("failed", `${(l.stdout || "").trim()} Then start ${N.AGENT_TITLE} again.`); await doorGone; return; }
+      if (l.status !== 0) { st("failed", `${(l.stdout || "").trim() || `${N.AGENT_TITLE} couldn't look at the models on this computer.`} Then start ${N.AGENT_TITLE} again.`); await doorGone; return; }
     }
     tools(["history", "snap", folder, "start"]);
     // The folder's latest conversation (the view's list hides those of a folder that isn't a git repository).
