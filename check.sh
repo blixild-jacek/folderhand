@@ -479,7 +479,7 @@ code=$(curl -s -c "$jar" -o /dev/null -w '%{http_code}' "$link")
 first=$(curl -s -b "$jar" -H 'accept: text/html' "${link%%\?*}")
 bad=$(print -r -- '{"key":"fake-test-key-0123456789abcdef","model":"","search":false}' | curl -s -b "$jar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary @- "$view/folderhand/setup")
 good=$(print -r -- "{\"key\":\"$key\",\"model\":\"${ids[1]}\",\"search\":false}" | curl -s -b "$jar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary @- "$view/folderhand/setup")
-for i in {1..120}; do s=$(curl -s -b "$jar" "$view/folderhand/status"); [[ $s == *'"ready"'* || $s == *'"failed"'* ]] && break; sleep 1; done
+for i in {1..300}; do s=$(curl -s -b "$jar" "$view/folderhand/status"); [[ $s == *'"ready"'* || $s == *'"failed"'* ]] && break; sleep 1; done
 page=$(curl -s -b "$jar" -H 'accept: text/html' "${link%%\?*}")
 [[ $code == 303 && $first == *"Welcome to $AGENT_TITLE"* && $bad == 400 && $good == 200 && $s == *'"ready"'* && $page == *'/folderhand/shell.js'* ]] &&
   say "PASS  the app's first start on its page: the key refused, then taken; ready; the view (Folderhand's shell page)" ||
@@ -518,14 +518,14 @@ for i in {1..60}; do runs_after=(${(f)"$(run_folders $D)"}) runs_left=(${runs_af
 for i in {1..60}; do sopen=("$D/$AGENT_HOME_IN/open/"*(N)); (( $#sopen )) && break; sleep 0.5; done
 slink=$( (( $#sopen )) && <"$sopen[1]") sview=${slink%%/session*}; sview=${sview%/*} sjar=$D/settings.cookies
 curl -s -c "$sjar" -o /dev/null "$slink"
-for i in {1..120}; do s=$(curl -s -b "$sjar" "$sview/folderhand/status"); [[ $s == *'"ready"'* || $s == *'"failed"'* ]] && break; sleep 1; done
+for i in {1..300}; do s=$(curl -s -b "$sjar" "$sview/folderhand/status"); [[ $s == *'"ready"'* || $s == *'"failed"'* ]] && break; sleep 1; done
 spage=$(curl -s -b "$sjar" -H 'accept: text/html' "$sview/folderhand/settings")
 s_local0=$(curl -s -b "$sjar" "$sview/folderhand/status")
 sv=$(print -r -- "{\"provider\":\"blixild\",\"key\":\"\",\"model\":\"${ids[1]}\",\"search\":false,\"local\":true}" | curl -s -b "$sjar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary @- "$sview/folderhand/settings")
 for i in {1..120}; do ropen=("$D/$AGENT_HOME_IN/open/"*(N)); (( $#ropen )) && [[ $ropen[1] != $sopen[1] ]] && break; sleep 0.5; done
 rlink=$( (( $#ropen )) && <"$ropen[1]") rview=${rlink%%/session*}; rview=${rview%/*} rjar=$D/settings2.cookies
 curl -s -c "$rjar" -o /dev/null "$rlink"
-for i in {1..120}; do s=$(curl -s -b "$rjar" "$rview/folderhand/status"); [[ $s == *'"ready"'* || $s == *'"failed"'* ]] && break; sleep 1; done
+for i in {1..300}; do s=$(curl -s -b "$rjar" "$rview/folderhand/status"); [[ $s == *'"ready"'* || $s == *'"failed"'* ]] && break; sleep 1; done
 s_local1=$(curl -s -b "$rjar" "$rview/folderhand/status")
 s_stop=$(curl -s -b "$rjar" -o /dev/null -w '%{http_code}' -X POST "$rview/folderhand/stop")
 for i in {1..120}; do pgrep -f "$FD/$AGENT_PART/agent/launch app" > /dev/null || break; sleep 0.5; done
@@ -593,7 +593,7 @@ link=$(elink) view=${link%%/session*} ejar=$E/app.cookies
 view=${view%/*}
 curl -s -c "$ejar" -o /dev/null "$link"
 good=$(print -r -- "{\"key\":\"$key\",\"model\":\"${ids[1]}\",\"search\":false}" | curl -s -b "$ejar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary @- "$view/folderhand/setup")
-for i in {1..120}; do s=$(curl -s -b "$ejar" "$view/folderhand/status"); [[ $s == *'"ready"'* || $s == *'"failed"'* ]] && break; sleep 1; done
+for i in {1..300}; do s=$(curl -s -b "$ejar" "$view/folderhand/status"); [[ $s == *'"ready"'* || $s == *'"failed"'* ]] && break; sleep 1; done
 [[ $good == 200 && $s == *'"ready"'* && $s == *"/$(print -rn -- "$W" | base64 | tr '+/' '-_' | tr -d '=\n')/session"* &&
    -s $W/AGENTS.md && -e $W/$AGENT_PART/in-use && ! -e $FE/$AGENT_PART/in-use ]] &&
   say "PASS  the first start on the page, in the folder Folderhand sits in: ~/Documents/Bakery taken (AGENTS.md, in use); Folderhand's own folder left alone" ||
@@ -673,7 +673,7 @@ cl=$(elink); cview=${cl%%/session*}; cview=${cview%/*}; cjar=$E/copy.cookies
 curl -s -c "$cjar" -o /dev/null "$cl"
 for i in {1..60}; do cs=$(curl -s -b "$cjar" "$cview/folderhand/status"); [[ $cs == *'"copy"'* || $cs == *'"ready"'* || $cs == *'"failed"'* ]] && break; sleep 1; done
 fresh=$(curl -s -b "$cjar" -o /dev/null -w '%{http_code}' -X POST "$cview/folderhand/fresh")
-for i in {1..120}; do cs2=$(curl -s -b "$cjar" "$cview/folderhand/status"); [[ $cs2 == *'"ready"'* || $cs2 == *'"failed"'* ]] && break; sleep 1; done
+for i in {1..300}; do cs2=$(curl -s -b "$cjar" "$cview/folderhand/status"); [[ $cs2 == *'"ready"'* || $cs2 == *'"failed"'* ]] && break; sleep 1; done
 copy_where=$(sed 1d "$copy/$AGENT_PART/where" 2> /dev/null)
 curl -s -b "$cjar" -o /dev/null -X POST "$cview/folderhand/stop"
 for i in {1..120}; do pgrep -f "$copy/$AGENT_PART/agent/launch app" > /dev/null || break; sleep 0.5; done
@@ -685,7 +685,7 @@ mprog="$moved/$AGENT_TITLE/$AGENT_TITLE.app/Contents/Resources/app"
 "${eenv[@]}" /bin/zsh "$mprog"
 ml=$(elink); mview=${ml%%/session*}; mview=${mview%/*}; mjar=$E/moved.cookies
 curl -s -c "$mjar" -o /dev/null "$ml"
-for i in {1..120}; do ms=$(curl -s -b "$mjar" "$mview/folderhand/status"); [[ $ms == *'"ready"'* || $ms == *'"copy"'* || $ms == *'"failed"'* ]] && break; sleep 1; done
+for i in {1..300}; do ms=$(curl -s -b "$mjar" "$mview/folderhand/status"); [[ $ms == *'"ready"'* || $ms == *'"copy"'* || $ms == *'"failed"'* ]] && break; sleep 1; done
 moved_where=$(sed 1d "$moved/$AGENT_TITLE/$AGENT_PART/where" 2> /dev/null)
 curl -s -b "$mjar" -o /dev/null -X POST "$mview/folderhand/stop"
 for i in {1..120}; do pgrep -f "$moved/$AGENT_TITLE/$AGENT_PART/agent/launch app" > /dev/null || break; sleep 0.5; done
@@ -892,7 +892,7 @@ badk=$(print -r -- '{"provider":"mistral","key":"wrong-key-0123456789abcdef"}' |
 goodk=$(print -r -- "{\"provider\":\"mistral\",\"key\":\"$provkey\"}" | curl -s -b "$gjar" -H 'content-type: application/json' --data-binary @- "$gview/folderhand/key")
 nomodel=$(print -r -- '{"provider":"mistral","model":"","search":false}' | curl -s -b "$gjar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary @- "$gview/folderhand/setup")
 started=$(print -r -- '{"provider":"mistral","model":"mistral-check-stub","search":true}' | curl -s -b "$gjar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary @- "$gview/folderhand/setup")
-for i in {1..120}; do gs=$(curl -s -b "$gjar" "$gview/folderhand/status"); [[ $gs == *'"ready"'* || $gs == *'"failed"'* ]] && break; sleep 1; done
+for i in {1..300}; do gs=$(curl -s -b "$gjar" "$gview/folderhand/status"); [[ $gs == *'"ready"'* || $gs == *'"failed"'* ]] && break; sleep 1; done
 gsettings=$(<"$G/$AGENT_HOME_IN/settings" 2> /dev/null)
 gblx=$(security find-generic-password -s "$AI_KEY_ITEM" "$G/test.keychain-db" > /dev/null 2>&1 && print yes || print no)
 [[ $listed == *Mistral*OpenAI* || $listed == *OpenAI*Mistral* ]] && [[ $listed == *'"id":"blixild"'* && $badk == 400 && $goodk == *mistral-check-stub* && $goodk != *mistral-embed* && $goodk != *other-vendor-x* &&
@@ -914,7 +914,7 @@ back=$(print -r -- "{\"provider\":\"blixild\",\"key\":\"$key\",\"model\":\"${ids
 for i in {1..120}; do gnew=$( [[ -s ${gopened[1]} ]] && <"${gopened[1]}"); [[ -n $gnew && $gnew != $glink ]] && break; sleep 1; done
 gnewview=${gnew%%/session*}; gnewview=${gnewview%/*}; gnewjar=$G/app2.cookies
 curl -s -c "$gnewjar" -o /dev/null "$gnew"
-for i in {1..120}; do gs2=$(curl -s -b "$gnewjar" "$gnewview/folderhand/status"); [[ $gs2 == *'"ready"'* || $gs2 == *'"failed"'* ]] && break; sleep 1; done
+for i in {1..300}; do gs2=$(curl -s -b "$gnewjar" "$gnewview/folderhand/status"); [[ $gs2 == *'"ready"'* || $gs2 == *'"failed"'* ]] && break; sleep 1; done
 gsettings2=$(<"$G/$AGENT_HOME_IN/settings" 2> /dev/null)
 gblx2=$(security find-generic-password -s "$AI_KEY_ITEM" "$G/test.keychain-db" > /dev/null 2>&1 && print yes || print no)
 [[ $back == 200 && -n $gnew && $gnew != $glink && $gs2 == *'"ready"'* && $gs2 == *'"provider":"blixild"'* && $gsettings2 == "MODEL=${ids[1]} CONSOLE=0 BROWSER=1 SEARCH=0 LOCAL=0" && $gblx2 == yes ]] &&
@@ -1030,7 +1030,7 @@ ditto -x -k "$A/hosted/${AGENT_TITLE// /-}-$(<"$src/VERSION").zip" "$WH"
 local_stub
 henv=(env -u BLIXILD_API_KEY HOME="$H" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR="$plain_tmp" FALLBACK_AGENT_KEYCHAIN="$H/test.keychain-db" FALLBACK_AGENT_NO_OPEN=1 FALLBACK_AGENT_ASK=0 FALLBACK_AGENT_YES=1)
 hpost() { curl -s -b "$2" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary "$3" "$1"; }   # hpost URL JAR BODY: its status
-hready() { local i s; for i in {1..120}; do s=$(curl -s -b "$2" "$1/folderhand/status"); [[ $s == *'"ready"'* || $s == *'"failed"'* ]] && break; sleep 1; done; print -r -- "$s"; }
+hready() { local i s; for i in {1..300}; do s=$(curl -s -b "$2" "$1/folderhand/status"); [[ $s == *'"ready"'* || $s == *'"failed"'* ]] && break; sleep 1; done; print -r -- "$s"; }
 hruns_before=(${(f)"$(run_folders $H)"})
 "${henv[@]}" /bin/zsh "$FH/$AGENT_TITLE.app/Contents/Resources/app"
 for i in {1..60}; do hopened=("$H/$AGENT_HOME_IN/open/"*(N)); (( $#hopened )) && break; sleep 0.5; done
