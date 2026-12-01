@@ -1076,6 +1076,9 @@ for i in {1..20}; do hruns_after=(${(f)"$(run_folders $H)"}) hruns_left=(${hruns
 hterm=$(cd "$H" && "${henv[@]}" zsh "$FH/start" run "Reply with OK." < /dev/null 2>&1)
 [[ $hterm == *LOCAL-STUB-OK* ]] && say "PASS  from the Terminal with no key anywhere: a task answered by the model on this Mac" ||
   say "FAIL  the Terminal on the models on this Mac: $(print -r -- "$hterm" | grep -v '^\s*$' | tail -3 | tr '\n' ' ')"
+# The stand-in's log restarts here: the launcher reads LM Studio's own model list (/api/v0/models, for each model's
+# context) outside the sandbox, which is allowed; what must never reach the server is the sandbox's request below.
+: > "$A/stub.log"
 # The caller's own route variables (a shell that exports BLIXILD_API_BASE, as the Mac this was written on does) must
 # not reach the sandbox: set here so every Mac tries it.
 hin=$(cd "$H" && "${henv[@]}" BLIXILD_API_BASE=http://caller.invalid/v1 BLIXILD_SEARCH_POOL=http://caller.invalid/pool \
