@@ -1,8 +1,7 @@
 /* Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com */
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Folderhand's type, Blixild's style: Bricolage
-   Grotesque for headings and the logotype, Newsreader for text (SIL Open Font License 1.1, fonts/OFL-*.txt). A copy
-   of blixild.com's own trimmed files and rules (28 Nov 2026). */
+/* Folderhand's type: Bricolage Grotesque for headings and the logotype, Newsreader for text (SIL Open Font License
+   1.1, fonts/OFL-*.txt), trimmed to their Latin files. */
 /* Bricolage Grotesque 400, latin-ext */
 @font-face {
   font-family: 'Bricolage Grotesque';

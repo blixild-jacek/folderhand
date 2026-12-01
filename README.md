@@ -119,9 +119,8 @@ Five minutes from here, it's working for you.
 
    ![The first start on a Mac: choose a model, paste your key, press Start][setup-screenshot]
 
-   The app isn't signed yet, so the first time macOS may refuse it from a downloaded zip, with "Folderhand.app" Not
-   Opened. Press Done (not Move to Trash) and start it once from Terminal instead: type `zsh` and a space, drag the `start` file from the folder into the window, and press Return.
-   After that, the double-click works.
+   The app is signed and notarized by Apple, so the first time macOS only asks whether to open an app downloaded from
+   the internet: press Open.
 
 3. Wait for the safety check of about 20 seconds. Then the agent opens, with a bar at the bottom right that shows the
    folder and stops Folderhand when you're done. With no tab open for 30 minutes it stops by itself. Either way, the
@@ -213,13 +212,11 @@ The double-click covers most days. In Terminal, drag the `start` file into the w
 ## What it doesn't do (yet)
 
 * **Macs only.** The locked room is macOS's own sandbox. Windows is being tried; Linux isn't planned yet.
-* **The app isn't signed.** macOS may refuse the first double-click on a folder that came as a download; start it
-  once from Terminal as shown above.
 * **Tested on Apple silicon.** Intel Macs are tried through Rosetta only, not on a real Intel Mac.
 * **It can still overwrite a file.** It can't delete or rename, and Undo puts the last task's changes back, but keep a
   copy of anything you can't lose.
 * **One person at a time per folder.** A shared folder is for passing work on, not for working in it together.
-* **Known problem:** in 0.7.0 the Settings page can jump back to the agent's view while the agent runs. Stop
+* **Known problem:** the Settings page can jump back to the agent's view while the agent runs. Stop
   Folderhand first, then open Settings.
 
 Folderhand is a young community project, not a product with support. If you need an agent for a team, with central
@@ -239,7 +236,7 @@ control and audit logs, look at a managed service instead.
 - [x] Undo the last task
 - [x] Web search, billed to your Blixild AI account
 - [x] Pictures drawn on request, with every key
-- [ ] A signed app that macOS opens on the first double-click
+- [x] A signed app that macOS opens on the first double-click
 - [x] Other AI providers
 - [ ] Windows
 
@@ -252,7 +249,8 @@ can read all of it, build the folder yourself and change it.
 
 ### Build it yourself
 
-You need a Mac and an internet connection; nothing else (no Python, Node or Homebrew).
+You need a Mac, an internet connection and Apple's Command Line Tools (`xcode-select --install`), which compile the
+app's small program; nothing else (no Python, Node or Homebrew).
 
 1. Clone this repository and build the folder:
    ```sh
@@ -262,7 +260,8 @@ You need a Mac and an internet connection; nothing else (no Python, Node or Home
    ```
    `build.sh` downloads opencode 1.14.33 and ripgrep 15.1.0 from their GitHub releases (once, into
    `~/Library/Caches/fallback-agent-kit`), refuses them unless their SHA-256s match the pinned ones, and writes
-   `dist/Folderhand-VERSION.zip` and `dist/install.sh`.
+   `dist/Folderhand-VERSION.zip` and `dist/install.sh`. The app is signed with your Developer ID if your keychain has
+   one, otherwise ad hoc (it works on your own Mac).
 2. Put the folder at `~/Folderhand` and start it, with the installer it just wrote:
    ```sh
    FOLDERHAND_AGENT_BASE_URL="file://${PWD// /%20}/dist" zsh dist/install.sh
@@ -274,6 +273,14 @@ A folder you build carries the record of the full rules check run on these exact
 so your Mac only runs the 20-second check at the first start. If you change a rule file (the sandbox profile, the
 network filter, `opencode.json`, the launcher), the record no longer matches: run `zsh check.sh --full`, which puts
 the agent through about 65 model calls on your own Blixild AI key and writes a new record.
+
+A release is built with `zsh build.sh --notarize` (`check.sh --full` does it too): the app signed with a Developer ID,
+notarized by Apple and its ticket stapled, so macOS opens it on the first double-click of a downloaded folder. Store
+the notary credentials once, in the keychain, under the profile name `folderhand-notary`:
+```sh
+xcrun notarytool store-credentials folderhand-notary --apple-id YOUR_APPLE_ID --team-id YOUR_TEAM_ID
+```
+It asks for an app-specific password (made at account.apple.com, Sign-In and Security).
 
 The screenshot tools (`guide/make.py`, `decks/make.py`, `decks/check_decks.py`, `brand/brand.py`) are maintainer
 tools: they need Python with Playwright, Pillow and fontTools, and a Blixild AI key. The pictures they make are already

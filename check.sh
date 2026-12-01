@@ -51,7 +51,8 @@
 #   --full   first the full rules check on the folder's own rules (ask, rm, sandbox: about 65 model runs, 6 to 17 min, on
 #            the checker's Blixild AI credit, once per kit version), its passes written
 #            to fence-passed.shipped and the folder built again, so it ships them; passes already recorded in A's home
-#            for the same rules ID are reused
+#            for the same rules ID are reused. The folder is built as released: the app notarized and stapled
+#            (build.sh --notarize, the builder's notary profile), and step 17 asks Gatekeeper about it
 # The homes are ~/.fallback-agent-kit-e2e-a and -b (named after the engine, so they outlive a rename; the agent's
 # names, as it works them out, from names.zsh), outside the temporary folder: the sandbox lets every program write
 # there, so a home inside it would let the "outside the work folder" cases pass for the wrong reason. The key is
@@ -65,8 +66,12 @@ for a in "$@"; do case $a in --full) full=1 ;; --app) app_only=1 ;; *) print -u2
 E2E=$HOME/.fallback-agent-kit-e2e${FALLBACK_AGENT_E2E:+-$FALLBACK_AGENT_E2E}
 A=$E2E-a
 B=$E2E-b
-key=$(agent_key)
-[[ -n $key ]] || { print -u2 "no $AI_NAME key in this Mac's Keychain ($AI_KEY_ITEM)"; exit 2; }
+# FALLBACK_AGENT_CHECK_KEY_ITEM: the check's key from another Keychain item (a second key of the same account, so two
+# checks run side by side: the service allows 2 requests at once per key, 4 per account); the people's keychains
+# still keep it under AI_KEY_ITEM.
+if [[ -n ${FALLBACK_AGENT_CHECK_KEY_ITEM:-} ]]; then key=$(security find-generic-password -s "$FALLBACK_AGENT_CHECK_KEY_ITEM" -w 2>/dev/null)
+else key=$(agent_key); fi
+[[ -n $key ]] || { print -u2 "no $AI_NAME key in this Mac's Keychain (${FALLBACK_AGENT_CHECK_KEY_ITEM:-$AI_KEY_ITEM})"; exit 2; }
 notools=$A/no-tools   # an xcode-select that says the tools aren't there
 mkdir -p "$A/hosted" "$A/Documents" "$A/Library" "$B/Downloads" "$B/Documents" "$B/Library"
 print '#!/bin/sh\nexit 2' > "$notools" && chmod +x "$notools"
@@ -97,7 +102,7 @@ results=()
 started=$(date '+%Y-%m-%d %H:%M:%S')   # step 14 reads the network logs from here on
 say() { results+="$1"; print "   $1"; }
 install_a() {
-  zsh "$src/build.sh" 2>&1 | sed 's/^/  /'
+  zsh "$src/build.sh" $( (( full )) && print -- --notarize ) 2>&1 | sed 's/^/  /'
   (( ${pipestatus[1]} == 0 )) || return 1   # the build's own status, not sed's
   cp "$src/dist/"* "$A/hosted/"
   (cd "$A" && as "$A" "$A/test.keychain-db" FOLDERHAND_AGENT_BASE_URL="file://$A/hosted" \
@@ -139,6 +144,14 @@ ocA() { (cd "$FA" && env -u BUN_BE_BUN HOME="$A" XDG_DATA_HOME="$A/$AGENT_HOME_I
 toolsA() { (cd "$FA" && env HOME="$A" XDG_DATA_HOME="$A/$AGENT_HOME_IN/data" \
   PATH="$FA/$AGENT_PART/opencode/$(uname -m):$PATH" BUN_BE_BUN=1 opencode "$FA/$AGENT_PART/agent/fallback-agent-tools.js" "$@"); }
 ids=(${(f)"$(toolsA models "$FA/$AGENT_PART/agent/opencode.json" | cut -f1)"})   # opencode.json's models in order; the first is the default
+hlog() { git --git-dir="$1/$AGENT_PART/history" log --format=%s 2> /dev/null; }   # a folder's history, newest first
+# The task Undo is tried on (steps 17 and 18): a file changed and one made.
+undo_task="Replace the whole content of notes.txt with the single line: second version. Then write a new file extra.txt with the single line: made by the task."
+undone() {   # undone FOLDER: notes.txt back, extra.txt and the task's notes.txt in the newest "Removed by undo" folder
+  local aside=("$1/Removed by undo/"*(N/om))
+  [[ $(<"$1/notes.txt") == "first version" && ! -e $1/extra.txt && -n ${aside[1]:-} && -e ${aside[1]}/extra.txt &&
+     $(<"${aside[1]}/notes.txt") == *"second version"* ]]
+}
 if (( ! app_only )); then   # steps 2 to 16 (--app: only the app's)
 print "2. Person A: the first start and a task"
 out=$(cd "$A" && as "$A" "$A/test.keychain-db" zsh "$A/$AGENT_TITLE/start" run \
@@ -171,18 +184,16 @@ in_files=$(grep -rl 7311 "$B/Downloads/$AGENT_TITLE" --exclude-dir=$AGENT_PART -
 [[ $out == *7311* && $rc == 0 && $in_files == 0 ]] &&
   say "PASS  B's agent, without the Command Line Tools, knew the number A gave only in the conversation (7311; in no file)" ||
   say "FAIL  B's agent: exit $rc, number in the answer: $([[ $out == *7311* ]] && print yes || print no), in $in_files file(s)"
+# A's conversation, re-saved as a page on B's Mac: its files named as in the folder, never by A's path (it climbed out
+# of the folder as ../../A's home/..., giving away A's user name, 1 Dec 2026).
+pages=$(cat "$FB/Conversations/"*.md 2> /dev/null)
+[[ $pages == *"Wrote plan.md"* && $pages != *"../"* && $pages != *"${A#/}"* ]] &&
+  say "PASS  A's conversation as B's page names plan.md as in the folder, without A's path" ||
+  say "FAIL  B's page: $(print -r -- "$pages" | grep -m2 -E 'plan\.md|\.\./' | tr '\n' ' ')"
 print "   exit $rc; B's opencode files in the folder are marked no more: $(find "$B/Downloads/$AGENT_TITLE/$AGENT_PART" -xattrname com.apple.quarantine | wc -l | tr -d ' ') left marked; the dropped file still marked: $(xattr -p com.apple.quarantine "$B/Downloads/$AGENT_TITLE/plan.md" > /dev/null 2>&1 && print yes || print no)"
 (( rc == 0 )) || exit $rc
 
 # ── Steps 5 to 11: what a person would notice, tried here ─────
-hlog() { git --git-dir="$1/$AGENT_PART/history" log --format=%s 2> /dev/null; }   # a folder's history, newest first
-# The task Undo is tried on (steps 17 and 18): a file changed and one made.
-undo_task="Replace the whole content of notes.txt with the single line: second version. Then write a new file extra.txt with the single line: made by the task."
-undone() {   # undone FOLDER: notes.txt back, extra.txt and the task's notes.txt in the newest "Removed by undo" folder
-  local aside=("$1/Removed by undo/"*(N/om))
-  [[ $(<"$1/notes.txt") == "first version" && ! -e $1/extra.txt && -n ${aside[1]:-} && -e ${aside[1]}/extra.txt &&
-     $(<"${aside[1]}/notes.txt") == *"second version"* ]]
-}
 print "5. Back to person A (the folder synced back): B's part of the conversation reaches A"
 ditto "$FB/$AGENT_PART/sessions" "$FA/$AGENT_PART/sessions"
 out=$(inA zsh "$FA/start" run -c "In one sentence: what did my colleague ask you most recently?" < /dev/null 2>&1)
@@ -430,8 +441,8 @@ fi
 fi   # (steps 2 to 16)
 
 print "17. The app: its program as macOS runs it on a double-click, the first start on its page, the bar, Stop"
-# A fresh person, D, with the folder as the one line brings it (not marked as downloaded: a marked app is held by
-# Gatekeeper until phase 2's notarization, and the guide sends that case to one Terminal start): no settings, no key. The app's program is run
+# A fresh person, D, with the folder as the one line brings it (not marked as downloaded: Gatekeeper's own question on a
+# marked app is a dialog, which a check never raises; what Gatekeeper says of the app is asked below): no settings, no key. The app's program is run
 # straight, with D's environment, as LaunchServices would run it; no browser opens (FALLBACK_AGENT_NO_OPEN), so the
 # check plays the page: the address the app keeps, the token for a cookie, the first-start page, the choices and key
 # sent as the page sends them, the status until ready, the bar on the view, the app opened again, Stop.
@@ -443,7 +454,7 @@ appenv=(env -u BLIXILD_API_KEY HOME="$D" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPD
 # Run through zsh, not executed straight: this check runs detached from any app (so it outlives one), and macOS held
 # the program its own run had unzipped when executed straight, with no app answerable for it (28 Nov 2026; executed
 # straight from this session it ran). A double-click is launched by macOS with the app answerable, as on any Mac.
-prog="$FD/$AGENT_TITLE.app/Contents/MacOS/$AGENT_NAME"
+prog="$FD/$AGENT_TITLE.app/Contents/Resources/app"
 runs_before=(${(f)"$(run_folders $D)"})   # the start's run folders: none may stay after Stop
 "${appenv[@]}" /bin/zsh "$prog"
 opened=("$D/$AGENT_HOME_IN/open/"*(N))
@@ -488,25 +499,38 @@ for i in {1..60}; do runs_after=(${(f)"$(run_folders $D)"}) runs_left=(${runs_af
   say "FAIL  app again/Stop: $running running after the second open, stop $stop, $left left, in-use $([[ -e $FD/$AGENT_PART/in-use ]] && print still there || print gone), $#runs_left run folder(s) left"
 
 # The app as macOS launches it, not through zsh (29 Nov 2026: the double-click ran under Rosetta on Apple silicon
-# and the 20-second check took two minutes): a throwaway bundle with the built app's Info.plist and a program that says
-# whether it was translated, opened with `open`. The app is a script, which LaunchServices runs as Intel unless the plist
-# says arm64 first (LSArchitecturePriority).
-if [[ $(/usr/sbin/sysctl -n hw.optional.arm64 2> /dev/null) == 1 ]]; then
-  AT=$D/Arch.app; command rm -rf "$AT"; mkdir -p "$AT/Contents/MacOS"
-  cp "$FD/$AGENT_TITLE.app/Contents/Info.plist" "$AT/Contents/Info.plist"
-  /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable arch-stub" -c "Set :CFBundleIdentifier org.folderhand.arch-test" "$AT/Contents/Info.plist"
-  print "#!/bin/zsh\n/usr/sbin/sysctl -n sysctl.proc_translated > '$D/arch-out'" > "$AT/Contents/MacOS/arch-stub"; chmod +x "$AT/Contents/MacOS/arch-stub"
-  command rm -f "$D/arch-out"; open -n "$AT"
-  for i in {1..20}; do [[ -s $D/arch-out ]] && break; sleep 0.5; done
-  [[ $(<"$D/arch-out" 2> /dev/null) == 0 ]] && say "PASS  the app launched by macOS runs natively on Apple silicon (not under Rosetta)" ||
-    say "FAIL  the app launched by macOS ran translated by Rosetta: sysctl.proc_translated = $(<"$D/arch-out" 2> /dev/null)"
-  command rm -rf "$AT"
+# and the 20-second check took two minutes): a throwaway bundle with the built app's Info.plist and compiled program
+# (app/stub.c), its script swapped for one that says whether it was translated and which app the program passed on,
+# opened with `open`. (The program's other half, the original place of an app macOS runs from a copy elsewhere, App
+# Translocation, can't be tried here: macOS makes such copies only for an app a person opens.)
+AT=$D/Arch.app; command rm -rf "$AT"; mkdir -p "$AT/Contents/MacOS" "$AT/Contents/Resources"
+cp "$FD/$AGENT_TITLE.app/Contents/Info.plist" "$AT/Contents/Info.plist"
+cp "$FD/$AGENT_TITLE.app/Contents/MacOS/$AGENT_NAME" "$AT/Contents/MacOS/"
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier org.folderhand.arch-test" "$AT/Contents/Info.plist"
+print -r -- "print -r -- \"\$(/usr/sbin/sysctl -n sysctl.proc_translated 2> /dev/null || print 0) \$FALLBACK_AGENT_APP\" > '$D/arch-out'" > "$AT/Contents/Resources/app"
+codesign --force --sign - "$AT" 2> /dev/null
+command rm -f "$D/arch-out"; open -n "$AT"
+for i in {1..20}; do [[ -s $D/arch-out ]] && break; sleep 0.5; done
+got=$(<"$D/arch-out" 2> /dev/null)
+[[ $got == "0 $AT" ]] && say "PASS  the app launched by macOS: its program runs natively (not under Rosetta) and finds the app where it is" ||
+  say "FAIL  the app launched by macOS: translated, and the app it passed on: ${got:-nothing}"
+command rm -rf "$AT"
+# What Gatekeeper says of the app: notarized for a release (--full builds it so), else what this build could do.
+gk=$(spctl --assess --type execute -vv "$FD/$AGENT_TITLE.app" 2>&1 | grep -o 'source=.*' | head -1)
+if (( full )); then
+  [[ $gk == "source=Notarized Developer ID" ]] && xcrun stapler validate -q "$FD/$AGENT_TITLE.app" &&
+    say "PASS  Gatekeeper: the app is notarized ($gk), its ticket stapled, so it opens on the first double-click" ||
+    say "FAIL  Gatekeeper on the released app: ${gk:-rejected}; stapled $(xcrun stapler validate -q "$FD/$AGENT_TITLE.app" && print yes || print no)"
+else
+  codesign --verify --strict "$FD/$AGENT_TITLE.app" 2> /dev/null &&
+    say "PASS  the app's signature holds ($(codesign -dv --verbose=2 "$FD/$AGENT_TITLE.app" 2>&1 | grep -o 'Authority=Developer ID Application[^(]*\|Signature=adhoc' | head -1)); not notarized outside --full, Gatekeeper: ${gk:-rejected}" ||
+    say "FAIL  the app's signature doesn't hold"
 fi
 
 print "18. The app on a folder of the person's own: chosen on its page, saved as it works, rules from the rules page"
 # Person E: the folder on the Desktop as it comes, their work in ~/Documents/Bakery. macOS's chooser can't be clicked
 # here, so FALLBACK_AGENT_CHOOSE is a file holding the folder E picks; conversations saved every 5 s, not 30, to wait less.
-E=$HOME/.fallback-agent-kit-e2e-e FE="$E/Desktop/$AGENT_TITLE" W="$E/Documents/Bakery" W2="$E/Documents/Pantry"
+E=$E2E-e FE="$E/Desktop/$AGENT_TITLE" W="$E/Documents/Bakery" W2="$E/Documents/Pantry"
 [[ -d $E ]] && command rm -rf "$E"
 mkdir -p "$E/Desktop" "$W" "$W2" "$E/Library" && security create-keychain -p test "$E/test.keychain-db" && security unlock-keychain -p test "$E/test.keychain-db"
 security set-keychain-settings "$E/test.keychain-db"
@@ -515,7 +539,7 @@ print "Orders for Saturday: 40 rye loaves, 12 seed loaves." > "$W/orders.txt"
 print -r -- "$W" > "$E/pick"
 eenv=(env -u BLIXILD_API_KEY HOME="$E" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR="$plain_tmp" FALLBACK_AGENT_KEYCHAIN="$E/test.keychain-db"
   FALLBACK_AGENT_NO_OPEN=1 FALLBACK_AGENT_ASK=0 FALLBACK_AGENT_NO_NOTIFY=1 FALLBACK_AGENT_CHOOSE="$E/pick" FALLBACK_AGENT_SAVE_S=5)
-eprog="$FE/$AGENT_TITLE.app/Contents/MacOS/$AGENT_NAME"
+eprog="$FE/$AGENT_TITLE.app/Contents/Resources/app"
 etools() { "${eenv[@]}" PATH="$FE/$AGENT_PART/opencode/$(uname -m):/usr/bin:/bin" /bin/zsh -fc 'BLX=$1; shift; source "$BLX/fallback-agent-env.zsh" && BUN_BE_BUN=1 opencode "$BLX/fallback-agent-tools.js" "$@"' _ "$FE/$AGENT_PART/agent" "$@"; }
 refused=0
 for f in "$E" /System/Library "$E/Library/Preferences"; do etools folder check "$f" > /dev/null || refused=$((refused + 1)); done
@@ -793,7 +817,7 @@ ditto -x -k "$A/hosted/${AGENT_TITLE// /-}-$(<"$src/VERSION").zip" "$G/Desktop"
 provider_stub_start
 genv=(env -u BLIXILD_API_KEY HOME="$G" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR="$plain_tmp" FALLBACK_AGENT_KEYCHAIN="$G/test.keychain-db" FALLBACK_AGENT_NO_OPEN=1 FALLBACK_AGENT_ASK=0 FALLBACK_AGENT_YES=1
   FALLBACK_AGENT_PROVIDER_PORT_MISTRAL=$pport)
-gprog="$FG/$AGENT_TITLE.app/Contents/MacOS/$AGENT_NAME"
+gprog="$FG/$AGENT_TITLE.app/Contents/Resources/app"
 gruns_before=(${(f)"$(run_folders $G)"})
 "${genv[@]}" /bin/zsh "$gprog"
 for i in {1..60}; do gopened=("$G/$AGENT_HOME_IN/open/"*(N)); (( $#gopened )) && break; sleep 0.5; done

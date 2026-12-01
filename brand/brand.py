@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 # SPDX-License-Identifier: Apache-2.0
-"""brand/brand.py   Folderhand's logo files, in Blixild's style. Blixild's sign is direction A "Blok":
-a solid square as high as the logotype's capitals, a gap of the same width, the name in lower case in Bricolage
-Grotesque ExtraBold. Folderhand keeps that construction with its own block, a folder (the square with a tab), and its own
-green, the app icon's. The name comes from NAME; the logotype is drawn as outlines from the font itself (fonts/), so
-the files look the same anywhere, as the brand book asks of files that leave the house.
+"""brand/brand.py   Folderhand's logo files: a block as high as the logotype's capitals, a folder (a square with a
+tab) in the app icon's green, a gap of the same width, then the name in lower case in Bricolage Grotesque ExtraBold. The
+name comes from NAME; the logotype is drawn as outlines from the font itself (fonts/), so the files look the same
+anywhere.
 
     PATH=/opt/homebrew/Caskroom/miniconda/base/bin:$PATH python3 brand/brand.py
     -> folderhand-logo.svg, folderhand-logo-on-dark.svg, folderhand-logo-light.svg, folderhand-mark.svg (beside it)
@@ -19,9 +18,9 @@ from fontTools.varLib import instancer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME = open(os.path.join(os.path.dirname(HERE), "NAME")).read().strip()
-INK, PAPER = "#232B26", "#FBFBF8"            # Blixild's Grafit and Papier
+INK, PAPER = "#232B26", "#FBFBF8"            # ink and paper
 GREEN, LIGHT = "#0F6E56", "#5DCAA5"          # Folderhand's own: the app icon's green, and its light form on dark
-SIZE, TRACK = 48, -1.4                       # the logotype as Blixild's: 48 units, letter-spacing -1.4
+SIZE, TRACK = 48, -1.4                       # the logotype: 48 units, letter-spacing -1.4
 
 
 def logotype(text):
@@ -54,7 +53,7 @@ def block(x, base, side):
 def main():
     side = round(cap_height(), 2)
     path, width = logotype(NAME.lower())
-    base, pad = 48, side / 2                   # Blixild's file: baseline 48, the protected margin half the side
+    base, pad = 48, side / 2                   # baseline 48, the protected margin half the side
     w, h = side * 2 + width + pad, base + 14
     # logo: on light ground; logo-on-dark: with its dark ground, to hand out; logo-light: no ground, for a page's dark mode
     for name, ink, green, ground in (("logo", INK, GREEN, None), ("logo-on-dark", PAPER, LIGHT, INK), ("logo-light", PAPER, LIGHT, None)):
