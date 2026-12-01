@@ -366,6 +366,19 @@ function conversationMarkdown(data, folder) {
   // Each step in a few plain words, in the order things happened: the tools' own names mean little to a reader.
   const STEP = { write: (f) => `Wrote ${f}`, edit: (f) => `Changed ${f}`, read: (f) => `Read ${f}`, glob: () => "Looked for files",
     grep: () => "Searched the files", list: () => "Listed the folder", webfetch: () => "Opened a web page", todowrite: () => "" };
+  // A file named as in the folder: a conversation brought in from someone else's Mac keeps their paths
+  // (/Users/joe/Desktop/Folderhand/orders/x.txt), and the folder they worked in is the one its message ran in (its
+  // path.cwd), so the page says orders/x.txt on any Mac and never the sender's user name (1 Dec 2026). A file outside
+  // the folder is shown by its name only, for the same reason.
+  const roots = (m) => [...new Set([folder, m.info?.path?.cwd].filter((r) => r && r !== "/"))];
+  const named = (m, f) => {
+    if (!path.isAbsolute(f)) return f;
+    for (const r of roots(m)) { const rel = path.relative(r, f); if (rel !== ".." && !rel.startsWith(".." + path.sep)) return rel || "."; }
+    return `${path.basename(f)} (outside the folder)`;
+  };
+  // A tool's own title, for the steps without a plain word: the folder's path taken out of it the same way (opencode
+  // gives some as the path without its first slash).
+  const unrooted = (m, t) => roots(m).reduce((s, r) => s.split(r + "/").join("").split(r.slice(1) + "/").join(""), t);
   let last = null, listing = false;
   for (const m of data.messages || []) {
     const role = m.info?.role, who = role === "user" ? "You" : need("AGENT_TITLE");
@@ -374,8 +387,8 @@ function conversationMarkdown(data, folder) {
       if (p.type === "text" && (p.text || "").trim()) items.push(["text", p.text.trim()]);
       if (p.type === "tool") {
         const s = p.state || {}, given = s.input || {};
-        const file = given.filePath ? path.relative(folder, given.filePath) || given.filePath : "";
-        const what = STEP[p.tool] ? STEP[p.tool](file) : (s.title || "Ran a command");
+        const file = given.filePath ? named(m, given.filePath) : "";
+        const what = STEP[p.tool] ? STEP[p.tool](file) : (s.title ? unrooted(m, s.title) : "Ran a command");
         if (what) items.push(["step", `- ${what}${s.status === "error" ? " (didn't work)" : ""}`]);
       }
     }

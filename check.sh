@@ -184,6 +184,12 @@ in_files=$(grep -rl 7311 "$B/Downloads/$AGENT_TITLE" --exclude-dir=$AGENT_PART -
 [[ $out == *7311* && $rc == 0 && $in_files == 0 ]] &&
   say "PASS  B's agent, without the Command Line Tools, knew the number A gave only in the conversation (7311; in no file)" ||
   say "FAIL  B's agent: exit $rc, number in the answer: $([[ $out == *7311* ]] && print yes || print no), in $in_files file(s)"
+# A's conversation, re-saved as a page on B's Mac: its files named as in the folder, never by A's path (it climbed out
+# of the folder as ../../A's home/..., giving away A's user name, 1 Dec 2026).
+pages=$(cat "$FB/Conversations/"*.md 2> /dev/null)
+[[ $pages == *"Wrote plan.md"* && $pages != *"../"* && $pages != *"${A#/}"* ]] &&
+  say "PASS  A's conversation as B's page names plan.md as in the folder, without A's path" ||
+  say "FAIL  B's page: $(print -r -- "$pages" | grep -m2 -E 'plan\.md|\.\./' | tr '\n' ' ')"
 print "   exit $rc; B's opencode files in the folder are marked no more: $(find "$B/Downloads/$AGENT_TITLE/$AGENT_PART" -xattrname com.apple.quarantine | wc -l | tr -d ' ') left marked; the dropped file still marked: $(xattr -p com.apple.quarantine "$B/Downloads/$AGENT_TITLE/plan.md" > /dev/null 2>&1 && print yes || print no)"
 (( rc == 0 )) || exit $rc
 
