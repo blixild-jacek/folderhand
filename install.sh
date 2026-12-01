@@ -11,13 +11,13 @@
 # guide Getting started.html) and keeps the files and the saved conversations; the part it replaced stays in
 # .@NAME@/previous, so `zsh start rollback` brings it back. Nothing
 # outside the folder is installed.
-# Settings, for tests: FALLBACK_AGENT_BASE_URL (where the zip is), FALLBACK_AGENT_FOLDER (instead of ~/@TITLE@),
+# Settings, for tests: FOLDERHAND_AGENT_BASE_URL (where the zip is), FALLBACK_AGENT_FOLDER (instead of ~/@TITLE@),
 # FALLBACK_AGENT_NO_START=1. build.sh fills in the @...@ names (from NAME, through fallback-agent-env.zsh), the
 # version and the checksum.
 set -u
 VERSION=@VERSION@
 ZIP_SHA256=@ZIP_SHA256@
-BASE_URL=${FALLBACK_AGENT_BASE_URL:-https://github.com/blixild-jacek/folderhand/releases/latest/download}
+BASE_URL=${FOLDERHAND_AGENT_BASE_URL:-https://github.com/blixild-jacek/folderhand/releases/latest/download}
 folder=${FALLBACK_AGENT_FOLDER:-$HOME/@TITLE@}
 
 fail() { print -u2 -r -- "✗ $*"; exit 1; }

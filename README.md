@@ -265,7 +265,7 @@ You need a Mac and an internet connection; nothing else (no Python, Node or Home
    `dist/Folderhand-VERSION.zip` and `dist/install.sh`.
 2. Put the folder at `~/Folderhand` and start it, with the installer it just wrote:
    ```sh
-   FALLBACK_AGENT_BASE_URL="file://${PWD// /%20}/dist" zsh dist/install.sh
+   FOLDERHAND_AGENT_BASE_URL="file://${PWD// /%20}/dist" zsh dist/install.sh
    ```
    (Run it in zsh, macOS's own shell; `${PWD// /%20}` keeps a folder name with spaces working.)
 3. Carry on from step 2 above.

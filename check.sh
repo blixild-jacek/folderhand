@@ -100,7 +100,7 @@ install_a() {
   zsh "$src/build.sh" 2>&1 | sed 's/^/  /'
   (( ${pipestatus[1]} == 0 )) || return 1   # the build's own status, not sed's
   cp "$src/dist/"* "$A/hosted/"
-  (cd "$A" && as "$A" "$A/test.keychain-db" FALLBACK_AGENT_BASE_URL="file://$A/hosted" \
+  (cd "$A" && as "$A" "$A/test.keychain-db" FOLDERHAND_AGENT_BASE_URL="file://$A/hosted" \
     FALLBACK_AGENT_FOLDER="$A/$AGENT_TITLE" FALLBACK_AGENT_NO_START=1 zsh -c "cat '$A/hosted/install.sh' | zsh") | sed 's/^/  /'
 }
 
@@ -222,7 +222,7 @@ print "8. The one line again on A's folder: the agent updated, the files and con
 n=$(ls "$FA/$AGENT_PART/sessions" | wc -l | tr -d ' ')
 now=$(<"$FA/$AGENT_PART/VERSION")
 print -r -- "0.0.1-replaced" > "$FA/$AGENT_PART/VERSION"   # the version the update replaces, marked to tell it apart
-out=$(cd "$A" && as "$A" "$A/test.keychain-db" FALLBACK_AGENT_BASE_URL="file://$A/hosted" FALLBACK_AGENT_FOLDER="$FA" \
+out=$(cd "$A" && as "$A" "$A/test.keychain-db" FOLDERHAND_AGENT_BASE_URL="file://$A/hosted" FALLBACK_AGENT_FOLDER="$FA" \
   FALLBACK_AGENT_NO_START=1 zsh -c "cat '$A/hosted/install.sh' | zsh" 2>&1)
 [[ $out == *updated* && -e $FA/plan.md && $(ls "$FA/$AGENT_PART/sessions" | wc -l | tr -d ' ') == $n ]] &&
   say "PASS  updated; plan.md and the $n saved conversations kept" || say "FAIL  update: $out"
@@ -235,7 +235,7 @@ fwd=$(inA zsh "$FA/start" rollback < /dev/null 2>&1); v2=$(<"$FA/$AGENT_PART/VER
 
 print "9. The one line on a folder that already has files: the agent added, nothing replaced"
 E="$A/Existing folder"; [[ -d $E ]] && command rm -rf "$E"; mkdir -p "$E" && print "my report" > "$E/report.txt"
-out=$(cd "$A" && as "$A" "$A/test.keychain-db" FALLBACK_AGENT_BASE_URL="file://$A/hosted" FALLBACK_AGENT_FOLDER="$E" \
+out=$(cd "$A" && as "$A" "$A/test.keychain-db" FOLDERHAND_AGENT_BASE_URL="file://$A/hosted" FALLBACK_AGENT_FOLDER="$E" \
   FALLBACK_AGENT_NO_START=1 zsh -c "cat '$A/hosted/install.sh' | zsh" 2>&1)
 [[ $out == *added* && $(<"$E/report.txt") == "my report" && -x $E/start && -e $E/AGENTS.md ]] &&
   say "PASS  agent added; report.txt untouched" || say "FAIL  existing folder: $out"
