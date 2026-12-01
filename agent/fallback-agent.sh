@@ -205,11 +205,14 @@ cd "$root" || exit 2
 
 # opencode in the sandbox. Safehouse also reads SAFEHOUSE_* from the environment, which could widen it: cleared here,
 # workdir settings off. The key it gets is a placeholder: the filter's model route puts the real one in. The search
-# pool's address only where the profile turns the pool on.
+# pool's address only where the profile turns the pool on. The routes' variables the caller's environment may hold
+# are cleared first and set again only for what this start turns on: --env-pass would otherwise hand the sandbox the
+# caller's own (a BLIXILD_API_BASE of the person's shell, on the models on this Mac alone, 1 Dec 2026).
 sandboxed() {
   local program=(opencode)
   [[ ${FALLBACK_AGENT_EXEC:-0} == 1 ]] && program=()
   env -u SAFEHOUSE_ADD_DIRS -u SAFEHOUSE_ADD_DIRS_RO -u SAFEHOUSE_ENV_PASS -u SAFEHOUSE_WORKDIR \
+    -u BLIXILD_API_KEY -u BLIXILD_API_BASE -u BLIXILD_SEARCH_POOL -u LOCAL_OLLAMA_BASE -u LOCAL_LMSTUDIO_BASE \
     SAFEHOUSE_TRUST_WORKDIR_CONFIG=0 \
     ${blixild:+BLIXILD_API_KEY=$PLACEHOLDER} ${blixild:+BLIXILD_API_BASE=$proxy/blixild/v1} ${pool:+BLIXILD_SEARCH_POOL=$proxy/search-pool} \
     ${local_models:+LOCAL_OLLAMA_BASE=$proxy/ollama/v1} ${local_models:+LOCAL_LMSTUDIO_BASE=$proxy/lmstudio/v1} \

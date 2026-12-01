@@ -164,7 +164,7 @@ undone() {   # undone FOLDER: notes.txt back, extra.txt and the task's notes.txt
      $(<"${aside[1]}/notes.txt") == *"second version"* ]]
 }
 # The stand-in local model server (windows-test/local-model-stub.js: two models, one with an 8k context in LM Studio's
-# own list, every chat answered LOCAL-STUB-OK) on LM Studio's port, 1234, run on A's opencode, for steps 16 and 23; each
+# own list, every chat answered LOCAL-STUB-OK) on LM Studio's port, 1234, run on A's opencode, for steps 16 and 25; each
 # request's path in $A/stub.log, its pid in stub. A real LM Studio on this Mac skips those steps.
 local_stub() {
   : > "$A/stub.log"
@@ -1052,16 +1052,19 @@ for i in {1..20}; do hruns_after=(${(f)"$(run_folders $H)"}) hruns_left=(${hruns
 hterm=$(cd "$H" && "${henv[@]}" zsh "$FH/start" run "Reply with OK." < /dev/null 2>&1)
 [[ $hterm == *LOCAL-STUB-OK* ]] && say "PASS  from the Terminal with no key anywhere: a task answered by the model on this Mac" ||
   say "FAIL  the Terminal on the models on this Mac: $(print -r -- "$hterm" | grep -v '^\s*$' | tail -3 | tr '\n' ' ')"
-hin=$(cd "$H" && "${henv[@]}" FALLBACK_AGENT_EXEC=1 zsh "$FH/start" /bin/zsh -c 'print "keys in the environment: $(env | grep -c -e BLIXILD_API -e FOLDERHAND_KEY -e fallback-agent-filter-adds-the-key)"
+# The caller's own route variables (a shell that exports BLIXILD_API_BASE, as the Mac this was written on does) must
+# not reach the sandbox: set here so every Mac tries it.
+hin=$(cd "$H" && "${henv[@]}" BLIXILD_API_BASE=http://caller.invalid/v1 BLIXILD_SEARCH_POOL=http://caller.invalid/pool \
+  FALLBACK_AGENT_EXEC=1 zsh "$FH/start" /bin/zsh -c 'print "keys in the environment: $(env | grep -c -e BLIXILD_API -e FOLDERHAND_KEY -e fallback-agent-filter-adds-the-key)"
 print "local models: $(curl -s --noproxy "*" "$HTTP_PROXY/lmstudio/v1/models" | grep -c check-stub)"
 print "local other: $(curl -s --noproxy "*" -o /dev/null -w "%{http_code}" "$HTTP_PROXY/lmstudio/api/v0/models")"
 print "blixild: $(curl -s --noproxy "*" -o /dev/null -w "%{http_code}" "$HTTP_PROXY/blixild/v1/models")"
 print "straight: $(curl -s --noproxy "*" -m 3 -o /dev/null -w "%{http_code}" http://127.0.0.1:1234/v1/models)"
 web search "folderhand kit check"; image "a red bicycle"' < /dev/null 2>&1)
 print -r -- "$hin" | sed 's/^/  /'
-[[ $hin == *"keys in the environment: 0"* && $hin == *"local models: 1"* && $hin == *"local other: 403"* && $hin == *"blixild: 404"* &&
+[[ $hin == *"keys in the environment: 0"* && $hin == *"local models: 1"* && $hin == *"local other: 404"* && $(grep -c "/api/v0" "$A/stub.log") == 0 && $hin == *"blixild: 404"* &&
    $hin == *"straight: 000"* && $hin == *"web: web search needs a Blixild AI key"*"nothing was billed"* && $hin == *"image: pictures need a Blixild AI key"* ]] &&
-  say "PASS  in the sandbox: no key; the model server's /v1/ through the filter alone (its other paths 403, straight to it refused), no Blixild AI route (404); web search and pictures say they need a $AI_NAME key" ||
+  say "PASS  in the sandbox: no key; the model server's /v1/ through the filter alone (its other paths 404 at the filter, never at the server; straight to it refused), no Blixild AI route (404); web search and pictures say they need a $AI_NAME key" ||
   say "FAIL  the sandbox on the models on this Mac: $(print -r -- "$hin" | tr '\n' '|' | cut -c1-400)"
 kill $stub 2> /dev/null; sleep 0.5
 hgone=$(cd "$H" && "${henv[@]}" zsh "$FH/start" run "Reply with OK." < /dev/null 2>&1); hrc=$?
