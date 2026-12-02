@@ -24,6 +24,13 @@ reaches the folder or a file. -->
   .status { display: none; }
   .working .status { display: block; }
   .working form { display: none; }
+  /* the sandbox check's bar: its cases done of all (the door's status), sliding while their number isn't known yet */
+  .bar { height: 6px; background: var(--tint); overflow: hidden; margin: -4px 0 8px; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s ease; }
+  .bar.sliding > i { width: 30%; animation: slide 1.4s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+  @media (prefers-reduced-motion: reduce) { .bar.sliding > i { animation: none; width: 100%; opacity: .35; } }
+  .count { font-size: 15px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -58,21 +65,31 @@ reaches the folder or a file. -->
     <button id="go" type="submit">Start</button> <a id="back" href="/" hidden style="margin-left: 14px;">Back</a>
     <div class="error" id="error" role="alert"></div>
   </form>
-  <div class="status" id="status"><p id="say">Starting...</p></div>
+  <div class="status" id="status"><p id="say">Starting...</p>
+    <div class="bar" id="bar" role="progressbar" aria-label="The sandbox check" hidden><i></i></div><div class="count" id="count"></div></div>
   <div id="copy" hidden><p id="copy-say"></p><button type="button" id="fresh">Start fresh here</button> <button type="button" class="quiet" id="no-fresh">Cancel</button></div>
 </div></main>
 <script>
 const $ = (id) => document.getElementById(id);
 const say = (t) => { $("say").textContent = t; };
+// The bar of the start's long steps: shown while the sandbox check runs (sliding until its cases are counted) and while
+// a step reports its progress (the first look at the folder's files); its width from the done of all.
+const bar = (s) => {
+  const p = s.progress, on = s.state === "checking" || (s.state === "starting" && !!p);
+  $("bar").hidden = !on; $("bar").classList.toggle("sliding", on && !p);
+  $("bar").firstChild.style.width = p ? `${Math.round((100 * p[0]) / p[1])}%` : "";
+  if (p) { $("bar").setAttribute("aria-valuemax", p[1]); $("bar").setAttribute("aria-valuenow", p[0]); }
+  $("count").textContent = p ? `${p[0].toLocaleString()} of ${p[1].toLocaleString()} ${p[2] || ""}`.trim() : "";
+};
 // The launcher's own steps after the choices (the sandbox check, then the agent), until the view is ready.
 const follow = async () => {
   for (;;) {
     const s = await fetch("/folderhand/status").then((x) => x.json()).catch(() => ({}));
     if (s.state === "ready") { location.replace(s.page || "/"); return; }
-    if (s.state === "failed") { say(s.message || "It couldn't start on this computer."); return; }
+    if (s.state === "failed") { bar(s); say(s.message || "It couldn't start on this computer."); return; }
     if (s.state === "copy") { $("status").style.display = "none"; $("copy-say").textContent = s.message; $("copy").hidden = false; return; }
-    say(s.message || "Starting...");
-    await new Promise((ok) => setTimeout(ok, 1000));
+    say(s.message || "Starting..."); bar(s);
+    await new Promise((ok) => setTimeout(ok, s.state === "checking" || s.progress ? 400 : 1000));
   }
 };
 // A copy of this Folderhand asked whether to start fresh here: yes starts, Cancel ends this start.

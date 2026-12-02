@@ -196,7 +196,26 @@ function walker(folder, dir) {
       return st.isDirectory() ? { mode: DIR } : entry(rel, st);
     } catch { return null; }
   }
+  // FALLBACK_AGENT_PROGRESS=FILE (the launcher's first look at a start): "DONE TOTAL files" written there as the files
+  // are looked at, for the first-start page's bar; the total from a count of names first, which reads no file.
+  const progressFile = process.env.FALLBACK_AGENT_PROGRESS;
+  let looked = 0, total = 0, shown = 0;
+  const count = (rel = "") => {
+    let n = 0, items = [];
+    try { items = fs.readdirSync(path.join(folder, rel), { withFileTypes: true }); } catch {}
+    for (const d of items) {
+      const r = rel ? `${rel}/${d.name}` : d.name;
+      if (!skipped(r)) n += d.isDirectory() ? count(r) : 1;
+    }
+    return n;
+  };
+  const progress = (last) => {
+    if (!progressFile || (!last && Date.now() - shown < 250)) return;
+    shown = Date.now();
+    try { writeAtomic(progressFile, `${Math.min(looked, total)} ${total} files\n`); } catch {}
+  };
   function tree(rel = "") {   // the folder as a tree, written; null when empty
+    if (!rel && progressFile) { total = count(); looked = 0; progress(true); }
     let names = [];
     try { names = fs.readdirSync(path.join(folder, rel)); } catch {}
     const entries = [];
@@ -206,9 +225,11 @@ function walker(folder, dir) {
       try {
         const st = fs.lstatSync(path.join(folder, r), { bigint: true });
         const e = st.isDirectory() ? (() => { const t = tree(r); return t && { mode: DIR, sha: t }; })() : entry(r, st);
+        if (!st.isDirectory()) { looked++; progress(); }
         if (e) entries.push({ name, ...e });
       } catch {}   // gone meanwhile, or unreadable: not in this snapshot
     }
+    if (!rel) progress(true);
     return entries.length ? put(dir, "tree", treeBody(entries)) : null;
   }
   // After a full pass the cache holds only what it saw (files gone since drop out); after a look at some paths, it adds them.

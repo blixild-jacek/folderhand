@@ -246,7 +246,8 @@ quick_step() {
   id=$("$AGENT/fallback-agent.sh" --rules-id)
   grep -qF -- "quick $id " "$PASSED" 2> /dev/null && return 0
   print "Checking the sandbox on this Mac (about 20 seconds)..."
-  if out=$("$AGENT/opencode-fence-check.sh" quick 2>&1); then
+  # the app: the check's progress in the start's own folder, for the first-start page's bar (the door's status)
+  if out=$(env ${appdir:+FALLBACK_AGENT_PROGRESS=$appdir/progress} "$AGENT/opencode-fence-check.sh" quick 2>&1); then
     print "✓ sandbox check: $(print -r -- "$out" | grep -c '^PASS') of $(print -r -- "$out" | grep -c '^\(PASS\|FAIL\)') passed"
   else
     print -r -- "$out" | grep -v '^PASS' >&2
@@ -459,7 +460,13 @@ page_for() {
 }
 page_for
 start_web() {   # (the history's first look here, while nothing runs: the door's look at each prompt is then quick)
-  hist snap start
+  if (( app )); then   # the app: the look's progress on the first-start page, as the sandbox check's was
+    rm -f "$appdir/progress"
+    st starting "Getting Undo ready: a first look at the files in this folder..."
+    (export FALLBACK_AGENT_PROGRESS=$appdir/progress; hist snap start)
+    rm -f "$appdir/progress"
+    st starting "Starting $AGENT_TITLE..."
+  else hist snap start; fi
   "$AGENT/fallback-agent.sh" web --port $port --hostname 127.0.0.1 > >(cat >> "$LOGS/web.log") 2>&1 &
   web=$!
 }

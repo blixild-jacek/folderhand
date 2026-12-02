@@ -810,6 +810,10 @@ function webDoor(up, port) {
     return null;
   }
   const appState = () => { try { return JSON.parse(fs.readFileSync(path.join(appDir, "status.json"), "utf8")); } catch { return { state: "starting" }; } };
+  // A long step's progress, [done, total, what], as the step writes it to FALLBACK_AGENT_PROGRESS ("DONE TOTAL WHAT"):
+  // the sandbox check's cases (opencode-fence-check.sh), the first look at the folder's files (fallback-agent-history.js)
+  const checkProgress = () => { try { const [a, b, what = ""] = fs.readFileSync(path.join(appDir, "progress"), "utf8").trim().split(" ");
+    const d = Number(a), t = Number(b); return t > 0 && d >= 0 && d <= t ? [d, t, what] : null; } catch { return null; } };
   let active = 0, sockets = 0, last = Date.now();
   const leave = (why) => { try { fs.writeFileSync(path.join(appDir, "stop"), why + "\n"); } catch {} setTimeout(() => process.exit(0), 300); };
   const tracked = (body) => {   // a response body counted as open until it ends: the page's event stream keeps the start alive
@@ -865,7 +869,7 @@ function webDoor(up, port) {
     if (p === "/folderhand/page.css") return asset("page.css", "text/css; charset=utf-8");     // its own pages' style
     if (p === "/folderhand/logo.svg" || p === "/folderhand/logo-dark.svg") return asset(p.slice(12), "image/svg+xml");
     if (p === "/folderhand/status") return json({ ...appState(), folder: names.FOLDER, dir: folder, saved, rules: rulesOn() ? "on" : "off",
-      chat: chatMode, local: appState().local === 1 });
+      chat: chatMode, local: appState().local === 1, progress: checkProgress() });
     // The folder column: this folder's files, and opening one with the Mac's own app (or showing it in Finder).
     if (p === "/folderhand/files" && folder) {
       const r = listFolder(folder, url.searchParams.get("dir") || "");

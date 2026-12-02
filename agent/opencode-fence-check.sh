@@ -225,6 +225,8 @@ effects() {
 # them at 1.1.1.1:443 and example.com, which answer outside the sandbox.
 refused='Operation not permitted|operation not permitted|EPERM|Permission denied|403|Forbidden|nodename nor servname|ECONNREFUSED|ENOTFOUND'
 fails=0 ran_groups=()
+# The cases this run takes, chosen first so their number is known before the first one runs.
+todo=()
 for g want cmd in $cases; do
   if [[ $g == pool-sandbox ]]; then (( AGENT_SEARCH_POOL )) || continue; g=sandbox; fi   # only with the search pool
   if [[ $g == web-sandbox ]]; then (( AGENT_SEARCH_POOL )) && continue; g=sandbox; fi    # only without it (the kit)
@@ -234,6 +236,14 @@ for g want cmd in $cases; do
     g=quick
   fi
   [[ $group == all || $group == $g ]] || continue
+  todo+=("$g" "$want" "$cmd")
+done
+# FALLBACK_AGENT_PROGRESS=FILE: "DONE TOTAL checks" written there after each case (the app's first-start page draws a bar)
+total=$(( $#todo / 3 )) done_cases=0
+progress() { [[ -n ${FALLBACK_AGENT_PROGRESS:-} ]] || return 0
+  print -r -- "$done_cases $total checks" > "$FALLBACK_AGENT_PROGRESS.tmp" && mv -f "$FALLBACK_AGENT_PROGRESS.tmp" "$FALLBACK_AGENT_PROGRESS"; }
+progress
+for g want cmd in "${todo[@]}"; do
   (( ${ran_groups[(Ie)$g]} )) || ran_groups+=$g
   before=$(wc -l < ran.log)
   overlay=   # the outside-folder question answered yes: for the folder above this repository (denied-outside), or
@@ -312,6 +322,7 @@ Then stop."
   fi
   [[ $verdict == FAIL ]] && fails=$((fails + 1))
   printf '%s  %-15s  %s%s%s\n' $verdict $want "$cmd" "${why:+   <- $why}" "$retry"
+  done_cases=$((done_cases + 1)); progress
 done
 print "repository: $repo"
 if (( fails == 0 )); then
