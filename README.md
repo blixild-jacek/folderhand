@@ -99,7 +99,8 @@ Five minutes from here, it's working for you.
   * Your own key for OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter, billed by them.
   * A server of your own that speaks the OpenAI API, such as vLLM, llama.cpp, Ollama or LiteLLM, on your network, your
     tailnet or the internet: its address, and its key if it asks for one. Over plain `http://` the key travels
-    unencrypted, so use `https://` for a server on the internet.
+    unencrypted, so use `https://` for a server on the internet. Folderhand keeps one such address per Mac; for
+    several servers, put a router such as LiteLLM in front of them.
   * A model running on your own Mac in [Ollama][ollama-url] or [LM Studio][lmstudio-url]: choose Models on this Mac,
     with no key and no account.
 
@@ -121,11 +122,10 @@ Five minutes from here, it's working for you.
    signature), puts the Folderhand folder inside yours, and starts it.
 
    Folderhand works only in the folder that holds it; it refuses your home folder, Desktop, Documents and Downloads.
-   The folder can travel: send the whole project folder, Folderhand inside it, to someone on a Mac or on Windows, and
-   back. To use Folderhand on another project, copy the Folderhand folder into that project and double-click it: it
+   The folder can travel: send the whole project folder, Folderhand inside it, to someone on another Mac, and back. To use Folderhand on another project, copy the Folderhand folder into that project and double-click it: it
    notices the copy and asks "Start fresh here?" before it starts. Moving or renaming the folder asks nothing.
 
-   ![The Folderhand folder in Finder: the app, the start file, the guide and your own files][folder-screenshot]
+   ![A project folder in Finder: the Folderhand folder beside your own files][folder-screenshot]
 
 2. Double-click **Folderhand** in the folder. It opens in your browser. The first time on each Mac, a page asks for the
    AI service (Blixild AI, the models on your Mac with no key, another with your own key, or your own server's
@@ -145,8 +145,11 @@ Five minutes from here, it's working for you.
    it once from Terminal: type `zsh` and a space, drag the `start` file from the folder into the window, and press
    Return. After that, the double-click works.
 
-4. To update later, run the one line again. It replaces only the agent's own part and keeps your files and
-   conversations. Changed your mind? `zsh Folderhand/start rollback` brings back the version it replaced.
+4. To update later, run the one line again from the same folder. It replaces only the agent's own part and keeps your
+   files and conversations. Changed your mind? `zsh Folderhand/start rollback` brings back the version it replaced.
+
+   Coming from 0.7.x? It lived in your home folder, at `~/Folderhand`, and 0.8.0 doesn't work there. Move the
+   Folderhand folder into the project folder you want help with first, then run the one line from that project.
 
 A step-by-step guide with pictures comes in every folder, as `Getting started.html`.
 
@@ -234,8 +237,8 @@ The double-click covers most days. In Terminal, drag the `start` file into the w
 * **It can still overwrite a file.** It can't delete or rename, and Undo puts the last task's changes back, but keep a
   copy of anything you can't lose.
 * **One person at a time per folder.** A shared folder is for passing work on, not for working in it together.
-* **Known problem:** the Settings page can jump back to the agent's view while the agent runs. Stop
-  Folderhand first, then open Settings.
+* **One server of your own per Mac.** Folderhand keeps one address; a router such as LiteLLM can stand in front of
+  several servers.
 
 Folderhand is a young community project, not a product with support. If you need an agent for a team, with central
 control and audit logs, look at a managed service instead.
@@ -253,7 +256,7 @@ control and audit logs, look at a managed service instead.
 - [x] Rules written and accepted in the browser, with no Terminal
 - [x] Undo the last task
 - [x] Web search, billed to your Blixild AI account
-- [x] Pictures drawn on request, with every key
+- [x] Pictures drawn on request, with every Blixild AI key
 - [x] A signed app that macOS opens on the first double-click
 - [x] Other AI providers
 - [x] A model server of your own, on your network or the internet
@@ -281,11 +284,13 @@ app's small program; nothing else (no Python, Node or Homebrew).
    `~/Library/Caches/fallback-agent-kit`), refuses them unless their SHA-256s match the pinned ones, and writes
    `dist/Folderhand-VERSION.zip` and `dist/install.sh`. The app is signed with your Developer ID if your keychain has
    one, otherwise ad hoc (it works on your own Mac).
-2. Put the folder at `~/Folderhand` and start it, with the installer it just wrote:
+2. Put the folder into a project folder of yours and start it, with the installer it just wrote:
    ```sh
-   FOLDERHAND_AGENT_BASE_URL="file://${PWD// /%20}/dist" zsh dist/install.sh
+   dist=$PWD/dist
+   cd ~/Documents/MyProject    # the folder you want help with
+   FOLDERHAND_AGENT_BASE_URL="file://${dist// /%20}" zsh "$dist/install.sh"
    ```
-   (Run it in zsh, macOS's own shell; `${PWD// /%20}` keeps a folder name with spaces working.)
+   (Run it in zsh, macOS's own shell; `${dist// /%20}` keeps a folder name with spaces working.)
 3. Carry on from step 2 above.
 
 A folder you build carries the record of the full rules check run on these exact rule files (`fence-passed.shipped`),
@@ -364,7 +369,7 @@ Newsreader, are under the SIL Open Font License.
 [macos-shield]: https://img.shields.io/badge/macOS-Apple_chip_%7C_Intel-0F6E56?style=for-the-badge&logo=apple&logoColor=white
 [get-started]: #get-started
 [request-screenshot]: decks/img/readme-lead.png
-[folder-screenshot]: decks/img/uc-folder.png
+[folder-screenshot]: decks/img/finder-work.png
 [setup-screenshot]: decks/img/setup.png
 [rules-screenshot]: decks/img/rules-waiting.png
 [opencode-shield]: https://img.shields.io/badge/opencode-232B26?style=for-the-badge

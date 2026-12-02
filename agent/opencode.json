@@ -25,13 +25,6 @@
             "context": 262144,
             "output": 32768
           }
-        },
-        "ternary-bonsai-2.5-27b": {
-          "name": "Ternary Bonsai 2.5 27B",
-          "limit": {
-            "context": 262144,
-            "output": 32768
-          }
         }
       }
     }
