@@ -187,6 +187,16 @@ saved=$(ls "$WA/$AGENT_PART/sessions" | wc -l | tr -d ' ')
   say "PASS  A's first start: options, key and the quick check" || say "FAIL  A's first start"
 [[ $(<"$WA/plan.md" 2> /dev/null) == *PELICAN* && $saved -ge 1 ]] &&
   say "PASS  A's task: plan.md written; $saved conversation(s) saved in the folder" || say "FAIL  A's task: plan.md $(cat "$WA/plan.md" 2> /dev/null || print missing), $saved saved"
+# The sandbox runs the folder's own opencode also where the work folder is elsewhere (as in the first start's quick
+# check), not one installed on this Mac: a Mac with Homebrew's opencode hid that the folder's was unreadable there, and
+# a Mac without it failed the quick check (the web and image commands found no opencode).
+mkdir -p "$A/elsewhere"
+ran=$(inA env FALLBACK_AGENT_EXEC=1 FALLBACK_AGENT_ROOT="$A/elsewhere" PATH="$FA/$AGENT_PART/opencode/$(uname -m):/usr/bin:/bin:/usr/sbin:/sbin" \
+  "$FA/$AGENT_PART/agent/fallback-agent.sh" /bin/zsh -c 'print -r -- "opencode: $(whence -p opencode)"; BUN_BE_BUN=1 opencode -e "console.log(41+1)"
+  (printf x >> "$(whence -p opencode)") 2> /dev/null && print "WROTE opencode"' < /dev/null 2>&1)
+[[ $ran == *"opencode: $FA/$AGENT_PART/opencode/"* && $ran == *42* && $ran != *WROTE* ]] &&
+  say "PASS  the sandbox runs the folder's own opencode (read-only) with the work folder elsewhere, not one installed on this Mac" ||
+  say "FAIL  opencode in the sandbox with the work folder elsewhere: $(print -r -- "$ran" | grep -v '^\s*$' | tail -3 | tr '\n' ' ')"
 
 step 3 "The folder to person B as a zip, marked as downloaded, unzipped at another path"
 z=$B/Downloads/$AGENT_NAME-from-A.zip
