@@ -12,8 +12,9 @@
 // versions of the ones it changed, move to "Removed by undo/DATE TIME" in the folder, visible, never deleted (the
 // sandbox's promise: nothing is deleted). A folder the task made that is empty afterwards goes. Undo again: the task
 // before. Not in the history: the folder's own part (.NAME), the kit's top files (start, the app, the guide), .git,
-// node_modules, __pycache__, .pytest_cache, .DS_Store; files over KEEP_MAX are noted, not kept (Undo moves one the
-// task made aside, but can't bring back an older copy).
+// node_modules, __pycache__, .pytest_cache, .DS_Store, caches (SKIP's cache names, and any folder marked by a
+// CACHEDIR.TAG); files over KEEP_MAX are noted, not kept (Undo moves one the task made aside, but can't bring back an
+// older copy).
 //
 // Used through fallback-agent-tools.js:
 //   history snap FOLDER start          at a start: closes a task left open (a start that didn't end), then a snapshot
@@ -29,7 +30,16 @@ const crypto = require("crypto");
 const zlib = require("zlib");
 
 const KEEP_MAX = 100 * 1024 * 1024;
-const SKIP = new Set([".git", "node_modules", "__pycache__", ".pytest_cache", ".DS_Store"]);
+const SKIP = new Set([".git", "node_modules", "__pycache__", ".pytest_cache", ".DS_Store",
+  // caches: thousands of files a program makes again by itself, which Undo has no reason to bring back, and which made a
+  // first start take many minutes in a folder holding a browser's profile (2 Dec 2026). A tool's own (.cache, Python's
+  // checkers'), and the cache folders of a Chrome or Electron profile.
+  ".cache", ".mypy_cache", ".ruff_cache", "Cache", "Code Cache", "GPUCache", "ShaderCache", "GrShaderCache",
+  "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "GraphiteDawnCache", "CacheStorage"]);
+// A folder that says it is a cache by the standard tag (bford.info/cachedir: its first line is this), whatever its name.
+const CACHEDIR_TAG = "Signature: 8a477f597d28d172789f06886806bc55";
+const taggedCache = (dir) => { try { const fd = fs.openSync(path.join(dir, "CACHEDIR.TAG"), "r"), b = Buffer.alloc(43);
+  try { return fs.readSync(fd, b, 0, 43, 0) === 43 && b.toString() === CACHEDIR_TAG; } finally { fs.closeSync(fd); } } catch { return false; } };
 const ASIDE = "Removed by undo";
 const DIR = "40000", LINK = "120000";
 
@@ -205,7 +215,7 @@ function walker(folder, dir) {
     try { items = fs.readdirSync(path.join(folder, rel), { withFileTypes: true }); } catch {}
     for (const d of items) {
       const r = rel ? `${rel}/${d.name}` : d.name;
-      if (!skipped(r)) n += d.isDirectory() ? count(r) : 1;
+      if (!skipped(r)) n += d.isDirectory() ? (taggedCache(path.join(folder, r)) ? 0 : count(r)) : 1;
     }
     return n;
   };
@@ -224,6 +234,7 @@ function walker(folder, dir) {
       if (skipped(r)) continue;
       try {
         const st = fs.lstatSync(path.join(folder, r), { bigint: true });
+        if (st.isDirectory() && taggedCache(path.join(folder, r))) continue;
         const e = st.isDirectory() ? (() => { const t = tree(r); return t && { mode: DIR, sha: t }; })() : entry(r, st);
         if (!st.isDirectory()) { looked++; progress(); }
         if (e) entries.push({ name, ...e });
