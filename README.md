@@ -71,7 +71,7 @@ open, so whoever opens the folder next knows where things stand.
   screen first: the site, the program asking, and the agent's own reason, with the command it's running and the
   request of yours it's working on. Deny it, allow it once, or allow it while the agent runs.
 * **It never holds your key.** The key stays in your Mac's Keychain, never in the folder, and is added on the way out,
-  outside the locked room.
+  outside the locked room. One exception for now: a key for a server of your own on this same Mac (see below).
 * **It can't change its own rules or tools,** or your `RULES.md`, the Folderhand app, the start file or the guide, and
   it can't make a new app for someone to double-click.
 * **It's checked on your Mac.** A safety check of about 20 seconds tries these locks the first time on each Mac, and
@@ -239,6 +239,10 @@ The double-click covers most days. In Terminal, drag the `start` file into the w
 * **One person at a time per folder.** A shared folder is for passing work on, not for working in it together.
 * **One server of your own per Mac.** Folderhand keeps one address; a router such as LiteLLM can stand in front of
   several servers.
+* **A key for a server on this same Mac can reach the agent.** If your own server's address is on this Mac
+  (`localhost`, or an `ssh -L` tunnel) and it asks for a key, and that server isn't running, the agent can answer on
+  its port in its place and receive the key. Use a server on another machine for a key, or one on this Mac without a
+  key. A fix is planned for the next version.
 
 Folderhand is a young community project, not a product with support. If you need an agent for a team, with central
 control and audit logs, look at a managed service instead.

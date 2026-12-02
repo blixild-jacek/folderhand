@@ -4,7 +4,7 @@ window.SHOTS = {
   "boxes": {
    "asked": [
     606,
-    -373,
+    22,
     457,
     17
    ],
@@ -104,8 +104,8 @@ window.SHOTS = {
  "conversation-page": {
   "boxes": {},
   "h": 0,
-  "name": "2026-11-30 Decisions from meeting-notes.md",
-  "text": "# Decisions from meeting-notes.txt\n\nA conversation with Folderhand in ~/Documents/Office, started 30 Nov 2026 at 10:10, saved 30 Nov 2026 at 10:11. Folderhand writes this page as you talk; the full record is in .folderhand/sessions.\n\n## You, 30 Nov 2026 at 10:10\n\nRead meeting-notes.txt and list what we decided, in three short points.\n\n## Folderhand, 30 Nov 2026 at 10:10\n\n- Looked for files\n- Read meeting-notes.txt\n- Looked for files\n\n1. Tom will get quotes from two other printers by Friday, after paper prices rise 8% from April.\n2. Every customer email will be answered within one working day.\n3. Next meeting moved to Thursday at 10:00 because of the trade fair.\n\n- Wrote HANDOFF.md\n\nDecisions are above; logged in HANDOFF.md.\n\n## You, 30 Nov 2026 at 10:11\n\nTotal the orders in orders.csv for each customer and save the totals to totals.csv.\n\n## Folderhand, 30 Nov 2026 at 10:11\n\n- Looked for files\n- Read orders.csv\n\nLet me compute and verify the totals before writing the file.\n\n- Sum order amounts per customer\n\nTotals verified against my manual math. Writing the result file.\n\n- Wrote totals.csv\n- Read HANDOFF.md\n- Changed HANDOFF.md\n\nDone. totals.csv created with per-customer order amounts (quantity \u00d7 price):\n\n| customer | total_amount |\n|---|---|\n| Bloom Florists | 95.20 |\n| Green Garden Cafe | 245.00 |\n| Hill Street Bakery | 172.00 |\n",
+  "name": "2026-12-02 Meeting decisions summary.md",
+  "text": "# Meeting decisions summary\n\nA conversation with Folderhand in ~/Documents/Office, started 2 Dec 2026 at 10:12, saved 2 Dec 2026 at 10:12. Folderhand writes this page as you talk; the full record is in .folderhand/sessions.\n\n## You, 2 Dec 2026 at 10:12\n\nRead meeting-notes.txt and list what we decided, in three short points.\n\n## Folderhand, 2 Dec 2026 at 10:12\n\n- Looked for files\n- Looked for files\n- Read meeting-notes.txt\n\n- Every customer email gets answered within one working day.\n- Tom will get quotes from two other printers by Friday (paper prices rise 8% in April).\n- Next meeting moved to Thursday at 10:00, because of the trade fair.\n\n## You, 2 Dec 2026 at 10:12\n\nTotal the orders in orders.csv for each customer and save the totals to totals.csv.\n\n## Folderhand, 2 Dec 2026 at 10:12\n\n- Read orders.csv\n- Wrote totals.csv\n- Wrote HANDOFF.md\n\nSaved totals.csv:\n\n- Bloom Florists: 95.20\n- Green Garden Cafe: 245.00\n- Hill Street Bakery: 172.00\n\nTotal across all customers: 512.20. Also updated HANDOFF.md.\n",
   "w": 0
  },
  "copied": {
@@ -160,8 +160,8 @@ window.SHOTS = {
   "boxes": {
    "write": [
     64,
-    -188,
-    133,
+    354,
+    105,
     21
    ]
   },
@@ -334,7 +334,7 @@ window.SHOTS = {
  },
  "finder-conversations": {
   "boxes": {
-   "2026-11-30 Decisions from meeting-notes.md": [
+   "2026-12-02 Meeting decisions summary.md": [
     209,
     75,
     112,
@@ -347,7 +347,7 @@ window.SHOTS = {
  "finder-copied": {
   "boxes": {
    "Folderhand": [
-    329,
+    209,
     75,
     112,
     100
@@ -376,7 +376,7 @@ window.SHOTS = {
     112,
     116
    ],
-   "Folderhand-0.7.0.zip": [
+   "Folderhand-0.8.0.zip": [
     209,
     75,
     112,
@@ -400,14 +400,20 @@ window.SHOTS = {
     112,
     116
    ],
-   "Getting started.html": [
+   "Folderhand.cmd": [
     449,
     75,
     112,
     116
    ],
-   "start": [
+   "Getting started.html": [
     569,
+    75,
+    112,
+    116
+   ],
+   "start": [
+    689,
     75,
     112,
     116
@@ -769,7 +775,7 @@ window.SHOTS = {
     53,
     85,
     590,
-    58
+    126
    ],
    "state": [
     53,
@@ -784,20 +790,20 @@ window.SHOTS = {
     107
    ]
   },
-  "h": 195,
+  "h": 262,
   "w": 696
  },
  "rules-waiting": {
   "boxes": {
    "accept": [
     53,
-    396,
+    393,
     303,
     39
    ],
    "add": [
     53,
-    836,
+    833,
     112,
     39
    ],
@@ -809,7 +815,7 @@ window.SHOTS = {
    ],
    "dir": [
     358,
-    625,
+    622,
     180,
     39
    ],
@@ -821,13 +827,13 @@ window.SHOTS = {
    ],
    "kind": [
     104,
-    624,
+    621,
     244,
     41
    ],
    "list": [
     53,
-    283,
+    280,
     590,
     95
    ],
@@ -839,13 +845,13 @@ window.SHOTS = {
    ],
    "state": [
     53,
-    189,
+    186,
     590,
     76
    ],
    "task": [
     53,
-    707,
+    704,
     590,
     107
    ]
@@ -864,7 +870,7 @@ window.SHOTS = {
    "saved": [
     307,
     16,
-    89,
+    92,
     16
    ]
   },
@@ -875,19 +881,19 @@ window.SHOTS = {
   "boxes": {
    "hint": [
     69,
-    662,
+    602,
     430,
     45
    ],
    "key": [
     69,
-    617,
+    557,
     430,
     39
    ],
    "models": [
     69,
-    469,
+    409,
     430,
     100
    ],
@@ -899,18 +905,18 @@ window.SHOTS = {
    ],
    "search": [
     69,
-    725,
+    665,
     430,
     62
    ],
    "start": [
     69,
-    856,
+    796,
     87,
     39
    ]
   },
-  "h": 971,
+  "h": 911,
   "w": 568
  },
  "setup-checking-key": {
@@ -947,12 +953,12 @@ window.SHOTS = {
   "boxes": {
    "start": [
     69,
-    856,
+    796,
     87,
     39
    ]
   },
-  "h": 971,
+  "h": 911,
   "w": 568
  },
  "setup-folder": {
@@ -977,18 +983,18 @@ window.SHOTS = {
   "boxes": {
    "hint": [
     12,
-    87,
+    12,
     430,
     45
    ],
    "key": [
     12,
-    42,
+    -33,
     430,
     39
    ]
   },
-  "h": 144,
+  "h": 69,
   "w": 454
  },
  "setup-model": {
@@ -1025,19 +1031,19 @@ window.SHOTS = {
   "boxes": {
    "search": [
     12,
-    150,
+    -119,
     430,
     62
    ],
    "start": [
     12,
-    281,
+    12,
     87,
     39
    ]
   },
-  "h": 332,
-  "w": 454
+  "h": 63,
+  "w": 111
  },
  "setup-starting": {
   "boxes": {
@@ -1080,7 +1086,7 @@ window.SHOTS = {
   "boxes": {},
   "h": 0,
   "name": "supplier-letter.txt",
-  "text": "Summary of inbox/supplier-letter.txt\n=====================================\n\nFrom: North Paper Supply (letter to our company, 7 lines)\n\n- Printing paper prices go up by 8% from 1 April.\n- Orders placed before 20 March keep the current prices.\n- They ask us to confirm our spring order by 15 March so they can reserve paper.\n\nAsks us to do:\n1. Confirm our spring order \u2014 by 15 March.\n2. (To keep current prices) place the order \u2014 before 20 March.\n",
+  "text": "Summary of inbox/supplier-letter.txt\n-------------------------------------\nFrom: North Paper Supply\nAbout: Printing paper prices will rise by 8% from 1 April. Orders placed before 20 March keep the current prices.\nThey ask us to confirm our spring order by 15 March so they can reserve paper.\n\nAsked of us:\n- Confirm our spring order by 15 March.\n- To keep current prices, place the order before 20 March.\n",
   "w": 0
  },
  "switch-bar": {
@@ -1133,6 +1139,12 @@ window.SHOTS = {
  },
  "task-answer": {
   "boxes": {
+   "answer": [
+    64,
+    203,
+    760,
+    83
+   ],
    "read": [
     64,
     140,
