@@ -148,7 +148,7 @@ Five minutes from here, it's working for you.
 4. To update later, run the one line again from the same folder. It replaces only the agent's own part and keeps your
    files and conversations. Changed your mind? `zsh Folderhand/start rollback` brings back the version it replaced.
 
-   Coming from 0.7.x? It lived in your home folder, at `~/Folderhand`, and 0.8.0 doesn't work there. Move the
+   Coming from 0.7.x? It lived in your home folder, at `~/Folderhand`, and 0.8 doesn't work there. Move the
    Folderhand folder into the project folder you want help with first, then run the one line from that project.
 
 A step-by-step guide with pictures comes in every folder, as `Getting started.html`.
@@ -242,7 +242,7 @@ The double-click covers most days. In Terminal, drag the `start` file into the w
 * **A key for a server on this same Mac can reach the agent.** If your own server's address is on this Mac
   (`localhost`, or an `ssh -L` tunnel) and it asks for a key, and that server isn't running, the agent can answer on
   its port in its place and receive the key. Use a server on another machine for a key, or one on this Mac without a
-  key. A fix is planned for the next version.
+  key. A fix is planned.
 
 Folderhand is a young community project, not a product with support. If you need an agent for a team, with central
 control and audit logs, look at a managed service instead.
