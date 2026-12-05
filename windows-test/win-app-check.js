@@ -5,58 +5,32 @@
 // PROJECT is a project folder with the Folderhand folder unzipped into it (one folder: PROJECT is the work folder).
 // Starts PROJECT/Folderhand/.folderhand/agent/launch.js app (no browser tab), then, as the browser would: the start's link and its
 // cookie, the shell page once ready, a message in the chat and its answer streamed back, the folder's conversation
-// list, the conversation read back, Undo's history of the task, Stop; the Folderhand folder out of the agent's reach;
+// list, the conversation read back, Undo's history of the task, the conversation carried on after the model changed, Stop; the Folderhand folder out of the agent's reach;
 // Folderhand copied into another project asks "Start fresh here?", the project renamed doesn't; then that nothing of
 // it is left running. PASS or
 // FAIL per case. Run on opencode's Bun: BUN_BE_BUN=1 opencode.exe win-app-check.js FOLDER PORT.
 "use strict";
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
-const { spawn, spawnSync } = require("child_process");
+const { spawnSync } = require("child_process");
+const { sleep, checker, startApp: start, opened, stateOf, send } = require("./win-door.js");
 const [folder, stubPort] = [path.resolve(process.argv[2]), process.argv[3]];
 const own = path.join(folder, "Folderhand"), agent = path.join(own, ".folderhand", "agent");
 const N = require(path.join(agent, "fallback-agent-names.js")).names();
-const results = [];
-const check = (ok, name, got) => { const l = `${ok ? "PASS" : "FAIL"}  ${name}   <- ${String(got).replace(/\s+/g, " ").slice(0, 150)}`; results.push(l); console.log(l); };
-const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const { check, done } = checker();
+const startApp = (agentDir) => start(agentDir, { FALLBACK_AGENT_API_PORT: stubPort });   // the stand-in plays the service
 
 (async () => {
   // a person who chose Blixild AI's first model before; the stand-in plays the service
   fs.mkdirSync(N.AGENT_HOME, { recursive: true });
   const model = Object.keys(JSON.parse(fs.readFileSync(path.join(agent, "opencode.json"), "utf8")).provider.blixild.models)[0];
   fs.writeFileSync(path.join(N.AGENT_HOME, "settings"), `MODEL=${model} CONSOLE=0 BROWSER=1 SEARCH=0 LOCAL=0\n`);
-  const startApp = async (agentDir) => {   // the app on a Folderhand folder; its run folder once its page is written
-    const seen = new Set(fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith("fallback-agent-run.")));
-    const a = spawn(process.execPath, [path.join(agentDir, "launch.js"), "app"],
-      { env: { ...process.env, BUN_BE_BUN: "1", FALLBACK_AGENT_NO_OPEN: "1", FALLBACK_AGENT_API_PORT: stubPort }, stdio: "ignore" });
-    let r = "";
-    for (let i = 0; i < 60 && !r; i++) {
-      await sleep(500);
-      r = fs.readdirSync(os.tmpdir()).find((n) => n.startsWith("fallback-agent-run.") && !seen.has(n) && fs.existsSync(path.join(os.tmpdir(), n, "page"))) || "";
-    }
-    return [a, r];
-  };
-  const opened = async (r) => {   // the start's link, its cookie, and a way to ask its door
-    const l = fs.readFileSync(path.join(os.tmpdir(), r, "page"), "utf8").trim(), v = l.slice(0, l.indexOf("/", 8));
-    const f = await fetch(l, { redirect: "manual" }), c = (f.headers.get("set-cookie") || "").split(";")[0];
-    return (p, o = {}) => fetch(v + p, { ...o, headers: { cookie: c, ...(o.headers || {}) } });
-  };
-  const stateOf = async (g, until) => {
-    let x = {};
-    for (let i = 0; i < 120 && !until.includes(x.state); i++) { await sleep(1000); x = await g("/folderhand/status").then((r) => r.json()).catch(() => ({})); }
-    return x;
-  };
   const [app, run] = await startApp(agent);
   check(!!run, "the app starts its door", run || "no page written");
   if (!run) { app.kill(); return done(); }
-  const link = fs.readFileSync(path.join(os.tmpdir(), run, "page"), "utf8").trim(), view = link.slice(0, link.indexOf("/", 8));
-  const first = await fetch(link, { redirect: "manual" });
-  const cookie = (first.headers.get("set-cookie") || "").split(";")[0];
-  check(first.status === 303 && cookie.includes("="), "the start's link gives the cookie", first.status);
-  const get = (p, o = {}) => fetch(view + p, { ...o, headers: { cookie, ...(o.headers || {}) } });
-  let st = {};
-  for (let i = 0; i < 120 && st.state !== "ready" && st.state !== "failed"; i++) { await sleep(1000); st = await get("/folderhand/status").then((r) => r.json()).catch(() => ({})); }
+  const { get, status, cookie } = await opened(run);
+  check(status === 303 && cookie.includes("="), "the start's link gives the cookie", status);
+  const st = await stateOf(get, ["ready", "failed"]);
   check(st.state === "ready" && st.chat === true, "ready, in chat mode, after the quick check", JSON.stringify(st).slice(0, 140));
   const shell = await get(st.page || "/", { headers: { accept: "text/html", "sec-fetch-dest": "document" } });
   const html = await shell.text();
@@ -64,22 +38,11 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const chat = await get("/folderhand/chat");
   check(chat.status === 200 && (await chat.text()).includes("/folderhand/chat/send"), "the chat page", chat.status);
   // a message, its answer streamed back
-  const sent = await get("/folderhand/chat/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: "Say hello." }) });
-  const events = [];
-  if (sent.ok) {
-    const reader = sent.body.getReader(), dec = new TextDecoder();
-    const stop = Date.now() + 180000;
-    for (let buf = ""; Date.now() < stop;) {
-      const { value, done: end } = await reader.read();
-      if (end) break;
-      buf += dec.decode(value, { stream: true });
-      for (let i; (i = buf.indexOf("\n\n")) >= 0; buf = buf.slice(i + 2)) try { events.push(JSON.parse(buf.slice(5, i))); } catch {}
-    }
-  }
+  const events = await send(get, "Say hello.");
   const said = events.filter((e) => e.type === "text").map((e) => e.text).join(" ");
   const session = (events.find((e) => e.type === "session") || {}).id || "";
   const end = events.find((e) => e.type === "done") || {};
-  check(sent.ok && said.includes("LOCAL-STUB-OK") && end.code === 0, "a message answered through the sandbox", `${sent.status} said=${said.slice(0, 40)} end=${JSON.stringify(end)} ${JSON.stringify(events.filter((e) => e.type === "error")).slice(0, 200)}`);
+  check(said.includes("LOCAL-STUB-OK") && end.code === 0, "a message answered through the sandbox", `said=${said.slice(0, 40)} end=${JSON.stringify(end)} ${JSON.stringify(events.filter((e) => e.type === "error")).slice(0, 200)}`);
   const list = await get(`/session?directory=${encodeURIComponent(folder)}`).then((r) => r.json()).catch(() => []);
   check(Array.isArray(list) && list.some((s) => s.id === session), "the conversation in the folder's list", `${list.length} listed, ${session}`);
   const back = await get(`/folderhand/chat/messages?session=${session}`).then((r) => r.json()).catch(() => ({}));
@@ -88,6 +51,15 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const hist = spawnSync(process.execPath, [path.join(agent, "fallback-agent-tools.js"), "history", "show", folder],
     { env: { ...process.env, ...N, BUN_BE_BUN: "1" }, encoding: "utf8" });
   check(/Say hello|No task has changed a file/.test(hist.stdout || ""), "Undo's history answers (this task changed no file)", (hist.stdout || hist.stderr || "").trim().split("\n")[0]);
+  // The conversation carried on after the settings changed to the models on this computer (Blixild AI no longer turned
+  // on), as one brought from a Mac on another service: it goes on with the model chosen now, not "Model not found".
+  // The stand-in is on LM Studio's port (1234), so it plays that server too.
+  fs.writeFileSync(path.join(N.AGENT_HOME, "settings"), "MODEL=check-stub PROVIDER=lm-studio PROVIDERS=local CONSOLE=0 BROWSER=1 SEARCH=0 LOCAL=0\n");
+  const later = await send(get, "Say it again.", session);
+  const errs = later.filter((e) => e.type === "error");
+  check(later.some((e) => e.type === "text" && e.text.includes("LOCAL-STUB-OK")) && !errs.length, "the conversation carried on with the model chosen since",
+    `${stubPort === "1234" ? "" : "(stand-in not on 1234) "}${JSON.stringify(later.find((e) => e.type === "done") || {})} ${JSON.stringify(errs).slice(0, 160)}`);
+  fs.writeFileSync(path.join(N.AGENT_HOME, "settings"), `MODEL=${model} CONSOLE=0 BROWSER=1 SEARCH=0 LOCAL=0\n`);
   const stopped = await get("/folderhand/stop", { method: "POST" });
   check(stopped.ok, "Stop", stopped.status);
   await new Promise((ok) => { app.on("exit", ok); setTimeout(ok, 60000); });
@@ -118,7 +90,7 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
   fs.cpSync(own, path.join(other, "Folderhand"), { recursive: true });
   let [capp, crun] = await startApp(path.join(other, "Folderhand", ".folderhand", "agent")), cs = {}, fresh = 0, cs2 = {};
   if (crun) {
-    const g = await opened(crun);
+    const { get: g } = await opened(crun);
     cs = await stateOf(g, ["copy", "ready", "failed"]);
     fresh = (await g("/folderhand/fresh", { method: "POST" })).status;
     cs2 = await stateOf(g, ["ready", "failed", "setup"]);
@@ -131,7 +103,7 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
   fs.rmSync(renamed, { recursive: true, force: true }); fs.renameSync(other, renamed);
   let [rapp, rrun] = await startApp(path.join(renamed, "Folderhand", ".folderhand", "agent")), rs = {};
   if (rrun) {
-    const g = await opened(rrun);
+    const { get: g } = await opened(rrun);
     rs = await stateOf(g, ["copy", "ready", "failed"]);
     await g("/folderhand/stop", { method: "POST" });
     await new Promise((ok) => { rapp.on("exit", ok); setTimeout(ok, 60000); });
@@ -143,4 +115,3 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
   check(!/wxc-exec/i.test(left), "nothing left running in the sandbox", left.trim().slice(0, 80));
   done();
 })().catch((e) => { check(false, "the check ran", e.stack || e.message); done(); });
-function done() { console.log(`${results.filter((l) => l.startsWith("PASS")).length} of ${results.length} passed`); setTimeout(() => process.exit(0), 500); }
