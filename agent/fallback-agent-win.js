@@ -214,8 +214,13 @@ async function main(argv) {
   // the next argument).
   const quote = (a) => /^[A-Za-z0-9_\-.,:\\/=+@]+$/.test(a) ? a
     : `"${a.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, "$1$1")}"`;
+  // A task (opencode run) names the model chosen now: without -m, `run -s ID` carries on with the conversation's own
+  // last model whatever the settings say, and a conversation brought from a Mac on another service, or one whose model
+  // has since gone, failed with "Model not found" (the chat's tasks, 5 Dec 2026).
+  const given = argv[0] === "run" && env.FALLBACK_AGENT_CHOICE && !argv.includes("-m") && !argv.includes("--model")
+    ? ["run", "-m", env.FALLBACK_AGENT_CHOICE, ...argv.slice(1)] : argv;
   const program = check ? [OPENCODE, path.join(tools, "fallback-agent-win-check.js"), root, proxy, os.homedir(), N.AGENT_PART, ...(own ? [own] : [])] :
-    env.FALLBACK_AGENT_EXEC === "1" ? argv : [OPENCODE, ...argv];
+    env.FALLBACK_AGENT_EXEC === "1" ? argv : [OPENCODE, ...given];
   const req = request(program.map(quote).join(" "), { root, work, data: N.AGENT_DATA_HOME, readOnly, env: vars });
   if (!check) return contained(req, work);
   // the quick check: the probes run inside, their lines come out here; a pass is kept for these rules

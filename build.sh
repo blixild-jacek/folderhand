@@ -150,7 +150,7 @@ cp "$BLX/fallback-agent-history.js" "$A/"   # the folder's history, for Undo (th
 cp "$BLX"/{fallback-agent-image.js,fallback-agent-web.js,fallback-agent-document.js} "$A/"   # the agent's image, web and document commands (shims/ runs them)
 cp "$BLX"/{fallback-agent-os.js,fallback-agent-names.js,service.env} "$A/"   # what the agent asks of the computer: Keychain or Credential Manager, dialogs, opening files (macOS or Windows)
 cp "$BLX"/{fallback-agent-providers.js,providers.json} "$A/"   # the other AI providers: the catalog, and the module the filter and the tools read it with
-cp "$BLX"/{opencode.json,opencode-quiet.zsh,opencode-fence-check.sh,agent-instructions.md} "$A/"
+cp "$BLX"/{opencode.json,opencode-quiet.zsh,opencode-fence-check.sh,agent-instructions.md,agent-instructions-mac.md,agent-instructions-windows.md} "$A/"
 cp "$BLX"/{fallback-agent-restore.py,fallback-agent-task.py,fallback-agent-task-card.md} "$A/"   # where git is there
 cp -R "$BLX/shims" "$A/"
 cp -R "$BLX/vendor/agent-safehouse-0.13.1" "$A/vendor/"

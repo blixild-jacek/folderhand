@@ -158,7 +158,13 @@ async function app() {
       const l = tools(["local-check", `${settings.PROVIDER}/${settings.MODEL}`]);
       if (l.status !== 0) { st("failed", `${(l.stdout || "").trim() || `${N.AGENT_TITLE} couldn't look at the models on this computer.`} Then start ${N.AGENT_TITLE} again.`); await doorGone; return; }
     }
-    tools(["history", "snap", folder, "start"]);
+    // Undo's first look at the folder's files, its progress on the first-start page's bar as on a Mac (launch's
+    // start_web; not ported until 5 Dec 2026, so a big folder showed only the words).
+    const progress = path.join(appdir, "progress");
+    st("starting", "Getting Undo ready: a first look at the files in this folder...");
+    tools(["history", "snap", folder, "start"], { FALLBACK_AGENT_PROGRESS: progress });
+    fs.rmSync(progress, { force: true });
+    st("starting", `Starting ${N.AGENT_TITLE}...`);
     // The folder's latest conversation (the view's list hides those of a folder that isn't a git repository).
     let latest = "";
     try {

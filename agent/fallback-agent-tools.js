@@ -275,11 +275,14 @@ async function config(src, out, root, args) {
   if (opt.local) await localModels(c, !!opt.providers && !list.some((id) => id === "blixild" || prov.providers[id]));
   if (opt.providers) await otherProviders(c, list, opt.proxy || "", opt.placeholder || "", opt.choice);
   // How the agent works here (agent-instructions.md beside opencode.json: say which site and why before reaching it,
-  // for the network dialog), then the work folder's AGENTS.md, which opencode stops reading by itself once it reads no
-  // project settings.
+  // for the network dialog), then what is true on this system only (agent-instructions-mac.md or -windows.md: its
+  // programs, whether it can delete, the document reader, which Windows lacks; 5 Dec 2026), then the work folder's
+  // AGENTS.md, which opencode stops reading by itself once it reads no project settings.
   c.instructions = c.instructions || [];
-  const own = path.join(path.dirname(src), "agent-instructions.md");
-  if (fs.existsSync(own)) c.instructions.push(own);
+  for (const f of ["agent-instructions.md", `agent-instructions-${process.platform === "win32" ? "windows" : "mac"}.md`]) {
+    const own = path.join(path.dirname(src), f);
+    if (fs.existsSync(own)) c.instructions.push(own);
+  }
   c.instructions.push(path.join(root, "AGENTS.md"));
   const outside = ((c.permission = c.permission || {}).external_directory = c.permission.external_directory || {});
   for (const p of readOnly) {
@@ -364,8 +367,8 @@ const state = () => need("AGENT_PART");   // the folder's own part: .NAME
 const agentsText = () => `# This folder and ${need("AGENT_TITLE")}
 
 People drop files into this folder and work on them with ${need("AGENT_TITLE")}, one person at a time, each on their own
-Mac; the folder is shared through a sync service or passed on as a zip. The conversations with the agent are saved in
-${state()}/sessions, so the next person can carry on where the last one stopped.
+computer (a Mac or a Windows PC); the folder is shared through a sync service or passed on as a zip. The conversations
+with the agent are saved in ${state()}/sessions, so the next person can carry on where the last one stopped.
 
 - At the start, read HANDOFF.md if it exists: it says where the work stands.
 - After each task, update HANDOFF.md: the date, what was asked, what you did and which files hold the results, and
@@ -374,7 +377,8 @@ ${state()}/sessions, so the next person can carry on where the last one stopped.
 - Conversations/ holds a readable copy of each conversation, written by ${need("AGENT_TITLE")} as you talk. Read it
   when someone refers to earlier work; don't edit it.
 - RULES.md, if there is one, holds the standing rules a person runs while they're away (Rules in the bar, or zsh
-  start watch). You can read it but not change it; a run started by a rule tells you which rule and what triggered it.
+  start watch on a Mac). You can read it but not change it; a run started by a rule tells you which rule and what
+  triggered it.
 - "Removed by undo" holds the files of tasks a person undid. Leave it alone unless they ask about it.
 `;
 // Whether the folder Folderhand sits in can be the agent's work folder: "" when it can, else the reason in plain words. Not
@@ -440,6 +444,23 @@ function listFolder(folder, rel) {
   items.sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
   return { dir: path.relative(folder, abs), items: items.slice(0, 500) };
 }
+// One message's paths named as in the folder, for the Conversations pages and Windows' chat page: a conversation
+// brought in from someone else's computer keeps their paths (/Users/joe/Desktop/Folderhand/orders/x.txt), and the
+// folder they worked in is the one its message ran in (its path.cwd), so a step says orders/x.txt on any computer and
+// never the sender's user name (1 Dec 2026; the chat page since 5 Dec). A file outside the folder is shown by its name
+// only, for the same reason. named: a file's path; unrooted: a tool's own title or command, the folder's path taken
+// out of it the same way (opencode gives some as the path without its first slash, and Windows' with backslashes).
+function inFolderPaths(folder, m = {}) {
+  const roots = [...new Set([folder, m.info?.path?.cwd].filter((r) => r && r !== "/"))];
+  return {
+    named: (f) => {
+      if (!path.isAbsolute(f)) return f;
+      for (const r of roots) { const rel = path.relative(r, f); if (rel !== ".." && !rel.startsWith(".." + path.sep)) return rel || "."; }
+      return `${path.basename(f)} (outside the folder)`;
+    },
+    unrooted: (s) => roots.reduce((x, r) => [r + "/", r + "\\", r.slice(1) + "/"].reduce((y, cut) => y.split(cut).join(""), x), s),
+  };
+}
 // A conversation as a page anyone can read (Conversations/DATE TITLE.md): what was asked, what the agent did in a word
 // a step, and what it answered. Its thinking and the tools' full output stay out; the JSON beside it keeps everything.
 function conversationMarkdown(data, folder) {
@@ -452,19 +473,7 @@ function conversationMarkdown(data, folder) {
   // Each step in a few plain words, in the order things happened: the tools' own names mean little to a reader.
   const STEP = { write: (f) => `Wrote ${f}`, edit: (f) => `Changed ${f}`, read: (f) => `Read ${f}`, glob: () => "Looked for files",
     grep: () => "Searched the files", list: () => "Listed the folder", webfetch: () => "Opened a web page", todowrite: () => "" };
-  // A file named as in the folder: a conversation brought in from someone else's Mac keeps their paths
-  // (/Users/joe/Desktop/Folderhand/orders/x.txt), and the folder they worked in is the one its message ran in (its
-  // path.cwd), so the page says orders/x.txt on any Mac and never the sender's user name (1 Dec 2026). A file outside
-  // the folder is shown by its name only, for the same reason.
-  const roots = (m) => [...new Set([folder, m.info?.path?.cwd].filter((r) => r && r !== "/"))];
-  const named = (m, f) => {
-    if (!path.isAbsolute(f)) return f;
-    for (const r of roots(m)) { const rel = path.relative(r, f); if (rel !== ".." && !rel.startsWith(".." + path.sep)) return rel || "."; }
-    return `${path.basename(f)} (outside the folder)`;
-  };
-  // A tool's own title, for the steps without a plain word: the folder's path taken out of it the same way (opencode
-  // gives some as the path without its first slash).
-  const unrooted = (m, t) => roots(m).reduce((s, r) => s.split(r + "/").join("").split(r.slice(1) + "/").join(""), t);
+  const named = (m, f) => inFolderPaths(folder, m).named(f), unrooted = (m, s) => inFolderPaths(folder, m).unrooted(s);
   let last = null, listing = false;
   for (const m of data.messages || []) {
     const role = m.info?.role, who = role === "user" ? "You" : need("AGENT_TITLE");
@@ -857,7 +866,7 @@ function webDoor(up, port) {
   }
   setInterval(save, Number(process.env.FALLBACK_AGENT_SAVE_S || 30) * 1000);   // the app's start and the Terminal's browser view
   const chat = chatMode && folder ? require("./fallback-agent-chat.js").chatApi({ folder, runner: process.env.AGENT_CHAT_RUNNER,
-    opencode, json, asset, env: process.env,
+    opencode, json, asset, env: process.env, paths: (m) => inFolderPaths(folder, m),
     begin: (title) => { chatBusy = true; begin(title); }, after: () => { chatBusy = false; note("after", () => history.snap(folder, "after")); } }) : null;
   async function app(req, url, server) {   // the app's own requests; undefined for everything else
     const p = url.pathname;

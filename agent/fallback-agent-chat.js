@@ -17,18 +17,20 @@
 const { spawn } = require("child_process");
 
 // One message's parts as the page shows them: the agent's words, and each step it took (a command, a file it read or
-// changed) in a line.
-function partView(part) {
+// changed) in a line, its paths as in the folder (at: the door's inFolderPaths for the message), so a conversation
+// brought from someone else's computer doesn't show their paths and user name (5 Dec 2026).
+function partView(part, at = { named: (f) => f, unrooted: (s) => s }) {
   if (part.type === "text" && (part.text || "").trim()) return { type: "text", text: part.text };
   if (part.type === "tool") {
     const s = part.state || {}, given = s.input || {};
-    return { type: "tool", tool: part.tool, status: s.status || "", what: String(given.command || given.filePath || given.pattern || given.url || "").slice(0, 200),
-      error: s.status === "error" ? String(s.error || "").slice(0, 300) : "" };
+    const what = given.filePath ? at.named(String(given.filePath)) : at.unrooted(String(given.command || given.pattern || given.url || ""));
+    return { type: "tool", tool: part.tool, status: s.status || "", what: what.slice(0, 200),
+      error: s.status === "error" ? at.unrooted(String(s.error || "")).slice(0, 300) : "" };
   }
   return null;
 }
 
-function chatApi({ folder, runner, opencode, begin, after, json, asset, env }) {
+function chatApi({ folder, runner, opencode, begin, after, json, asset, env, paths }) {
   let task = null;   // the task under way: one at a time, as the folder's conversations are one database
   const sessions = () => {
     const r = opencode(folder, ["session", "list", "--format", "json"]);
@@ -46,7 +48,7 @@ function chatApi({ folder, runner, opencode, begin, after, json, asset, env }) {
       let data;
       try { data = JSON.parse(opencode(folder, ["export", id]).stdout); } catch { return json({ error: "The conversation didn't read." }, 500); }
       return json({ title: data.info?.title || "", busy: !!task, messages: (data.messages || []).map((m) => ({
-        role: m.info?.role || "", parts: (m.parts || []).map(partView).filter(Boolean) })).filter((m) => m.parts.length) });
+        role: m.info?.role || "", parts: (m.parts || []).map((x) => partView(x, paths(m))).filter(Boolean) })).filter((m) => m.parts.length) });
     }
     if (p === "/folderhand/chat/stop" && req.method === "POST") { if (task) task.stop(); return json({ ok: true }); }
     if (p === "/folderhand/chat/send" && req.method === "POST") {
@@ -74,7 +76,7 @@ function chatApi({ folder, runner, opencode, begin, after, json, asset, env }) {
             for (let i; (i = buf.indexOf("\n")) >= 0; buf = buf.slice(i + 1)) {
               let e; try { e = JSON.parse(buf.slice(0, i)); } catch { continue; }
               if (e.sessionID && e.sessionID !== session) { session = e.sessionID; send({ type: "session", id: session }); }
-              const v = partView(e.part || {});
+              const v = partView(e.part || {}, paths());
               if (v && (v.type === "text" || ["completed", "error"].includes(v.status))) send(v);
               else if (e.type === "error") send({ type: "error", message: String(e.error?.data?.message || e.error?.message || JSON.stringify(e.error || e)).slice(0, 400) });
             }
