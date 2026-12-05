@@ -6,11 +6,14 @@
 
 AGENT_TITLE=$(<"$BLX/NAME")            # its name, written only in NAME; build.sh ships NAME beside this file
 AGENT_ROOT=${BLX:h:h}                  # where it works: the folder that holds it (FOLDER/.NAME/agent)
-AGENT_READ_ONLY=("${BLX:h}/opencode")  # nothing else read outside the folder: the folder's own opencode, which the
-                                       # web and image commands run on, also where the work folder is elsewhere (the
-                                       # first start's quick check); without it a Mac with no opencode of its own failed
-                                       # that check
+AGENT_READ_ONLY=("${BLX:h}/opencode" "${BLX:h}/ocr")
+                                       # nothing else read outside the folder: the folder's own opencode, which the
+                                       # web, image, node and document commands run on, and the document command's
+                                       # reader (ocr), also where the work folder is elsewhere (the first start's quick
+                                       # check); without it a Mac with no opencode of its own failed that check
 AGENT_SEARCH_POOL=0                    # no search pool of the user's own engine keys in the kit
+AGENT_SELF_CONTAINED=1                 # nothing installed on the Mac within the sandbox's reach, the same on every Mac
+                                       # (fallback-agent.sb's @SELF-CONTAINED@ block, since 0.9.0)
 AGENT_CHECKS=(ask rm sandbox quick)    # ask, rm, sandbox: shipped with the kit; quick: run on each Mac at the first start
 AGENT_CHECK_CMD="zsh \"${AGENT_ROOT:t}/start\" check"   # what the gate tells the person to run
 AGENT_OWN_DATA=1                       # its conversations in a database of its own, so another opencode on the same

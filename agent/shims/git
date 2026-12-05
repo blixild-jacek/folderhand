@@ -24,5 +24,7 @@ for d in $rest; do
   export PATH
   exec "$d/$me" "$@"
 done
-echo "$me: not on this Mac (macOS's Command Line Tools aren't installed)" >&2
+# Inside the agent's sandbox the Command Line Tools are refused on every Mac (fallback-agent.sb), so xcode-select finds none
+# there either: the agent works with macOS's own programs and the folder's (5 Dec 2026).
+echo "$me: not available here: the agent has macOS's own programs and its folder's (node for scripts), not macOS's Command Line Tools" >&2
 exit 127

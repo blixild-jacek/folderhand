@@ -42,14 +42,15 @@ parts=(@PARTS@)   # the agent's own part, piece by piece (build.sh names them)
 if [[ -d $folder/.@NAME@ ]]; then
   # An update: the agent's own part replaced whole, the folder's files and conversations kept. What it replaces goes
   # to .@NAME@/previous (the one kept before goes): the sandbox keeps the agent from writing anywhere in
-  # .@NAME@, so it can't change the version a rollback would start. opencode is kept only when the update
-  # brings another (the same 100 MB a Mac kind, twice in a synced folder, for nothing).
+  # .@NAME@, so it can't change the version a rollback would start. opencode and the document command's reader
+  # (ocr) are kept only when the update brings others (the same 100 MB a Mac kind, twice in a synced folder, for
+  # nothing).
   prev=$folder/.@NAME@/previous
   [[ -e $prev ]] && mv "$prev" "$tmp/older"
   mkdir -p "$prev"
   for part in $parts; do
     if [[ -e $folder/.@NAME@/$part ]]; then
-      if [[ $part == opencode ]] && diff -rq "$folder/.@NAME@/opencode" "$new/.@NAME@/opencode" > /dev/null 2>&1
+      if [[ $part == (opencode|ocr) ]] && diff -rq "$folder/.@NAME@/$part" "$new/.@NAME@/$part" > /dev/null 2>&1
       then mv "$folder/.@NAME@/$part" "$tmp/old-$part"
       else mv "$folder/.@NAME@/$part" "$prev/$part"
       fi

@@ -177,8 +177,18 @@ own=/var/empty/no-kit-folder; [[ ${BLX:h:t} == $AGENT_PART ]] && own=${BLX:h:h}
 # the app, not the person's files. The glob is anchored to the work folder, so a folder of the same name deeper in
 # stays searchable.
 rg_conf=; if [[ ${own:h} == $root ]]; then rg_conf=$work/rg.conf; printf '%s\n' "--glob=!/${own:t}" "--glob=!/${own:t}/**" > "$rg_conf"; fi
+# Every folder Safehouse's toolchain rules (its 30-toolchains profiles) open, refused again (fallback-agent.sb's
+# @TOOLCHAINS@): read from the Safehouse shipped here, so the list follows it. That block of fallback-agent.sb (between
+# its @SELF-CONTAINED@ lines) only where the profile asks for it (AGENT_SELF_CONTAINED, the kit's): another setup
+# runs its opencode from Homebrew and its search pool on its Mac's Python, and keeps them.
+self_contained=${AGENT_SELF_CONTAINED:-0}
+toolchains=$(awk "/^ *cat <<'__SAFEHOUSE_EMBEDDED_profiles_30_toolchains_/ { inside = 1; next }
+  /^__SAFEHOUSE_EMBEDDED_profiles_30_toolchains_.*__\$/ { inside = 0 } inside" "$SAFEHOUSE" |
+  grep -oE '\((home-subpath|subpath) "[^"|&\\]+"\)' | sort -u | tr '\n' ' ')
+[[ -n $toolchains ]] || { print -u2 "$AGENT_NAME: no toolchain folders found in $SAFEHOUSE"; exit 2; }
 sed -e "s|@PORT@|$port|g" -e "s|@BLX@|$BLX|g" -e "s|@OWN@|$own|g" -e "s|@NAME@|$AGENT_NAME|g" -e "s|@TOPFILES@|$tops|g" \
-  "$BLX/fallback-agent.sb" > "$work/rules.sb"
+  -e "s|@TOOLCHAINS@|$toolchains|g" "$BLX/fallback-agent.sb" |
+  if (( self_contained )); then grep -v '@SELF-CONTAINED@'; else sed '/@SELF-CONTAINED@/,/@SELF-CONTAINED@/d'; fi > "$work/rules.sb"
 
 # Read-only outside the work folder: this folder (search_engines.py, when the work folder is elsewhere) and the
 # profile's AGENT_READ_ONLY that exist; opencode's settings: opencode.json with those allowed in external_directory,
@@ -208,12 +218,23 @@ cd "$root" || exit 2
 # pool's address only where the profile turns the pool on. The routes' variables the caller's environment may hold
 # are cleared first and set again only for what this start turns on: --env-pass would otherwise hand the sandbox the
 # caller's own (a BLIXILD_API_BASE of the person's shell, on the models on this Mac alone, 1 Dec 2026).
+# Its PATH, where the profile keeps it self-contained: the stand-ins and commands here (shims/), the opencode this start
+# runs (the folder's, in the kit), and macOS's own folders, nothing a person's shell added (Homebrew, conda,
+# ~/.local/bin): the sandbox refuses those anyway (fallback-agent.sb), and Safehouse can't tell, since a look for a
+# program in a refused folder answers "no such file", not "not permitted", so it would have kept them (5 Dec 2026).
+# Safehouse still appends its own five (/usr/local/bin, /opt/homebrew/bin ...) last, where every look is refused.
+# Otherwise the caller's PATH, as Safehouse passes it.
+sandbox_path=$PATH
+if (( self_contained )); then
+  oc=$(whence -p opencode) || { print -u2 "$AGENT_NAME: no opencode on PATH"; exit 2; }
+  sandbox_path=$BLX/shims:${oc:A:h}:/usr/bin:/bin:/usr/sbin:/sbin
+fi
 sandboxed() {
   local program=(opencode)
   [[ ${FALLBACK_AGENT_EXEC:-0} == 1 ]] && program=()
   env -u SAFEHOUSE_ADD_DIRS -u SAFEHOUSE_ADD_DIRS_RO -u SAFEHOUSE_ENV_PASS -u SAFEHOUSE_WORKDIR \
     -u BLIXILD_API_KEY -u BLIXILD_API_BASE -u BLIXILD_SEARCH_POOL -u LOCAL_OLLAMA_BASE -u LOCAL_LMSTUDIO_BASE \
-    SAFEHOUSE_TRUST_WORKDIR_CONFIG=0 \
+    SAFEHOUSE_TRUST_WORKDIR_CONFIG=0 PATH=$sandbox_path \
     ${blixild:+BLIXILD_API_KEY=$PLACEHOLDER} ${blixild:+BLIXILD_API_BASE=$proxy/blixild/v1} ${pool:+BLIXILD_SEARCH_POOL=$proxy/search-pool} \
     ${local_models:+LOCAL_OLLAMA_BASE=$proxy/ollama/v1} ${local_models:+LOCAL_LMSTUDIO_BASE=$proxy/lmstudio/v1} \
     XDG_CONFIG_HOME=$work/config ${AGENT_DATA_HOME:+XDG_DATA_HOME=$AGENT_DATA_HOME} ${rg_conf:+RIPGREP_CONFIG_PATH=$rg_conf} \

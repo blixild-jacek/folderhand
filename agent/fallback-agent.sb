@@ -77,6 +77,27 @@
   (home-literal "/.npmrc")
   (home-subpath "/.local/share/uv/credentials"))
 
+;; Nothing installed on this Mac beyond macOS itself: no Homebrew or anything else under /opt or /usr/local, no Nix,
+;; no Apple's Command Line Tools or Xcode (their git, python3, clang), no frameworks a program installed in
+;; /Library/Frameworks, and none of the toolchains people keep in their home folder (the last line below: every folder
+;; Safehouse's toolchain rules open, filled in by fallback-agent.sh from the Safehouse it ships, so the list follows
+;; Safehouse). The agent works with macOS's own programs and the folder's (its node, document, web and image
+;; commands), so a task runs the same on every Mac, and it can't read what those installs keep (Homebrew's databases
+;; and logs were readable until 0.9.0, found 2 Dec 2026). Safehouse can't take these folders off the agent's PATH (a
+;; look for a program in a refused folder answers "no such file", not "not permitted"), so fallback-agent.sh gives the
+;; sandbox a PATH of its own (0.9.0, 5 Dec 2026).
+;; @SELF-CONTAINED@ (the lines from here to the next such line only where the profile asks for them: the kit's)
+(deny file-read* process-exec
+  (subpath "/opt")
+  (subpath "/usr/local")
+  (subpath "/nix")
+  (subpath "/Library/Developer")
+  (subpath "/Library/Frameworks")
+  (regex #"^/Applications/Xcode[^/]*\.app(/|$)")
+  (home-subpath "/.local/bin")
+  @TOOLCHAINS@)
+;; @SELF-CONTAINED@
+
 ;; Network: out only to fallback-agent-net.js on 127.0.0.1:@PORT@ (api.blixild.com, and a host the person allows in
 ;; its dialog). No other address, no DNS (its socket is refused like any other), no Unix socket (Docker, ssh-agent), no
 ;; other program on this Mac. The deny names what it covers: Seatbelt lets a rule that names its target beat a bare

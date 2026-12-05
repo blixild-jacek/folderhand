@@ -1,0 +1,12 @@
+#!/bin/sh
+# Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
+# SPDX-License-Identifier: Apache-2.0
+# node [SCRIPT | -e CODE] [ARGS] (and, as bun, bun): a JavaScript runtime for the agent's own scripts, from the folder: the
+# Bun inside opencode, which runs Node's modules (fs, path, zlib, child_process, ...) with no install. On the agent's
+# PATH with the stand-ins here (fallback-agent.sh and the kit's launch put this folder first). The sandbox refuses
+# what a Mac may have installed (Homebrew's node, nvm, Python from the Command Line Tools: fallback-agent.sb), so a
+# script the agent writes runs the same on every Mac. Packages can't be installed: the network filter refuses npm's
+# registry.
+BUN_BE_BUN=1
+export BUN_BE_BUN
+exec opencode "$@"

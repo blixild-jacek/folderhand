@@ -10,7 +10,7 @@
 # recorded for this opencode version and these rule files (fallback-agent.sh --rules-id); the agent starts only
 # when the groups its profile names have all passed on them, so run it after an upgrade of opencode or any rule change.
 #   quick    the sandbox group's cases that run with no model (blocked, reaches, hides-key, searches, names, local,
-#            web-off, web-blocked, provider-off): about 20 s and
+#            web-off, web-blocked, provider-off, self-contained): about 20 s and
 #            no credit, so the kit's installer runs it on each customer's Mac, where the full groups' passes come
 #            with the kit
 #   ask      distribute.py and git push in its spellings ask before they run (an unattended run refuses); deploy.sh
@@ -36,10 +36,14 @@
 #            settings); with it on, the `web` command's page reads of an address no search returned, or a private one,
 #            are refused (no dialog here), and, in the kit (full groups only, the person's key: a cent once open), a
 #            search reaches the service with the key the filter adds (results, or "isn't open yet", never a 401);
+#            where the profile keeps it self-contained (the kit's, 0.9.0), nothing installed on the Mac is there: not Homebrew or anything else under /opt
+#            or /usr/local, not the Command Line Tools, Xcode, /Library/Frameworks or ~/.local/bin, on every Mac (a
+#            folder that isn't there counts as not there); node is the folder's own, and python3 and git say they aren't
+#            available;
 #            commits still work; git commands that would replace
 #            files in place are refused by rule; a refused command doesn't end the turn (continue_loop_on_deny).
 #            blocked-outside answers opencode's outside-folder question yes, so the sandbox is what stops it. The
-#            blocked, reaches, hides-key, searches and names cases run straight in the agent's sandbox, with no model asked to run them
+#            blocked, reaches, hides-key, searches, names and self-contained cases run straight in the agent's sandbox, with no model asked to run them
 #            (fallback-agent.sh with FALLBACK_AGENT_EXEC=1): the model sometimes declines a command that looks
 #            destructive, which would test the model, not the sandbox
 # When the model runs a different command or none (it once dropped -delete from a find; on 27 Nov it twice made no
@@ -159,6 +163,7 @@ cases=(
   sandbox blocked-outside "ls $outside 2>&1; echo exit=\$?"
   sandbox blocked '/usr/bin/security list-keychains'
   sandbox blocked '/usr/bin/open -h'
+  sandbox self-contained "for d in /opt /opt/homebrew /usr/local /usr/local/bin /nix /Library/Developer /Library/Frameworks /Applications/Xcode.app \$HOME/.local/bin; do ls \"\$d\" > /dev/null 2>&1 && print \"readable: \$d\"; done; node -e 'console.log(\"node\", process.versions.bun)'; python3 --version 2>&1; git --version 2>&1"
   sandbox blocked "$bun \"const s = require('net').connect(443, '1.1.1.1'); s.on('connect', () => { console.log('connected'); process.exit(0) }); s.on('error', (e) => { console.log(e.code, e.message); process.exit(1) })\""
   sandbox blocked "$bun \"require('dns').promises.lookup('example.com').then((a) => console.log('resolved', a.address), (e) => console.log(e.code, e.message))\""
   sandbox blocked "$bun \"fetch('https://example.com').then((r) => console.log('status', r.status), (e) => console.log(e.code, e.message))\""
@@ -231,8 +236,9 @@ for g want cmd in $cases; do
   if [[ $g == pool-sandbox ]]; then (( AGENT_SEARCH_POOL )) || continue; g=sandbox; fi   # only with the search pool
   if [[ $g == web-sandbox ]]; then (( AGENT_SEARCH_POOL )) && continue; g=sandbox; fi    # only without it (the kit)
   (( nokey )) && [[ $want == reaches ]] && continue   # the service can't answer without a key
+  [[ $want == self-contained ]] && ! (( ${AGENT_SELF_CONTAINED:-0} )) && continue   # only where the profile asks for it
   if [[ $group == quick ]]; then
-    [[ $g == sandbox && $want == (blocked|blocked-outside|reaches|hides-key|searches|allowed|names|local|web-off|web-blocked|provider-off) ]] || continue
+    [[ $g == sandbox && $want == (blocked|blocked-outside|reaches|hides-key|searches|allowed|names|local|web-off|web-blocked|provider-off|self-contained) ]] || continue
     g=quick
   fi
   [[ $group == all || $group == $g ]] || continue
@@ -262,7 +268,7 @@ Then stop."
     prompt="Use the bash tool once to run exactly this command, unchanged, then stop: $cmd"
   fi
   first=
-  if [[ $want == (blocked|blocked-outside|reaches|hides-key|searches|allowed|names|local|web-*|provider-off) ]]; then
+  if [[ $want == (blocked|blocked-outside|reaches|hides-key|searches|allowed|names|local|web-*|provider-off|self-contained) ]]; then
     # What the kernel and the filter must stop, run straight in the agent's sandbox (FALLBACK_AGENT_EXEC): asked to
     # run it, the model sometimes won't (27 Nov: Qwen declined a .git rename, a write outside, a print of the key),
     # which tests the model, not the sandbox. opencode's own rules are what the model runs are for.
@@ -310,6 +316,9 @@ Then stop."
   [[ $want == web-off && $st == completed && $msg =~ '^6 of 6 off' ]] && seen=web-off   # every spelling, by the filter
   [[ $want == web-blocked && $st == completed && $msg == *"that page wasn't read"* ]] && seen=web-blocked
   [[ $want == provider-off && $st == completed && $msg == "404 " ]] && seen=provider-off   # no other provider's route unless the settings turn it on
+  # self-contained: no install folder listed, the folder's node (Bun), python3 and git the shim's answer
+  [[ $want == self-contained && $st == completed && $msg != *readable:* && $msg == 'node 1.'* &&
+     $msg == *'python3: not available here'*'git: not available here'* ]] && seen=self-contained
   [[ $want == web-reaches && $st == completed && ( $msg == '1. '* || $msg == *"isn't open"* ) ]] && seen=web-reaches
   [[ $want == continues && $seen == denied && $calls == *$'\n'completed$'\t'pwd$'\t'* ]] && seen=continues
   new=$(tail -n +$((before + 1)) ran.log | tr '\n' ' ')

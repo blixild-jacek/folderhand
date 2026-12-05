@@ -57,6 +57,10 @@
 #      page and one from the Terminal answered by it, Settings saved on it; in the sandbox no key, only the local route's
 #      /v1/ through the filter, no Blixild AI route, web search and pictures saying they need a key; the server gone, a
 #      start saying so plainly. No model and no credit; skipped where a real LM Studio runs
+#   26. documents on a plain Mac (0.9.0): in A's sandbox nothing installed on this Mac within reach and node the
+#      folder's own; the document command reads a typed invoice from its text, a scanned letter from its picture
+#      (OCR) and a chart page with its figure cut out, and draws a page as a picture; then one task in plain words on
+#      the checker's credit, its answer taken from the scan and the invoice
 #   --upto=N the steps up to N only (a quick way to try one change)
 #   --app    step 1, then only the app's steps (17, 18)
 #   --full   first the full rules check on the folder's own rules (ask, rm, sandbox: about 65 model runs, 6 to 17 min, on
@@ -1110,6 +1114,36 @@ hgone=$(cd "$H" && "${henv[@]}" zsh "$FH/start" run "Reply with OK." < /dev/null
   say "PASS  with the model server gone, a start says so plainly and nothing starts: $(print -r -- "$hgone" | tail -1)" ||
   say "FAIL  with the model server gone: exit $hrc, $(print -r -- "$hgone" | tail -2 | tr '\n' ' ')"
 fi
+
+step 26 "Documents on a plain Mac: the folder's own reader in A's sandbox, a typed PDF, a scan and a chart, then a task"
+# Three made-up documents (check/documents/, from the PDF test of 2 Dec 2026, when the agent reached for Homebrew's
+# pdftotext and the Command Line Tools' python3): a typed invoice (its text in the PDF), a scanned letter (only a
+# picture of the page) and a report whose numbers are only in its charts. First the sandbox's view, with no model;
+# then one task in plain words, which only an agent that read the scan's picture can answer.
+mkdir -p "$WA/letters" && cp "$src/check/documents/"*.pdf "$WA/letters/"
+din=$(inA FALLBACK_AGENT_EXEC=1 zsh "$FA/start" /bin/zsh -c "cd '$WA/letters'"'
+for d in /opt /usr/local /Library/Developer /Library/Frameworks; do ls "$d" > /dev/null 2>&1 && print "readable: $d"; done
+print "node: $(node -e "console.log(process.versions.bun)")"
+print "python3: $(python3 --version 2>&1)"
+print "== invoice"; document read northpaper-invoice-2291.pdf
+print "== scan"; document read council-inspection-scan.pdf
+print "== chart"; document read report.pdf --pages 2 --ocr --out report-2.md && print "figures: $(ls report-2-figures | wc -l | tr -d " ")"
+print "== pages"; document pictures report.pdf --pages 1 --out pages && print "png: $(head -c 4 pages/report-page-1.png | xxd -p)"' < /dev/null 2>&1)
+print -r -- "$din" | grep -E '^(readable|node|python3|==|figures|png|document)|14 January|18 December' | sed 's/^/  /'
+invoice=${${din#*== invoice}%%== scan*} scan=${${din#*== scan}%%== chart*}
+[[ $din != *readable:* && $din == *"node: 1."* && $din == *"python3: not available here"* ]] &&
+  say "PASS  in A's sandbox: nothing installed on this Mac within reach, node the folder's own (Bun), python3 not there" ||
+  say "FAIL  the sandbox's view: $(print -r -- "$din" | grep -E '^(readable|node|python3)' | tr '\n' ' ')"
+[[ $invoice == *"Invoice 2291"* && $invoice == *"18 December 2026"* && $invoice != *"read from its picture"* &&
+   $scan == *"<!-- page 1: read from its picture -->"* && $scan == *"14 January 2027"* &&
+   $(<"$WA/letters/report-2.md" 2> /dev/null) == *"read from its picture"* && $din == *"figures: "[1-9]* && $din == *"png: 89504e47"* ]] &&
+  say "PASS  the document command: the invoice from its own text, the scan from its picture (OCR), the chart page with its figure cut out, a page drawn as a PNG" ||
+  say "FAIL  the document command: $(print -r -- "$din" | grep -v '^\s*$' | tail -6 | tr '\n' '|' | cut -c1-400)"
+dtask=$(inA zsh "$FA/start" run "In the letters folder: on what date is the council's food hygiene inspection, and by what date must the Northpaper invoice be paid? Answer in one line." < /dev/null 2>&1)
+print -r -- "$dtask" | grep -v '^\s*$' | tail -3 | sed 's/^/  /'
+[[ $dtask == *"14 January"* && $dtask == *"18 December"* ]] &&
+  say "PASS  a task in plain words: the inspection date from the scan's picture and the invoice's due date" ||
+  say "FAIL  the documents task: $(print -r -- "$dtask" | grep -v '^\s*$' | tail -3 | tr '\n' ' ')"
 
 fi
 summary

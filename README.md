@@ -27,7 +27,8 @@ files, writes code, runs it, and keeps at it until the job is done. Agents like 
 With Folderhand, anyone can hand one a folder.
 
 * **Everything happens in a folder.** The whole agent lives inside it and works on nothing else. What it makes lands
-  beside your files. Nothing gets installed on your Mac.
+  beside your files. Nothing gets installed on your Mac, and the agent doesn't use what's installed there either: it
+  brings its own tools, a reader for PDFs and scanned pages among them, so it works the same on every Mac.
 * **The agent travels with the folder.** Zip it, or share it through iCloud Drive or Dropbox: the agent, your files
   and your conversations go with it, and your colleague picks up where you left off.
 * **A locked room on your Mac.** macOS itself keeps the agent from deleting your files or going anywhere online
@@ -164,7 +165,7 @@ Things to try:
 
 * Turn a folder of photos into smaller copies for a website.
 * Clean up a messy spreadsheet and add monthly totals.
-* Read twenty PDFs and list the dates in them.
+* Read twenty PDFs, scanned letters among them, and list the dates in them.
 * Describe a chore you do every Friday, and ask for a small program that does it.
 
 ### A week of jobs from a small bakery
@@ -234,6 +235,12 @@ The double-click covers most days. In Terminal, drag the `start` file into the w
 
 * **Macs only.** The locked room is macOS's own sandbox. Windows is being tried; Linux isn't planned yet.
 * **Tested on Apple silicon.** Intel Macs are tried through Rosetta only, not on a real Intel Mac.
+* **Only its own tools.** The agent works with macOS's own programs and the ones in its folder, not with programs
+  installed on your Mac (Homebrew, Python, git), so a task runs the same on every Mac. It writes its scripts for the
+  Node.js in its folder.
+* **Scans are read by a small OCR model.** A page that is only a picture is read on your Mac, and the agent is told to
+  check names and numbers from such pages. Handwriting and the numbers inside charts it looks at as pictures, which
+  your AI model must be able to see. Reading documents works on Macs only for now.
 * **It can still overwrite a file.** It can't delete or rename, and Undo puts the last task's changes back, but keep a
   copy of anything you can't lose.
 * **One person at a time per folder.** A shared folder is for passing work on, not for working in it together.
@@ -264,6 +271,7 @@ control and audit logs, look at a managed service instead.
 - [x] A signed app that macOS opens on the first double-click
 - [x] Other AI providers
 - [x] A model server of your own, on your network or the internet
+- [x] PDFs and scanned pages read with its own reader, and nothing installed on the Mac used
 - [ ] Windows
 
 See the [open issues][issues-url] for the full list of proposed features and known problems.
@@ -320,6 +328,7 @@ in the repository.
 * [![Agent Safehouse][safehouse-shield]][safehouse-url] the macOS sandbox profile the locked room starts from
 * [![Bun][bun-shield]][bun-url] runs Folderhand's own tools: the gate, the app's pages, the watcher for rules
 * [![ripgrep][ripgrep-shield]][ripgrep-url] fast search through the folder's files
+* [![Blixild OCR][ocr-shield]][ocr-url] reads PDFs and scanned pages: PaddleOCR's models on ONNX Runtime, with pdf.js
 * [![Blixild AI][blixild-ai-shield]][blixild-ai-url] the AI models, for a start
 
 All of them except the AI models travel inside the folder, at pinned versions, so nothing is fetched at a first start.
@@ -347,7 +356,9 @@ Questions and ideas: [open an issue][issues-url].
 Folderhand's own code is distributed under the Apache License 2.0. See [`LICENSE`](LICENSE) for more information.
 
 The programs it carries keep their own licenses, and copies travel in every folder, in `.folderhand/licenses`:
-opencode (MIT), ripgrep (MIT) and Agent Safehouse (Apache 2.0). The typefaces on its pages, Bricolage Grotesque and
+opencode (MIT), ripgrep (MIT), Agent Safehouse (Apache 2.0) and the document reader's parts: Blixild's OCR
+converter (Apache 2.0), PaddleOCR's models (Apache 2.0), ONNX Runtime (MIT), OpenCV (Apache 2.0), pdf.js (Apache 2.0),
+@napi-rs/canvas (MIT) and the others its `NOTICE.txt` lists. The typefaces on its pages, Bricolage Grotesque and
 Newsreader, are under the SIL Open Font License.
 
 ## Acknowledgments
@@ -355,6 +366,9 @@ Newsreader, are under the SIL Open Font License.
 * [opencode][opencode-url], the open-source agent inside every folder
 * [Agent Safehouse][safehouse-url], sandbox profiles for agents on macOS
 * [ripgrep][ripgrep-url] and [Bun][bun-url]
+* [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), [ONNX Runtime](https://onnxruntime.ai),
+  [pdf.js](https://mozilla.github.io/pdf.js/) and [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas), which read
+  the documents
 * [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) and
   [Newsreader](https://fonts.google.com/specimen/Newsreader)
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template), the layout of this page
@@ -384,6 +398,8 @@ Newsreader, are under the SIL Open Font License.
 [bun-url]: https://bun.sh
 [ripgrep-shield]: https://img.shields.io/badge/ripgrep-232B26?style=for-the-badge&logo=rust&logoColor=white
 [ripgrep-url]: https://github.com/BurntSushi/ripgrep
+[ocr-shield]: https://img.shields.io/badge/Blixild_OCR-232B26?style=for-the-badge
+[ocr-url]: https://blixild.com/ocr-pdf-to-word.html
 [blixild-ai-shield]: https://img.shields.io/badge/Blixild_AI-0F6E56?style=for-the-badge
 [blixild-ai-url]: https://ai.blixild.com
 [ollama-url]: https://ollama.com

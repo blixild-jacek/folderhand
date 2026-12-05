@@ -33,7 +33,7 @@ fill() { sed -e "s|@TITLE@|$AGENT_TITLE|g" -e "s|@NAME@|$AGENT_NAME|g" -e "s|@AI
 top=(start "$AGENT_TITLE.cmd" "Getting started.html" "$AGENT_TITLE.app")
 # The agent's own part, piece by piece (FOLDER/.NAME/...): what an update replaces and a rollback swaps, named here
 # only, written as agent/parts and filled into install.sh. mxc: Windows' sandbox runner.
-parts=(agent opencode mxc licenses VERSION)
+parts=(agent opencode mxc ocr licenses VERSION)   # ocr: the document command's reader
 out=$src/dist
 OPENCODE_VERSION=1.14.33
 typeset -A ZIP SHA
@@ -48,14 +48,17 @@ RG_SHA=(arm64 378e973289176ca0c6054054ee7f631a065874a352bf43f0fa60ef079b6ba715
         x86_64 64811cb24e77cac3057d6c40b63ac9becf9082eedd54ca411b475b755d334882)
 rgcache="$HOME/Library/Caches/fallback-agent-kit/ripgrep-$RG_VERSION"
 
-fetch() {   # fetch FILE URL SHA256: into the cache once; refused unless its SHA-256 is the pinned one
-  local file=$1 url=$2 sum=$3
+fetch() {   # fetch FILE URL SUM [npm]: into the cache once; refused unless its SHA-256 is the pinned one (npm: an npm
+            # package's SHA-512, in base64 as npm publishes it)
+  local file=$1 url=$2 sum=$3 got
   if [[ ! -f $file ]]; then
     mkdir -p "${file:h}"
     curl -fsSL -o "$file.part" "$url"
     mv "$file.part" "$file"
   fi
-  [[ $(shasum -a 256 "$file" | cut -d' ' -f1) == $sum ]] || { print -u2 "build.sh: $file: checksum doesn't match"; exit 1; }
+  if [[ ${4:-} == npm ]]; then got=$(shasum -a 512 "$file" | cut -d' ' -f1 | xxd -r -p | base64)
+  else got=$(shasum -a 256 "$file" | cut -d' ' -f1); fi
+  [[ $got == $sum ]] || { print -u2 "build.sh: $file: checksum doesn't match"; exit 1; }
 }
 for arch in arm64 x86_64; do
   fetch "$cache/${ZIP[$arch]}" "https://github.com/anomalyco/opencode/releases/download/v$OPENCODE_VERSION/${ZIP[$arch]}" ${SHA[$arch]}
@@ -81,10 +84,7 @@ MXC_VERSION=1.1.0
 MXC_SHA512=tSOPZ14ddCiXHc4hVNQp5Yi22HSQEfXh58Z4O/tLzERi+23rfRmMrJoxVK5jZYhlll68u4eF/UlQSaXWyUMj4w==
 mxccache="$HOME/Library/Caches/fallback-agent-kit/mxc-$MXC_VERSION"
 mxctgz=$mxccache/mxc-sdk-$MXC_VERSION.tgz
-if [[ ! -f $mxctgz ]]; then
-  mkdir -p "$mxccache"; curl -fsSL -o "$mxctgz.part" "https://registry.npmjs.org/@microsoft/mxc-sdk/-/mxc-sdk-$MXC_VERSION.tgz"; mv "$mxctgz.part" "$mxctgz"
-fi
-[[ $(shasum -a 512 "$mxctgz" | cut -d' ' -f1 | xxd -r -p | base64) == $MXC_SHA512 ]] || { print -u2 "build.sh: $mxctgz: checksum doesn't match"; exit 1; }
+fetch "$mxctgz" "https://registry.npmjs.org/@microsoft/mxc-sdk/-/mxc-sdk-$MXC_VERSION.tgz" $MXC_SHA512 npm
 for w in windows-arm64 windows-x64; do
   fetch "$cache/${WZIP[$w]}" "https://github.com/anomalyco/opencode/releases/download/v$OPENCODE_VERSION/${WZIP[$w]}" ${WSHA[$w]}
   [[ -f $cache/$w/opencode.exe ]] || unzip -q -o "$cache/${WZIP[$w]}" opencode.exe -d "$cache/$w"
@@ -95,6 +95,49 @@ for w in windows-arm64 windows-x64; do
 done
 [[ -f $mxccache/LICENSE.md ]] || tar -xzf "$mxctgz" -C "$mxccache" --strip-components 1 package/LICENSE.md
 
+# The document command's reader (0.9.0, Macs; Windows' when Windows gets the command): Blixild's OCR converter as
+# blixild.com serves it (blixild.com/ocr-pdf-to-word.html): its worker, ONNX Runtime's wasm, the small text models, the
+# small layout model and the table model (5 Dec 2026), and its licences, each refused unless its SHA-256 is the
+# one the website's ocr/assets-manifest.json records for it (website commit 3ae525a). From npm, pinned as the website's
+# ocr/package-lock.json has them: pdf.js (a PDF's pages and their text) and @napi-rs/canvas (drawing a page, for both
+# kinds of Mac). Laid out as ocr/assets (as blixild.com/assets/ocr/) and ocr/node_modules (as npm does, so pdf.js finds
+# the canvas the way it looks for it).
+OCR_SITE=https://blixild.com/assets/ocr
+typeset -A OCR_SHA
+OCR_SHA=(
+  ocr-worker.js                   4f5d6d34a9ea5d6b6a7478df49174079775b02ea3869bb440ddda17d27a33722
+  ort/ort-wasm-simd-threaded.mjs  30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3
+  ort/ort-wasm-simd-threaded.wasm 4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d
+  models/PP-OCRv6_small_det.tar   728ae70ba3583a0326841f70ed617581deb428ca37c9e2bdfad5c628fbcdbac0
+  models/PP-OCRv6_small_rec.tar   f54a7da045bf84d2cfc50e96766e01967c4489a511145ac635b294909563b1b6
+  models/PP-DocLayout-S.onnx      33688dbee1c23e34b81777e97cb428eb40f24b242c02b5f623484959e830aec8
+  models/SLANet_plus.onnx         7790c0c13ce064782c9d22ebeb16b4da8216f83d3ba576da962c106ef58386da
+  licenses/NOTICE.txt             136368572bc13b6d95ca3bbaa66fce34de045d104a84bdd9f60d3a6811823beb
+  licenses/clipper-lib.txt        eb0006aa6b9f70c8237b727cacfc9cd1487aa739cad3bae1cda4f38031aa032b
+  licenses/docx.txt               b5b2364c0c95a26b2a2399d7e706a61acac680be1d5b180b00592ee85830bffb
+  licenses/fflate.txt             805f6cb28bb8b6d3a0badd83c93bccd9671fa01a3b4b92b7042b0743325ac243
+  licenses/js-yaml.txt            a07bc24468b9654ce76a547d47a2db282d07733b715db4c73a98bd63961f9550
+  licenses/onnxruntime-web.txt    a3608c84ea5089b00cb3317da37c26d145226db36d68eb628576c6f777e07b73
+  licenses/opencv-js.txt          c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  licenses/paddleocr-js.txt       21301a5eb13257ae7cdd7a5e250f2b9cd5b7110ed6c4966f0817ea499d3d4b93
+  licenses/pdfjs-dist.txt         0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594)
+ocrcache="$HOME/Library/Caches/fallback-agent-kit/blixild-ocr-${OCR_SHA[ocr-worker.js][1,12]}"
+for f in ${(k)OCR_SHA}; do fetch "$ocrcache/assets/$f" "$OCR_SITE/$f" ${OCR_SHA[$f]}; done
+typeset -A NPM NPM_SHA512
+NPM=(pdfjs-dist pdfjs-dist/-/pdfjs-dist-4.10.38.tgz
+     @napi-rs/canvas @napi-rs/canvas/-/canvas-0.1.100.tgz
+     @napi-rs/canvas-darwin-arm64 @napi-rs/canvas-darwin-arm64/-/canvas-darwin-arm64-0.1.100.tgz
+     @napi-rs/canvas-darwin-x64 @napi-rs/canvas-darwin-x64/-/canvas-darwin-x64-0.1.100.tgz)
+NPM_SHA512=(pdfjs-dist /Y3fcFrXEAsMjJXeL9J8+ZG9U01LbuWaYypvDW2ycW1jL269L3js3DVBjDJ0Up9Np1uqDXsDrRihHANhZOlwdQ==
+     @napi-rs/canvas xglYA6q3XO5P3BNJYxVZ1IV7DLVjp1Py6nwag88YntrS+3vKHyYcMqXVS4ZztJmwz2uGvz1FWhI/4LgbR5uQDA==
+     @napi-rs/canvas-darwin-arm64 2PcswRaC7Ly645DGt88///zuFDhJxJYdKAs1uU3mfk1atYkXufgcgLfBpk6Tm12nCQBaNt1wpybuPZ4qOhTo8A==
+     @napi-rs/canvas-darwin-x64 ePNZtj7pNIva/siZMg+HmbeozkIjqUIYdoymH8HaA3qK7LfzFN4WMBM8G6HQ9ZC+H3+Dnn5pqtiXpgLykaPOhw==)
+for pkg in ${(k)NPM}; do
+  fetch "$ocrcache/npm/${NPM[$pkg]:t}" "https://registry.npmjs.org/${NPM[$pkg]}" ${NPM_SHA512[$pkg]} npm
+  [[ -d $ocrcache/node_modules/$pkg ]] || { mkdir -p "$ocrcache/node_modules/$pkg" &&
+    tar -xzf "$ocrcache/npm/${NPM[$pkg]:t}" -C "$ocrcache/node_modules/$pkg" --strip-components 1; }
+done
+
 stage=$(mktemp -d -t "$AGENT_NAME-build")
 trap '[[ $stage == */$AGENT_NAME-build.* ]] && command rm -rf "$stage"' EXIT
 F=$stage/$AGENT_TITLE
@@ -104,13 +147,14 @@ mkdir -p "$A/vendor" "$K/opencode/arm64" "$K/opencode/x86_64" "$K/opencode/windo
   "$K/mxc/windows-arm64" "$K/mxc/windows-x64" "$K/licenses" "$out"
 cp "$BLX"/{fallback-agent.sh,fallback-agent-env.zsh,fallback-agent.sb,fallback-agent-net.js,fallback-agent-tools.js,fallback-agent-watch.js} "$A/"
 cp "$BLX/fallback-agent-history.js" "$A/"   # the folder's history, for Undo (the door, launch and the watcher use it)
-cp "$BLX"/{fallback-agent-image.js,fallback-agent-web.js} "$A/"   # the agent's image and web commands (shims/ runs them)
+cp "$BLX"/{fallback-agent-image.js,fallback-agent-web.js,fallback-agent-document.js} "$A/"   # the agent's image, web and document commands (shims/ runs them)
 cp "$BLX"/{fallback-agent-os.js,fallback-agent-names.js,service.env} "$A/"   # what the agent asks of the computer: Keychain or Credential Manager, dialogs, opening files (macOS or Windows)
 cp "$BLX"/{fallback-agent-providers.js,providers.json} "$A/"   # the other AI providers: the catalog, and the module the filter and the tools read it with
 cp "$BLX"/{opencode.json,opencode-quiet.zsh,opencode-fence-check.sh,agent-instructions.md} "$A/"
 cp "$BLX"/{fallback-agent-restore.py,fallback-agent-task.py,fallback-agent-task-card.md} "$A/"   # where git is there
 cp -R "$BLX/shims" "$A/"
 cp -R "$BLX/vendor/agent-safehouse-0.13.1" "$A/vendor/"
+cp -R "$BLX/vendor/blixild-ocr" "$A/vendor/"   # the converter's assembler, for the document command
 cp "$src/profile.zsh" "$src/NAME" "$src/launch" "$A/"
 # Windows: its launcher, runner, the quick check's probes and the chat (fallback-agent-os.js and -names.js above)
 cp "$src/launch.js" "$BLX"/{fallback-agent-win.js,fallback-agent-win-check.js,fallback-agent-chat.js} "$A/"
@@ -174,8 +218,19 @@ cp "$rgcache/arm64/LICENSE-MIT" "$K/licenses/ripgrep-LICENSE-MIT.txt"
 cp "$src/licenses/opencode-LICENSE.txt" "$K/licenses/opencode-LICENSE.txt"
 cp "$BLX/vendor/agent-safehouse-0.13.1/LICENSE" "$K/licenses/agent-safehouse-LICENSE.txt"
 cp "$src"/brand/fonts/OFL-*.txt "$K/licenses/"   # the typefaces inside its pages (SIL Open Font License)
+# The document command's reader: the converter's files and the npm packages it runs with here, what each needs and no
+# more (pdf.js's legacy build, for Bun as for Node; its character maps and standard fonts), the licences beside them.
+mkdir -p "$K/ocr/node_modules/pdfjs-dist/legacy/build" "$K/ocr/node_modules/@napi-rs" "$K/licenses/blixild-ocr"
+cp -R "$ocrcache/assets" "$K/ocr/"
+command rm -r "$K/ocr/assets/licenses"
+cp "$ocrcache/assets/licenses/"* "$K/licenses/blixild-ocr/"
+pj=$ocrcache/node_modules/pdfjs-dist
+cp "$pj/legacy/build/"{pdf.mjs,pdf.worker.mjs} "$K/ocr/node_modules/pdfjs-dist/legacy/build/"
+cp -R "$pj/cmaps" "$pj/standard_fonts" "$pj/package.json" "$K/ocr/node_modules/pdfjs-dist/"
+cp -R "$ocrcache/node_modules/@napi-rs/"{canvas,canvas-darwin-arm64,canvas-darwin-x64} "$K/ocr/node_modules/@napi-rs/"
+cp "$ocrcache/node_modules/@napi-rs/canvas/LICENSE" "$K/licenses/napi-rs-canvas-LICENSE.txt"
 print -r -- "$version" > "$K/VERSION"
-chmod +x "$F/start" "$A/launch" "$A/"*.sh "$A/shims/git" "$K/opencode/"*/opencode "$K/opencode/"*/rg
+chmod +x "$F/start" "$A/launch" "$A/"*.sh "$A/shims/"{git,node,document} "$K/opencode/"*/opencode "$K/opencode/"*/rg
 BUN_BE_BUN=1 "$K/opencode/$(uname -m)/opencode" "$A/fallback-agent-tools.js" folder init "$F"   # AGENTS.md, sessions/
 # The getting started guide (guide/index.html, its screenshots from guide/make.py, and since 0.6.0 some of the
 # presentations' from decks/make.py, named ../decks/img/...) as one file at the folder's top, the pictures inside it, so
