@@ -95,7 +95,8 @@ files safe.</p>
         Folderhand on another project, copy the Folderhand folder into that project: it notices the copy and asks
         "Start fresh here?" before it starts.</li>
       <li><strong>Double-click <code>Folderhand.cmd</code></strong> in it. Windows may say it protected your computer from
-        a file from the internet: choose <em>More info</em>, then <em>Run anyway</em>. Folderhand starts with no window of
+        a file from the internet: choose <em>More info</em>, then <em>Run anyway</em> (or, in the "Open File - Security Warning" box, <em>Run</em>). It asks at the
+        first start only. To skip it, right-click the zip before unzipping, choose <em>Properties</em> and tick <em>Unblock</em>. Folderhand starts with no window of
         its own and opens a page in your browser.</li>
       <li><strong>On the first-start page</strong>, choose the AI service and the model, and paste your key. Then
         <em>Start</em>.</li>
@@ -152,14 +153,17 @@ zipped and unzipped as you get it:</p>
     filter, lists, reads back and saves the conversation, stops leaving nothing running, and Undo brings back a file the
     agent deleted.</li>
   <li><code>Folderhand.cmd</code> opens the first-start page; the question before a site shows and takes your answer.</li>
+  <li>Version 0.9.1: the app, 19 of 19 (a conversation carried on after the model changed among them); a project folder
+    carried from a Mac, with its conversations, listed and read back, and answering a new message; the security box at
+    the first start and not at the second; the models on the computer (LM Studio) as the only AI service.</li>
 </ul>
 
 <h2>6. Not tested yet</h2>
 <ul>
   <li>A real Blixild AI key on Windows (the tests used a stand-in for the service).</li>
   <li>An Intel or AMD Windows computer (the folder carries its engine; only ARM was tried).</li>
-  <li>The "Windows protected your PC" message for a folder downloaded from the internet: Folderhand isn't signed with a
-    Windows certificate yet.</li>
+  <li>A Folderhand signed with a Windows certificate: until then the box before the first start says Unknown Publisher.</li>
+  <li>The document reader on Windows: the agent can't read scanned pages or PDFs there with its own reader yet.</li>
   <li>The full rules check of the Windows side, which each Folderhand version passes before it ships.</li>
   <li>Windows 10, and Windows 11 before 25H2: Folderhand needs Windows' sandbox and won't start without it.</li>
 </ul>

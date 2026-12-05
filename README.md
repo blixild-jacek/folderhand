@@ -16,7 +16,7 @@ The repository's address is set once, in the link list at the bottom; the pictur
     <a href="https://github.com/blixild-jacek/folderhand/issues/new?labels=enhancement">Ask for a feature</a>
   </p>
 
-  [![macOS][macos-shield]][get-started] [![Apache 2.0 License][license-shield]][license-url]
+  [![macOS][macos-shield]][get-started] [![Windows][windows-shield]][get-started] [![Apache 2.0 License][license-shield]][license-url]
 
 </div>
 
@@ -31,8 +31,9 @@ With Folderhand, anyone can hand one a folder.
   brings its own tools, a reader for PDFs and scanned pages among them, so it works the same on every Mac.
 * **The agent travels with the folder.** Zip it, or share it through iCloud Drive or Dropbox: the agent, your files
   and your conversations go with it, and your colleague picks up where you left off.
-* **A locked room on your Mac.** macOS itself keeps the agent from deleting your files or going anywhere online
-  without asking you first.
+* **A locked room on your computer.** macOS's own sandbox, or Windows' own on a Windows PC, keeps the agent from going
+  anywhere online without asking you first. On a Mac it can't delete your files either; on Windows it can, and Undo
+  brings them back.
 * **No subscription, no lock-in.** Pay only for what the AI model does, to Blixild AI or to OpenAI, Anthropic, Google
   Gemini, Mistral or OpenRouter, with your own key for each. Or use a model server of your own, on your network or
   anywhere else. Your work stays ordinary files in your folder, so if you stop, you keep everything.
@@ -93,7 +94,8 @@ Five minutes from here, it's working for you.
 
 ### What you need
 
-* A Mac with an Apple chip or an Intel processor.
+* A Mac with an Apple chip or an Intel processor, or a Windows 11 PC, version 25H2 or newer (build 26200.9278 or
+  later: press <kbd>Win</kbd> <kbd>R</kbd>, type `winver`; Windows Update brings it).
 * An AI model to do the thinking. One of these is enough:
   * A Blixild AI key from [ai.blixild.com][blixild-ai-url]: sign in, then Copy API key. A new account comes with $1 of
     credit, and you top up from $5 when you want more. There's no monthly fee.
@@ -151,6 +153,13 @@ Five minutes from here, it's working for you.
 
    Coming from 0.7.x? It lived in your home folder, at `~/Folderhand`, and 0.8 doesn't work there. Move the
    Folderhand folder into the project folder you want help with first, then run the one line from that project.
+
+**On Windows 11:** download the same **[Folderhand.zip][download-url]**, unzip it into the folder you want help with and
+double-click **Folderhand.cmd** in the Folderhand folder it makes. Before unzipping, you can right-click the zip, choose
+Properties and tick **Unblock**: then Windows shows no warning at all. Without that, the first start shows "Open File -
+Security Warning" (Unknown Publisher, because Folderhand isn't signed with a Windows certificate yet): press **Run**.
+It asks once, not at every start. The first-start page, the safety check and the folder are the same as on a Mac; the
+chat is Folderhand's own page, and a project folder can go from a Mac to Windows and back with its conversations and Undo.
 
 A step-by-step guide with pictures comes in every folder, as `Getting started.html`.
 
@@ -233,8 +242,13 @@ The double-click covers most days. In Terminal, drag the `start` file into the w
 
 ## What it doesn't do (yet)
 
-* **Macs only.** The locked room is macOS's own sandbox. Windows is being tried; Linux isn't planned yet.
-* **Tested on Apple silicon.** Intel Macs are tried through Rosetta only, not on a real Intel Mac.
+* **Macs and Windows 11 only.** Linux isn't planned yet.
+* **Tested on Apple silicon, and on Windows 11 on ARM.** Intel Macs are tried through Rosetta only, not on a real
+  Intel Mac; an Intel or AMD Windows PC only through Windows' x64 emulation on ARM. Windows 10 and Windows 11 before
+  25H2 don't have the sandbox Folderhand needs.
+* **On Windows, no document reader yet.** The agent can't read scanned pages or PDFs there with its own reader (a
+  Mac's `document` command); it's told so, and asks for the text. Tried with models on the computer and a stand-in
+  for Blixild AI, not yet with a real Blixild AI key.
 * **Only its own tools.** The agent works with macOS's own programs and the ones in its folder, not with programs
   installed on your Mac (Homebrew, Python, git), so a task runs the same on every Mac. It writes its scripts for the
   Node.js in its folder.
@@ -272,7 +286,7 @@ control and audit logs, look at a managed service instead.
 - [x] Other AI providers
 - [x] A model server of your own, on your network or the internet
 - [x] PDFs and scanned pages read with its own reader, and nothing installed on the Mac used
-- [ ] Windows
+- [x] Windows 11 (tested on ARM; Intel and AMD PCs, a document reader and a signed Folderhand.exe to come)
 
 See the [open issues][issues-url] for the full list of proposed features and known problems.
 
@@ -385,6 +399,7 @@ Newsreader, are under the SIL Open Font License.
 [license-shield]: https://img.shields.io/badge/license-Apache_2.0-0F6E56?style=for-the-badge
 [license-url]: https://github.com/blixild-jacek/folderhand/blob/main/LICENSE
 [macos-shield]: https://img.shields.io/badge/macOS-Apple_chip_%7C_Intel-0F6E56?style=for-the-badge&logo=apple&logoColor=white
+[windows-shield]: https://img.shields.io/badge/Windows_11-25H2-0F6E56?style=for-the-badge&logo=windows&logoColor=white
 [get-started]: #get-started
 [request-screenshot]: decks/img/readme-lead.png
 [folder-screenshot]: decks/img/finder-work.png
