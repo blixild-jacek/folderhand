@@ -97,8 +97,9 @@ Five minutes from here, it's working for you.
 * A Mac with an Apple chip or an Intel processor, or a Windows 11 PC, version 25H2 or newer (build 26200.9278 or
   later: press <kbd>Win</kbd> <kbd>R</kbd>, type `winver`; Windows Update brings it).
 * An AI model to do the thinking. One of these is enough:
-  * A Blixild AI key from [ai.blixild.com][blixild-ai-url]: sign in, then Copy API key. A new account comes with $1 of
-    credit, and you top up from $5 when you want more. There's no monthly fee.
+  * A [Blixild AI][blixild-ai-url] account: press Sign in on Folderhand's first-start page and sign in with Google or
+    GitHub, and Folderhand gets a key of its own, with nothing to copy. A new account comes with $1 of credit, and you
+    top up from $5 when you want more. There's no monthly fee.
   * Your own key for OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter, billed by them.
   * A server of your own that speaks the OpenAI API, such as vLLM, llama.cpp, Ollama or LiteLLM, on your network, your
     tailnet or the internet: its address, and its key if it asks for one. Over plain `http://` the key travels
@@ -132,10 +133,14 @@ Five minutes from here, it's working for you.
 
 2. Double-click **Folderhand** in the folder. It opens in your browser. The first time on each Mac, a page asks for the
    AI service (Blixild AI, the models on your Mac with no key, another with your own key, or your own server's
-   address), its model (the AI that does the thinking) and your key, and checks them before it keeps them. Settings,
-   in the page's header, changes them later.
+   address) and its model (the AI that does the thinking). For Blixild AI, press **Sign in to Blixild AI**: your
+   browser opens ai.blixild.com, you sign in with Google or GitHub, check that the code matches the one Folderhand
+   shows, and press Connect. Folderhand gets a key of its own, named for it and your Mac, and keeps it in your Mac's
+   keychain, never in the folder; the key is listed on your dashboard, where you can delete it. Have a key already?
+   Choose **I have a key already** and paste it. Folderhand checks the key before it keeps it. Settings, in the page's
+   header, changes all of this later.
 
-   ![The first start on a Mac: choose a model, paste your key, press Start][setup-screenshot]
+   ![The first start on a Mac with I have a key already chosen: choose a model, paste your key, press Start][setup-screenshot]
 
    The app is signed and notarized by Apple, so the first time macOS only asks whether to open an app downloaded from
    the internet: press Open.
@@ -246,15 +251,15 @@ The double-click covers most days. In Terminal, drag the `start` file into the w
 * **Tested on Apple silicon, and on Windows 11 on ARM.** Intel Macs are tried through Rosetta only, not on a real
   Intel Mac; an Intel or AMD Windows PC only through Windows' x64 emulation on ARM. Windows 10 and Windows 11 before
   25H2 don't have the sandbox Folderhand needs.
-* **On Windows, no document reader yet.** The agent can't read scanned pages or PDFs there with its own reader (a
-  Mac's `document` command); it's told so, and asks for the text. Tried with models on the computer and a stand-in
-  for Blixild AI, not yet with a real Blixild AI key.
+* **Documents: PDFs and pictures.** The `document` command reads PDFs and PNG, JPEG, WebP, GIF and BMP pictures, on a
+  Mac and on Windows. On a Mac the agent converts Word, RTF, HEIC and TIFF files with macOS's own programs first; on
+  Windows it unzips a Word file and reads its text, and asks you for a PDF or a picture of anything else.
 * **Only its own tools.** The agent works with macOS's own programs and the ones in its folder, not with programs
   installed on your Mac (Homebrew, Python, git), so a task runs the same on every Mac. It writes its scripts for the
   Node.js in its folder.
-* **Scans are read by a small OCR model.** A page that is only a picture is read on your Mac, and the agent is told to
+* **Scans are read by a small OCR model.** A page that is only a picture is read on your computer, and the agent is told to
   check names and numbers from such pages. Handwriting and the numbers inside charts it looks at as pictures, which
-  your AI model must be able to see. Reading documents works on Macs only for now.
+  your AI model must be able to see.
 * **It can still overwrite a file.** It can't delete or rename, and Undo puts the last task's changes back, but keep a
   copy of anything you can't lose.
 * **One person at a time per folder.** A shared folder is for passing work on, not for working in it together.
@@ -286,7 +291,9 @@ control and audit logs, look at a managed service instead.
 - [x] Other AI providers
 - [x] A model server of your own, on your network or the internet
 - [x] PDFs and scanned pages read with its own reader, and nothing installed on the Mac used
-- [x] Windows 11 (tested on ARM; Intel and AMD PCs, a document reader and a signed Folderhand.exe to come)
+- [x] Windows 11 (tested on ARM; Intel and AMD PCs and a signed Folderhand.exe to come)
+- [x] Sign in to Blixild AI from the first-start page, with no key to copy
+- [x] The document reader on Windows
 
 See the [open issues][issues-url] for the full list of proposed features and known problems.
 

@@ -142,6 +142,15 @@ function openUrl(url) {
   spawn(cmd, args, { stdio: "ignore", detached: true }).unref();
 }
 
+// computerName() -> this computer's name as its person knows it ("Anna's MacBook Air"; on Windows the PC's name), at
+// most 40 characters: an AI service's portal names the key it makes for this computer after it.
+function computerName() {
+  const host = () => require("os").hostname().split(".")[0];
+  if (WIN) return String(process.env.COMPUTERNAME || host()).slice(0, 40);
+  const r = spawnSync("/usr/sbin/scutil", ["--get", "ComputerName"], { encoding: "utf8", timeout: 3000 });
+  return ((r.status === 0 && r.stdout.trim()) || host()).slice(0, 40);
+}
+
 // ── who is at the other end ─────────────────────────────────────────────────────────────────────────────────────────
 // asker(PORT) -> the command line of the program connected from 127.0.0.1:PORT to this process, "" if unknown.
 function run(cmd, args) {
@@ -171,4 +180,4 @@ async function asker(clientPort) {
   return (await run("/bin/ps", ["-ww", "-o", "command=", "-p", pid])).replace(/\\012/g, " ").trim();   // ps: a newline as \012
 }
 
-module.exports = { WIN, readKey, savedKeys, saveKey, deleteKey, ask, notify, openPath, openUrl, asker };
+module.exports = { WIN, readKey, savedKeys, saveKey, deleteKey, ask, notify, openPath, openUrl, computerName, asker };

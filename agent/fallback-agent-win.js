@@ -135,12 +135,18 @@ async function main(argv) {
   // The scripts the agent runs inside the sandbox (its web and image commands, the check's probes), copied here: Bun
   // runs no script from a read-only folder under MXC, nor can a program even enter one ("CouldntReadCurrentDirectory",
   // "Access is denied", 30 Nov 2026), while programs (.exe) start from one. Harmless where the agent can change them:
-  // they guard nothing, the walls are MXC and the filter, outside. web.cmd and image.cmd: Windows' shims/web and image.
+  // they guard nothing, the walls are MXC and the filter, outside. web.cmd, image.cmd and document.cmd: Windows' shims/web,
+  // image and document. The document reader (0.10.0) with its assembler beside it, as in the agent's folder; its OCR's
+  // models and libraries stay in the folder's ocr/ (FOLDERHAND_OCR), read from there; with the Mac's JavaScriptCore
+  // setting (shims/document says why).
   const tools = path.join(work, "tools");
-  fs.mkdirSync(tools);
-  for (const f of ["fallback-agent-web.js", "fallback-agent-image.js", "fallback-agent-win-check.js"]) fs.copyFileSync(path.join(AGENT, f), path.join(tools, f));
+  fs.mkdirSync(path.join(tools, "vendor", "blixild-ocr"), { recursive: true });
+  for (const f of ["fallback-agent-web.js", "fallback-agent-image.js", "fallback-agent-win-check.js", "fallback-agent-document.js",
+    path.join("vendor", "blixild-ocr", "assemble.js")]) fs.copyFileSync(path.join(AGENT, f), path.join(tools, f));
   for (const cmd of ["web", "image"])
     fs.writeFileSync(path.join(tools, `${cmd}.cmd`), `@echo off\r\nset BUN_BE_BUN=1\r\n"${OPENCODE}" "%~dp0fallback-agent-${cmd}.js" %*\r\n`);
+  fs.writeFileSync(path.join(tools, "document.cmd"), `@echo off\r\nset BUN_BE_BUN=1\r\nset BUN_JSC_useBaselineJIT=0\r\n` +
+    `set "FOLDERHAND_OCR=${path.join(AGENT, "..", "ocr")}"\r\n"${OPENCODE}" "%~dp0fallback-agent-document.js" %*\r\n`);
   let filter = null;
   const cleanup = () => { if (inside) endTree(inside.pid); if (filter) endTree(filter.pid); try { fs.rmSync(work, { recursive: true, force: true }); } catch {} };
   process.on("exit", cleanup);
@@ -198,7 +204,8 @@ async function main(argv) {
   if (env.FALLBACK_AGENT_EXEC === "1" || check) vars.push("BUN_BE_BUN=1");
   const part = path.join(root, N.AGENT_PART);
   fs.mkdirSync(part, { recursive: true });
-  const readOnly = [part, AGENT, OPENCODE_DIR, path.join(work, "config")];
+  // (the document reader's models and libraries, ocr/ beside the agent, named here wherever the agent sits)
+  const readOnly = [part, AGENT, path.join(AGENT, "..", "ocr"), OPENCODE_DIR, path.join(work, "config")];
   // The Folderhand folder this agent came in (FOLDER/.NAME/agent: its Folderhand.cmd, start file and guide), which sits
   // in the folder it helps with: read-only like its own part, as on a Mac (fallback-agent.sb's @OWN@), and left out of
   // the agent's searches (opencode's grep and glob run ripgrep), since it is the app, not the person's files.

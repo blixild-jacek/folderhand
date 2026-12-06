@@ -16,7 +16,10 @@ before they are offered. -->
 own chooser, opened by the door), the model, the key, web search. Served by the kit's door (fallback-agent-tools.js
 web-door) behind the start's password; the @NAME@-style names are filled in by the door from fallback-agent-env.zsh.
 The key goes to the door, which checks it with the model service and saves it in this computer's keychain; it never
-reaches the folder or a file. -->
+reaches the folder or a file. Signing in instead (Blixild AI, where its portal has the sign-in): the door opens the
+portal's page in the browser, the person signs in there with Google or GitHub and approves the code both pages show,
+and the key the door then gets is checked and kept the same way, never reaching this page. -->
+
 <link rel="stylesheet" href="/folderhand/brand.css">
 <link rel="stylesheet" href="/folderhand/page.css">
 <style>
@@ -31,6 +34,7 @@ reaches the folder or a file. -->
   @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
   @media (prefers-reduced-motion: reduce) { .bar.sliding > i { animation: none; width: 100%; opacity: .35; } }
   .count { font-size: 15px; color: var(--muted); }
+  .code { font: 800 26px var(--sans); letter-spacing: .12em; margin: 4px 0 0; }
 </style>
 </head>
 <body>
@@ -49,6 +53,17 @@ reaches the folder or a file. -->
       <input id="address" type="text" autocomplete="off" spellcheck="false" placeholder="http://192.168.1.40:8000/v1" style="width: 100%;">
       <div class="hint">A server that speaks the OpenAI API (vLLM, llama.cpp, Ollama, LiteLLM, or an agent of yours behind such an API), on this computer, your network or the internet. Only the agent's model calls go to it, through the gate. Over plain http:// a key travels unencrypted: use https:// for a server on the internet.</div></div>
     <fieldset id="models"><legend>Model</legend></fieldset>
+    <!-- Signing in: for @AI_NAME@ with no key kept on this computer yet, where its portal has the sign-in; the key field
+    stays under "I have a key already". -->
+    <div id="signin" hidden style="margin-bottom: 18px;">
+      <button type="button" id="connect">Sign in to @AI_NAME@</button>
+      <div class="hint" id="connect-hint">With Google or GitHub, in your browser. @TITLE@ then gets a key of its own for your account, kept in @KEYSTORE@.</div>
+      <div id="connecting" hidden><p style="margin: 12px 0 0;">Approve it on the page that opened in your browser. It shows this code, or asks you to type it:</p>
+        <p class="code" id="code"></p>
+        <div class="hint"><a href="#" id="again">Open that page again</a></div></div>
+      <p id="connected" hidden style="margin: 12px 0 0; color: var(--accent);"><b>Signed in.</b> @TITLE@ has a key for your account.</p>
+      <div class="hint" id="paste-line" style="margin-top: 10px;"><a href="#" id="paste">I have a key already</a></div>
+    </div>
     <label class="title" for="key" id="key-label">Your @AI_NAME@ key</label>
     <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
     <div class="hint" id="key-hint">Kept in @KEYSTORE@, never in the folder. Get one at <a href="https://@AI_SITE@" target="_blank" rel="noopener">@AI_SITE@</a>: sign in, then Copy API key.</div>
@@ -135,7 +150,7 @@ const showModels = (items, checked) => radios($("models"), "model", items, check
 async function pick(id) {
   service = id; $("error").textContent = "";
   const s = services.find((x) => x.id === id), blixild = id === "blixild", keyless = !!s.keyless;
-  for (const k of ["key-label", "key", "key-hint"]) $(k).hidden = keyless;
+  showSignin();   // (the key field too: hidden for a service with no key, and under "I have a key already" while signing in is offered)
   $("local-hint").hidden = $("look").hidden = !keyless; $("off-hint").hidden = blixild;
   if (settingsMode) $("local-box").hidden = keyless;   // (local models too: nothing to add to them alone)
   $("own-box").hidden = !s.own; $("address").value = s.address || "";
@@ -163,6 +178,42 @@ async function loadModels(id) {   // a provider's models for the key kept on thi
   listed = r.models; $("models").hidden = false;
   showModels(listed.map((m) => ({ id: m.id, name: m.name, off: m.ok === false })), current.provider === id ? current.model : "");
 }
+// Signing in (the door asks the portal): offered for @AI_NAME@ with no key kept on this computer yet, the key field then
+// under "I have a key already"; once signed in, the key is kept and the page says so. Another service chosen stops
+// watching a sign-in under way.
+let canSignIn = false, pasting = false, signedHere = false, watching = 0;
+function showSignin() {
+  const s = services.find((x) => x.id === service) || {}, offer = service === "blixild" && canSignIn && (!s.saved || signedHere);
+  $("signin").hidden = !offer;
+  for (const k of ["key-label", "key", "key-hint"]) $(k).hidden = !!s.keyless || (offer && (!pasting || signedHere));
+  $("connect").hidden = $("connect-hint").hidden = signedHere; $("connected").hidden = !signedHere;
+  $("paste-line").hidden = signedHere || pasting;
+  if (!offer) { watching++; $("connecting").hidden = true; $("connect").disabled = false; }
+}
+fetch("/folderhand/connect/available").then((x) => x.json()).then((r) => { canSignIn = !!r.available; if (services.length) showSignin(); }).catch(() => {});
+$("connect").addEventListener("click", async () => {
+  $("error").textContent = ""; $("connect").disabled = true;
+  const r = await fetch("/folderhand/connect/start", { method: "POST" }).then((x) => x.json()).catch(() => ({ error: "The page lost its connection." }));
+  if (r.error) { $("connect").disabled = false; $("error").textContent = r.error; return; }
+  $("code").textContent = r.code; $("connecting").hidden = false;
+  $("again").onclick = (ev) => { ev.preventDefault(); window.open(r.url, "_blank", "noopener"); };
+  const mine = ++watching;
+  while (mine === watching) {
+    await new Promise((ok) => setTimeout(ok, 2000));
+    const p = await fetch("/folderhand/connect/poll").then((x) => x.json()).catch(() => ({ state: "pending" }));
+    if (mine !== watching) return;
+    if (p.state === "connected") {
+      signedHere = true; (services.find((x) => x.id === "blixild") || {}).saved = true;
+      $("connecting").hidden = true; showSignin(); return;
+    }
+    if (p.state !== "pending") {
+      $("connecting").hidden = true; $("connect").disabled = false;
+      $("error").textContent = p.error || (p.state === "denied" ? "It was turned down on that page, so nothing was connected." : "That code expired. Press Sign in to start again.");
+      return;
+    }
+  }
+});
+$("paste").addEventListener("click", (ev) => { ev.preventDefault(); pasting = true; showSignin(); $("key").focus(); });
 $("look").addEventListener("click", () => { $("error").textContent = ""; loadModels(service); });
 $("check").addEventListener("click", async () => {
   const key = $("key").value.trim(), s = services.find((x) => x.id === service), address = $("address").value.trim(), label = $("check").textContent;
@@ -201,7 +252,7 @@ $("setup").addEventListener("submit", async (ev) => {
   const { saved, keyless } = services.find((x) => x.id === service) || {};
   if (!blixild && !model && keyless && $("error").textContent) return;   // the models on this Mac: why none is there, said already
   $("error").textContent = "";
-  if (blixild && !key && !saved) { $("error").textContent = "Paste your key first."; return; }
+  if (blixild && !key && !saved) { $("error").textContent = !$("signin").hidden && !pasting ? "Sign in first, or choose I have a key already." : "Paste your key first."; return; }
   const own = (services.find((x) => x.id === service) || {}).own;
   if (!blixild && !model) { $("error").textContent = keyless ? "Open Ollama or LM Studio and load a model, then Look again." : saved ? "Choose a model." : own ? "Check your server first, then choose a model." : "Check your key first, then choose a model."; return; }
   $("go").disabled = true; $("card").classList.add("working"); say(blixild && key ? "Checking your key..." : settingsMode ? "Saving..." : "Starting...");

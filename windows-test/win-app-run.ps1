@@ -5,7 +5,8 @@
 # (Folderhand lives in the project it helps with), starts the stand-in model service (local-model-stub.js, as check.sh
 # step 16 does) on the folder's own engine, and runs win-app-check.js from $env:FH_TESTS on it. The VM reaches the Mac
 # through its one shared folder (Parallels' WindowsTunnel, ~/Desktop/WindowsTunnel on the Mac, Z: in the VM): copy the
-# zip, win-app-check.js, win-door.js, win-carried-check.js and local-model-stub.js there, then set both in lines before it, for example:
+# zip, win-app-check.js, win-door.js, win-carried-check.js and local-model-stub.js there (and check/documents/ as documents\
+# for the document command's case), then set both in lines before it, for example:
 #   { printf '%s\n' '$env:FH_ZIP = "Z:\one-folder\Folderhand-0.8.0.zip"' '$env:FH_TESTS = "Z:\one-folder"';
 #     cat win-app-run.ps1; } | ./winps.sh -
 # $env:FH_PROJECT_ZIP as well (a project carried from a Mac, zipped with its Folderhand folder and conversations: check.sh's
@@ -17,6 +18,8 @@ if (Test-Path "$project 2") { Remove-Item -Recurse -Force "$project 2" }
 New-Item -ItemType Directory -Force $project | Out-Null
 Expand-Archive -Force $zip $project
 Set-Content -Encoding UTF8 "$project\notes.txt" "Orders for Saturday: 40 rye loaves."
+# check.sh's three documents (check/documents/) in a documents folder beside the checks, for the document command's case
+if (Test-Path "$tests\documents") { New-Item -ItemType Directory -Force "$project\letters" | Out-Null; Copy-Item -Force "$tests\documents\*.pdf" "$project\letters" }
 $kit = "$project\Folderhand\.folderhand"
 Get-ChildItem -LiteralPath $kit -Recurse -File | Unblock-File   # as Folderhand.cmd does
 $arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "windows-arm64" } else { "windows-x64" }

@@ -15,6 +15,11 @@
   appear. If it says pictures aren't open for this key, or the content check refused it, or that pictures need a
   Blixild AI key (the person has set this folder to the models on this computer or another AI service), tell the person
   plainly.
+- To read a PDF, a scan or a photo of a page, run `document read FILE` (add `--out notes/NAME.md` to save it, with its
+  figures beside it). A page with text of its own gives that text; a page that is only a picture is read by OCR, and a
+  mark like `<!-- page 3: read from its picture -->` says so: check names, dates and numbers from those pages against
+  the rest. Add `--pages 2-5` for some pages and `--ocr` when a page's own text is garbled. For a chart, a drawing,
+  handwriting or a page the OCR misread, run `document pictures FILE --pages N --out FOLDER` and look at the picture.
 - To search the web, run `web search "QUERY"`: it prints each result's title, address and passages. To read one of
   those pages, run `web read URL` (add `--out notes/NAME.md` to save it as a new file instead of printing it). Each
   search and page read may be billed to the person's account, so search when the task needs current or outside facts,

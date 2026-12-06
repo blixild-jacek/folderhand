@@ -95,12 +95,12 @@ for w in windows-arm64 windows-x64; do
 done
 [[ -f $mxccache/LICENSE.md ]] || tar -xzf "$mxctgz" -C "$mxccache" --strip-components 1 package/LICENSE.md
 
-# The document command's reader (0.9.0, Macs; Windows' when Windows gets the command): Blixild's OCR converter as
+# The document command's reader (0.9.0 on Macs, 0.10.0 on Windows): Blixild's OCR converter as
 # blixild.com serves it (blixild.com/ocr-pdf-to-word.html): its worker, ONNX Runtime's wasm, the small text models, the
 # small layout model and the table model (5 Dec 2026), and its licences, each refused unless its SHA-256 is the
 # one the website's ocr/assets-manifest.json records for it (website commit 3ae525a). From npm, pinned as the website's
 # ocr/package-lock.json has them: pdf.js (a PDF's pages and their text) and @napi-rs/canvas (drawing a page, for both
-# kinds of Mac). Laid out as ocr/assets (as blixild.com/assets/ocr/) and ocr/node_modules (as npm does, so pdf.js finds
+# kinds of Mac and both kinds of Windows PC, the same version's builds). Laid out as ocr/assets (as blixild.com/assets/ocr/) and ocr/node_modules (as npm does, so pdf.js finds
 # the canvas the way it looks for it).
 OCR_SITE=https://blixild.com/assets/ocr
 typeset -A OCR_SHA
@@ -127,11 +127,15 @@ typeset -A NPM NPM_SHA512
 NPM=(pdfjs-dist pdfjs-dist/-/pdfjs-dist-4.10.38.tgz
      @napi-rs/canvas @napi-rs/canvas/-/canvas-0.1.100.tgz
      @napi-rs/canvas-darwin-arm64 @napi-rs/canvas-darwin-arm64/-/canvas-darwin-arm64-0.1.100.tgz
-     @napi-rs/canvas-darwin-x64 @napi-rs/canvas-darwin-x64/-/canvas-darwin-x64-0.1.100.tgz)
+     @napi-rs/canvas-darwin-x64 @napi-rs/canvas-darwin-x64/-/canvas-darwin-x64-0.1.100.tgz
+     @napi-rs/canvas-win32-arm64-msvc @napi-rs/canvas-win32-arm64-msvc/-/canvas-win32-arm64-msvc-0.1.100.tgz
+     @napi-rs/canvas-win32-x64-msvc @napi-rs/canvas-win32-x64-msvc/-/canvas-win32-x64-msvc-0.1.100.tgz)
 NPM_SHA512=(pdfjs-dist /Y3fcFrXEAsMjJXeL9J8+ZG9U01LbuWaYypvDW2ycW1jL269L3js3DVBjDJ0Up9Np1uqDXsDrRihHANhZOlwdQ==
      @napi-rs/canvas xglYA6q3XO5P3BNJYxVZ1IV7DLVjp1Py6nwag88YntrS+3vKHyYcMqXVS4ZztJmwz2uGvz1FWhI/4LgbR5uQDA==
      @napi-rs/canvas-darwin-arm64 2PcswRaC7Ly645DGt88///zuFDhJxJYdKAs1uU3mfk1atYkXufgcgLfBpk6Tm12nCQBaNt1wpybuPZ4qOhTo8A==
-     @napi-rs/canvas-darwin-x64 ePNZtj7pNIva/siZMg+HmbeozkIjqUIYdoymH8HaA3qK7LfzFN4WMBM8G6HQ9ZC+H3+Dnn5pqtiXpgLykaPOhw==)
+     @napi-rs/canvas-darwin-x64 ePNZtj7pNIva/siZMg+HmbeozkIjqUIYdoymH8HaA3qK7LfzFN4WMBM8G6HQ9ZC+H3+Dnn5pqtiXpgLykaPOhw==
+     @napi-rs/canvas-win32-arm64-msvc DZFFT1wIAg37LJw37yhMRFfjATd3vTQzjZ1Yki8u2vhO6Hi5VE6BVaGQ1aaDu7xb4iMErz+9EOwjpS7xcxFeBw==
+     @napi-rs/canvas-win32-x64-msvc MyT1j3mHC2+Lu4pBi9mKyMJhtP6U7k7EldY7sj/uS5gJA65gTXt8MefJQXLJo5d/vZbuWmfxzkEUNc/urV3pHA==)
 for pkg in ${(k)NPM}; do
   fetch "$ocrcache/npm/${NPM[$pkg]:t}" "https://registry.npmjs.org/${NPM[$pkg]}" ${NPM_SHA512[$pkg]} npm
   [[ -d $ocrcache/node_modules/$pkg ]] || { mkdir -p "$ocrcache/node_modules/$pkg" &&
@@ -227,7 +231,8 @@ cp "$ocrcache/assets/licenses/"* "$K/licenses/blixild-ocr/"
 pj=$ocrcache/node_modules/pdfjs-dist
 cp "$pj/legacy/build/"{pdf.mjs,pdf.worker.mjs} "$K/ocr/node_modules/pdfjs-dist/legacy/build/"
 cp -R "$pj/cmaps" "$pj/standard_fonts" "$pj/package.json" "$K/ocr/node_modules/pdfjs-dist/"
-cp -R "$ocrcache/node_modules/@napi-rs/"{canvas,canvas-darwin-arm64,canvas-darwin-x64} "$K/ocr/node_modules/@napi-rs/"
+# Every @napi-rs package NPM names above (the canvas and its builds for each kind of Mac and Windows PC), from that list only.
+cp -R "$ocrcache/node_modules/@napi-rs/"${^${(M)${(k)NPM}:#@napi-rs/*}#@napi-rs/} "$K/ocr/node_modules/@napi-rs/"
 cp "$ocrcache/node_modules/@napi-rs/canvas/LICENSE" "$K/licenses/napi-rs-canvas-LICENSE.txt"
 print -r -- "$version" > "$K/VERSION"
 chmod +x "$F/start" "$A/launch" "$A/"*.sh "$A/shims/"{git,node,document} "$K/opencode/"*/opencode "$K/opencode/"*/rg

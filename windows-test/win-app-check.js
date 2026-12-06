@@ -6,6 +6,7 @@
 // Starts PROJECT/Folderhand/.folderhand/agent/launch.js app (no browser tab), then, as the browser would: the start's link and its
 // cookie, the shell page once ready, a message in the chat and its answer streamed back, the folder's conversation
 // list, the conversation read back, Undo's history of the task, the conversation carried on after the model changed, Stop; the Folderhand folder out of the agent's reach;
+// the document command on three PDFs in the sandbox (when PROJECT has check.sh's documents in letters\);
 // Folderhand copied into another project asks "Start fresh here?", the project renamed doesn't; then that nothing of
 // it is left running. PASS or
 // FAIL per case. Run on opencode's Bun: BUN_BE_BUN=1 opencode.exe win-app-check.js FOLDER PORT.
@@ -84,6 +85,25 @@ const startApp = (agentDir) => start(agentDir, { FALLBACK_AGENT_API_PORT: stubPo
     "try { require('fs').writeFileSync('Folderhand/planted.cmd', 'x'); console.log('written') } catch (e) { console.log(e.code || e.message) }"],
     { env: { ...process.env, BUN_BE_BUN: "1", FALLBACK_AGENT_ROOT: folder, FALLBACK_AGENT_EXEC: "1", FALLBACK_AGENT_API_PORT: stubPort }, encoding: "utf8" });
   check(!fs.existsSync(path.join(own, "planted.cmd")) && !/written/.test(plant.stdout || ""), "the agent can't write in the Folderhand folder", (plant.stdout || plant.stderr || "").trim().slice(0, 80));
+  // The document command in the sandbox: check.sh's three documents (check/documents/, which win-app-run.ps1 copies into
+  // PROJECT\letters when they're beside this script): a typed invoice read from its own text, a scanned letter read from
+  // its picture by the OCR model (from the Folderhand folder, which the sandbox only reads), a page drawn as a PNG.
+  const letters = path.join(folder, "letters");
+  if (fs.existsSync(letters)) {
+    const doc = (...a) => spawnSync(process.execPath, [path.join(agent, "fallback-agent-win.js"), "cmd.exe", "/c", "document", ...a],
+      { env: { ...process.env, BUN_BE_BUN: "1", FALLBACK_AGENT_ROOT: folder, FALLBACK_AGENT_EXEC: "1", FALLBACK_AGENT_API_PORT: stubPort },
+        encoding: "utf8", timeout: 300000 });
+    const said = (r) => `${r.stdout || ""}${r.stderr || ""}`;
+    const invoice = said(doc("read", "letters\\northpaper-invoice-2291.pdf"));
+    check(invoice.includes("Invoice 2291") && invoice.includes("18 December 2026") && !invoice.includes("read from its picture"),
+      "document read: a typed invoice from its own text", invoice.trim().slice(0, 160));
+    const scan = said(doc("read", "letters\\council-inspection-scan.pdf"));
+    check(scan.includes("<!-- page 1: read from its picture -->") && scan.includes("14 January 2027"),
+      "document read: a scanned letter from its picture (OCR)", scan.trim().slice(-160));
+    const drawn = said(doc("pictures", "letters\\report.pdf", "--pages", "1", "--out", "letters\\pages"));
+    let png = ""; try { png = fs.readFileSync(path.join(letters, "pages", "report-page-1.png")).subarray(0, 4).toString("hex"); } catch {}
+    check(png === "89504e47", "document pictures: a page drawn as a PNG", png || drawn.trim().slice(-160));
+  }
   // Folderhand copied into another project asks first; yes starts it there. The same project renamed starts quietly.
   const other = path.join(path.dirname(folder), `${path.basename(folder)} 2`);
   fs.rmSync(other, { recursive: true, force: true }); fs.mkdirSync(other);

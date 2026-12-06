@@ -79,8 +79,8 @@ for you.</p>
 
 <div class="need">
   <div><b>A Mac</b>with an Apple chip or an Intel processor.</div>
-  <div><b>An AI model</b>a @AI_NAME@ key from <a href="https://@AI_SITE@">@AI_SITE@</a> (sign in, then Copy API
-  key), your own key for another AI service, a server of your own, or a model in Ollama or LM Studio on this Mac.</div>
+  <div><b>An AI model</b>a <a href="https://@AI_SITE@">@AI_NAME@</a> account (you sign in from the first-start page),
+  your own key for another AI service, a server of your own, or a model in Ollama or LM Studio on this Mac.</div>
   <div><b>A folder of your files</b>on this Mac, the one you want help with. @TITLE@ goes inside it and works
   only there.</div>
 </div>
@@ -93,13 +93,15 @@ the agent needs is already inside the folder.</p>
 the address of a server of yours that speaks the OpenAI API (like <code>192.168.1.40:8000</code>), and its key only if it
 asks for one; or, under <i>Other AI services</i>, the models on this Mac from Ollama or LM Studio, with no key and no
 account, or your own key for OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter. Then the model (the AI
-that does the thinking; with @AI_NAME@ it's Qwen3.8 27B), your key, and web search
-through @AI_NAME@, billed per search to your account (leave it off if you don't need it). Get a @AI_NAME@ key at
-@AI_SITE@: sign in, then Copy API key. @TITLE@ checks the key with its service and keeps it in your Mac's Keychain,
-never in a folder. Whichever model you choose needs a context of 32k or more.</p>
+that does the thinking; with @AI_NAME@ it's Qwen3.8 27B), and web search through @AI_NAME@, billed per search to your
+account (leave it off if you don't need it). With @AI_NAME@, press <b>Sign in to @AI_NAME@</b>: your browser opens
+@AI_SITE@, you sign in with Google or GitHub, check that the code is the one @TITLE@ shows, and press Connect, and
+@TITLE@ gets a key of its own, named for it and your Mac. Have a key already? Choose <i>I have a key already</i> and
+paste it; another AI service asks for your key with it. @TITLE@ checks the key with its service and keeps it in your
+Mac's Keychain, never in a folder. Whichever model you choose needs a context of 32k or more.</p>
 <figure class="browser"><img src="../decks/img/setup-filled.png" alt="The first-start page in the browser: Welcome to @TITLE@, the model list, the key field and Start.">
-<figcaption>The first start on a Mac: choose a model, paste your key, press Start. A folder in iCloud Drive or Dropbox
-shares the work (step 4).</figcaption></figure>
+<figcaption>The first start on a Mac with <i>I have a key already</i> chosen: choose a model, paste your key, press
+Start. A folder in iCloud Drive or Dropbox shares the work (step 4).</figcaption></figure>
 <p>Then it runs a quick safety check of about 20 seconds (more about the safety in step 6), and opens.</p>
 <figure class="browser"><img src="../decks/img/view.png" alt="@TITLE@ in the browser: your conversations at the left, the chat in the middle, your folder's files at the right, and the bar along the top.">
 <figcaption>Three columns: your conversations in this folder, the chat, and your folder's files, which open in your

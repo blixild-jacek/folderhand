@@ -60,7 +60,9 @@
 //                                The app's door (AGENT_APP_STATE set) also serves the first start's page (with the
 //                                folder chooser), the bar (the folder, when it last saved, Rules, Stop), the rules page
 //                                (RULES.md written, accepted and paused from the browser), and saves the conversations in the folder every 30 s. The
-//                                agent can't reach it: the network filter refuses this Mac's own addresses.
+//                                agent can't reach it: the network filter refuses this Mac's own addresses. On the
+//                                first start and in Settings it also signs the person in with the AI service's portal
+//                                instead of a pasted key (connectApi: /folderhand/connect/available, start, poll).
 //                                Every door also keeps the work folder's history for Undo: a snapshot when a prompt
 //                                reaches opencode (before it is passed on) or a session turns busy, another when every
 //                                session is idle again (opencode's event stream); the page's Undo button asks it for
@@ -680,6 +682,66 @@ async function providerApi(p, req) {
   return null;
 }
 
+// ── signing in with the AI service's portal ──────────────────────────────────────────────────────────────────────────
+// Instead of a pasted key. Where the portal has the sign-in (a GET at its /api/connect/start answers 405; a portal
+// without it answers 404, and the pages show the key field alone), the door asks it for a code (the app's name and the
+// computer's), opens its connect page in the person's browser, and polls until the person has approved there, signed
+// in with Google or GitHub (RFC 8628's device flow). The key it then gets is checked with the model service and kept
+// as a pasted one is: it never reaches a page, a file or a log. The portal's side is ai-endpoint's
+// portal/src/lib/connect.ts. FALLBACK_AGENT_PORTAL: another portal (the check's stand-in).
+const portal = () => (process.env.FALLBACK_AGENT_PORTAL || `https://${need("AI_SITE")}`).replace(/\/+$/, "");
+let signin = null, signedIn = false, lastPoll = 0;   // the code being approved; whether a key came from it
+async function portalPost(p, body) {   // { status, body }; status 0 when the portal didn't answer
+  try {
+    const r = await fetch(`${portal()}${p}`, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
+    return { status: r.status, body: await r.json().catch(() => ({})) };
+  } catch { return { status: 0, body: {} }; }
+}
+// The door's sign-in requests (j: its JSON answer; keystore: where the key is kept, in the system's words); null for others.
+async function connectApi(p, req, j, keystore) {
+  if (p === "/folderhand/connect/available" && req.method === "GET") {
+    try { return j({ available: (await fetch(`${portal()}/api/connect/start`, { signal: AbortSignal.timeout(6000) })).status === 405 }); }
+    catch { return j({ available: false }); }
+  }
+  if (p === "/folderhand/connect/start" && req.method === "POST") {
+    const r = await portalPost("/api/connect/start", { app: need("AGENT_NAME"), name: sys.computerName() });
+    const b = r.body, code = String(b.user_code || "");
+    let page = null;
+    try { page = new URL(String(b.verification_uri)); } catch {}
+    // (the page opened is the portal's own, whatever the answer named)
+    if (r.status !== 200 || typeof b.device_code !== "string" || !page || page.origin !== new URL(portal()).origin)
+      return j({ error: r.status === 429 ? "Too many sign-ins from this network just now. Wait a few minutes, or paste a key." : "Signing in isn't available just now. Paste a key instead." }, 502);
+    signin = { deviceCode: b.device_code, interval: Math.max(2, Number(b.interval) || 3), until: Date.now() + (Number(b.expires_in) || 600) * 1000 };
+    lastPoll = Date.now();   // (the person needs a moment to approve: the first poll after one interval)
+    if (process.env.FALLBACK_AGENT_NO_OPEN !== "1") sys.openUrl(page.href);   // (tests: nothing opens on the screen)
+    return j({ code: code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code, url: page.href });
+  }
+  if (p === "/folderhand/connect/poll" && req.method === "GET") {
+    if (!signin) return j({ state: signedIn ? "connected" : "idle" });
+    // (two minutes past the code's end: the portal keeps a key approved at the last moment that long for the pickup)
+    if (Date.now() > signin.until + 120000) { signin = null; return j({ state: "expired" }); }
+    if (Date.now() - lastPoll < signin.interval * 1000 - 200) return j({ state: "pending" });   // (the page asks more often)
+    lastPoll = Date.now();
+    const r = await portalPost("/api/connect/poll", { device_code: signin.deviceCode }), st = r.body.status;
+    // (no answer this time, or the portal restarting or failing: asked again at the next)
+    if (!r.status || r.status >= 500 || st === "pending") return j({ state: "pending" });
+    if (st === "slow_down") { signin.interval += 5; return j({ state: "pending" }); }   // (RFC 8628: five seconds more)
+    if (st === "approved" && typeof r.body.key === "string") {
+      signin = null;
+      const key = r.body.key.trim(), res = await checkKey(key);
+      if (!res.ok) return j({ state: "error", error: `The key it got didn't work (${res.message}). Paste a key instead.` });
+      if (!saveKey(key)) return j({ state: "error", error: `Couldn't keep the key in ${keystore}.` });
+      signedIn = true;
+      return j({ state: "connected" });
+    }
+    signin = null;
+    if (st === "denied" || st === "expired") return j({ state: st });
+    return j({ state: "error", error: "Signing in didn't finish. Try again, or paste a key." });
+  }
+  return null;
+}
+
 // What the first-start page and the Settings page choose: the AI
 // service (Blixild AI, the models on this Mac, or another provider of providers.json), its model, web search (Blixild
 // AI's only). Blixild AI's key is tested and kept here when the page sent one (it may be kept already); another
@@ -899,6 +961,12 @@ function webDoor(up, port) {
     if (p === "/folderhand/models") return json({ models: modelList(process.env.AGENT_MODELS), current: appState().model || "" });
     const providers = await providerApi(p, req);
     if (providers) return providers;
+    // Signing in instead of a pasted key: on the first start and from Settings only.
+    if (p.startsWith("/folderhand/connect/")) {
+      if (!["setup", "ready"].includes(appState().state)) return json({ error: "It's still starting. Try again in a moment." }, 409);
+      const r = await connectApi(p, req, json, names.KEYSTORE);
+      if (r) return r;
+    }
     // (The launcher saves the conversations as it ends, and again here would only be slower: Bun ends a request left
     // waiting for ten seconds.)
     if (p === "/folderhand/stop" && req.method === "POST") { leave("stopped"); return json({ ok: true }); }

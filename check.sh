@@ -61,8 +61,13 @@
 #      folder's own; the document command reads a typed invoice from its text, a scanned letter from its picture
 #      (OCR) and a chart page with its figure cut out, and draws a page as a picture; then one task in plain words on
 #      the checker's credit, its answer taken from the scan and the invoice
+#   27. signing in instead of pasting a key (0.10.0), on the app's page against a stand-in portal that speaks the
+#      portal's connect API (windows-test/portal-stub.js): offered where the portal has it (and not once it is gone),
+#      a start without a key or a sign-in refused, a denial told, a page on another site never opened, an approved code's
+#      key checked with the model service and kept in the keychain and in no file or log, the start finished without a
+#      pasted key
 #   --upto=N the steps up to N only (a quick way to try one change)
-#   --app    step 1, then only the app's steps (17, 18)
+#   --app    step 1, then only the app's steps (17, 18, 27)
 #   --full   first the full rules check on the folder's own rules (ask, rm, sandbox: about 65 model runs, 6 to 17 min, on
 #            the checker's Blixild AI credit, once per kit version), its passes written
 #            to fence-passed.shipped and the folder built again, so it ships them; passes already recorded in A's home
@@ -1146,5 +1151,59 @@ print -r -- "$dtask" | grep -v '^\s*$' | tail -3 | sed 's/^/  /'
   say "FAIL  the documents task: $(print -r -- "$dtask" | grep -v '^\s*$' | tail -3 | tr '\n' ' ')"
 
 fi
+
+step 27 "Signing in instead of pasting a key: the portal's code flow (a stand-in portal), the key in the keychain only"
+# A fresh person, S, with the folder as the one line brings it and an empty keychain. The stand-in portal
+# (windows-test/portal-stub.js) hands out the checker's own key when approved, so the door's check of it with the model
+# service is the real one. The page's requests played as step 22 does: offered, a start with no key and no sign-in
+# refused, a code started (pending, then turned down), another started and approved, the key kept, a portal's page on
+# another site refused, the start finished with no pasted key, then the portal gone and the sign-in no longer offered.
+S=$E2E-s WS="$S/Documents/Project" FS="$S/Documents/Project/$AGENT_TITLE"
+[[ -d $S ]] && command rm -rf "$S"
+mkdir -p "$WS" "$S/Library" && security create-keychain -p test "$S/test.keychain-db" && security unlock-keychain -p test "$S/test.keychain-db"
+ditto -x -k "$A/hosted/${AGENT_TITLE// /-}-$(<"$src/VERSION").zip" "$WS"
+command rm -f "$S/portal.port"
+STUB_KEY=$key BUN_BE_BUN=1 "$FS/$AGENT_PART/opencode/$(uname -m)/opencode" "$src/windows-test/portal-stub.js" "$S/portal.port" > /dev/null 2>&1 &
+pstub=$!
+for i in {1..40}; do [[ -s $S/portal.port ]] && break; sleep 0.25; done
+sp=$(<"$S/portal.port")
+senv=(env -u BLIXILD_API_KEY HOME="$S" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR="$plain_tmp" FALLBACK_AGENT_KEYCHAIN="$S/test.keychain-db" FALLBACK_AGENT_NO_OPEN=1 FALLBACK_AGENT_ASK=0 FALLBACK_AGENT_YES=1
+  FALLBACK_AGENT_PORTAL="http://127.0.0.1:$sp")
+sruns_before=(${(f)"$(run_folders $S)"})
+"${senv[@]}" /bin/zsh "$FS/$AGENT_TITLE.app/Contents/Resources/app"
+for i in {1..60}; do sopened=("$S/$AGENT_HOME_IN/open/"*(N)); (( $#sopened )) && break; sleep 0.5; done
+slink=$( (( $#sopened )) && <"$sopened[1]") sview=${slink%%/session*} sjar=$S/app.cookies
+sview=${sview%/*}
+curl -s -c "$sjar" -o /dev/null "$slink"
+spoll() { curl -s -b "$sjar" "$sview/folderhand/connect/poll"; }
+savail=$(curl -s -b "$sjar" "$sview/folderhand/connect/available")
+sidle=$(spoll)
+searly=$(curl -s -b "$sjar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -d "{\"provider\":\"blixild\",\"key\":\"\",\"model\":\"${ids[1]}\",\"search\":false}" "$sview/folderhand/setup")
+sstart1=$(curl -s -b "$sjar" -X POST "$sview/folderhand/connect/start")
+sleep 2.5; spend=$(spoll)
+curl -s "http://127.0.0.1:$sp/deny" > /dev/null; sleep 2.5; sdenied=$(spoll)
+sstart2=$(curl -s -b "$sjar" -X POST "$sview/folderhand/connect/start")
+curl -s "http://127.0.0.1:$sp/approve" > /dev/null
+for i in {1..30}; do sleep 1; sdone=$(spoll); [[ $sdone == *connected* || $sdone == *error* ]] && break; done
+skept=$(security find-generic-password -s "$AI_KEY_ITEM" "$S/test.keychain-db" > /dev/null 2>&1 && print yes || print no)
+curl -s "http://127.0.0.1:$sp/foreign" > /dev/null
+sforeign=$(curl -s -b "$sjar" -o /dev/null -w '%{http_code}' -X POST "$sview/folderhand/connect/start")
+sfin=$(curl -s -b "$sjar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -d "{\"provider\":\"blixild\",\"key\":\"\",\"model\":\"${ids[1]}\",\"search\":false}" "$sview/folderhand/setup")
+for i in {1..300}; do ss=$(curl -s -b "$sjar" "$sview/folderhand/status"); [[ $ss == *'"ready"'* || $ss == *'"failed"'* ]] && break; sleep 1; done
+sin_files=$(grep -rIl -F -- "$key" "$S" --exclude="test.keychain-db*" 2> /dev/null | wc -l | tr -d ' ')
+kill $pstub 2> /dev/null; sleep 0.5
+sgone=$(curl -s -b "$sjar" "$sview/folderhand/connect/available")
+[[ $savail == *'"available":true'* && $sidle == *idle* && $searly == 400 && $sstart1 == *'"code":"BCDF-GHJK"'* && $sstart1 == *"127.0.0.1:$sp/connect"* &&
+   $spend == *pending* && $sdenied == *denied* && $sstart2 == *'"code"'* && $sdone == *connected* && $skept == yes && $sforeign == 502 ]] &&
+  say "PASS  signing in on the app's page: offered by a portal that has it, a start without a key or a sign-in refused, a code pending then turned down, another approved and its key checked with the model service and kept, a page on another site refused" ||
+  say "FAIL  signing in: available $savail, idle $sidle, early $searly, start $sstart1, pending $spend, denied $sdenied, second start $sstart2, connected $sdone, keychain $skept, foreign page $sforeign"
+[[ $sfin == 200 && $ss == *'"ready"'* && $ss == *'"provider":"blixild"'* && $sin_files == 0 && $sgone == *'"available":false'* ]] &&
+  say "PASS  the start finished on the signed-in key with none pasted, the key in no file or log, and with the portal gone the sign-in is no longer offered" ||
+  say "FAIL  after signing in: setup $sfin, status ${ss[1,120]}, key in $sin_files file(s), after the portal went $sgone"
+curl -s -b "$sjar" -o /dev/null -X POST "$sview/folderhand/stop"
+for i in {1..40}; do pgrep -f "$FS/$AGENT_PART/agent/launch app" > /dev/null || break; sleep 0.5; done
+for i in {1..20}; do sruns_after=(${(f)"$(run_folders $S)"}) sruns_left=(${sruns_after:|sruns_before}); (( $#sruns_left )) || break; sleep 0.5; done
+[[ -z $(pgrep -f "$FS/$AGENT_PART/agent") && $#sruns_left == 0 ]] || say "FAIL  after Stop: $(pgrep -lf "$FS/$AGENT_PART/agent" | head -3 | tr '\n' ' '); $#sruns_left run folder(s) left"
+
 summary
 

@@ -11,13 +11,15 @@
 // which the OCR leaves to a reader with eyes (the converter's page says so; a test on 2 Dec 2026 agreed).
 // A run stops after about 90 seconds of reading (the agent's commands have a time limit) and says how to go on.
 // Before 0.9.0 the agent read PDFs with Homebrew's pdftotext or wrote a reader of its own, so a task's result depended
-// on what a Mac had installed; since 0.9.0 it works the same on every Mac.
+// on what a Mac had installed; since 0.9.0 it works the same on every Mac, and since 0.10.0 on Windows too, where
+// this file runs from a copy in the start's own folder (fallback-agent-win.js: Bun runs no script from the read-only
+// folder under Windows' sandbox) and FOLDERHAND_OCR names the folder's ocr/.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { pageItems, dropRepeatedFurniture, toMarkdown } from "./vendor/blixild-ocr/assemble.js";
 
-const OCR = join(import.meta.dir, "..", "ocr");   // the folder's own part: FOLDER/.NAME/{agent,ocr}
+const OCR = process.env.FOLDERHAND_OCR || join(import.meta.dir, "..", "ocr");   // the folder's own part: FOLDER/.NAME/{agent,ocr}
 // As the converter's page (ocr/src/page.js) has them: a page picture's longer side (about 170 dpi for A4), and its
 // models. Folderhand ships the small text models with the small layout model (5 Dec 2026), between the page's
 // Fast (tiny text models) and Accurate (the large layout model) presets.
@@ -52,7 +54,14 @@ for (let i = 0; i < rest.length; i++) {
 }
 if (cmd === "pictures" && !opt.out) fail("pictures needs --out FOLDER");
 const ext = extname(file).toLowerCase();
-const others = {   // what macOS's own programs read instead
+const others = process.platform === "win32" ? {   // what to do instead on Windows, with no program of its own for them
+  ".docx": "a .docx is a zip: Expand-Archive a copy of FILE into a folder of your own and read word/document.xml",
+  ".odt": "an .odt is a zip: Expand-Archive a copy of FILE into a folder of your own and read content.xml",
+  ".html": "read FILE with Get-Content", ".htm": "read FILE with Get-Content",
+  ".doc": "ask the person for FILE as a PDF", ".rtf": "ask the person for FILE as a PDF",
+  ".heic": "ask the person for FILE as a JPEG or PNG", ".heif": "ask the person for FILE as a JPEG or PNG",
+  ".tif": "ask the person for FILE as a PNG or PDF", ".tiff": "ask the person for FILE as a PNG or PDF",
+} : {   // what macOS's own programs read instead
   ".docx": "textutil -convert txt -stdout FILE", ".doc": "textutil -convert txt -stdout FILE",
   ".rtf": "textutil -convert txt -stdout FILE", ".odt": "textutil -convert txt -stdout FILE",
   ".html": "textutil -convert txt -stdout FILE", ".htm": "textutil -convert txt -stdout FILE",
