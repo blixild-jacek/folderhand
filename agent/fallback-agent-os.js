@@ -136,11 +136,6 @@ function openPath(abs, reveal = false) {
   const [cmd, args] = WIN ? ["explorer.exe", reveal ? [`/select,${abs}`] : [abs]] : ["/usr/bin/open", reveal ? ["-R", abs] : [abs]];
   spawn(cmd, args, { stdio: "ignore", detached: true, windowsHide: false }).unref();
 }
-// openUrl(URL): the person's browser at an address.
-function openUrl(url) {
-  const [cmd, args] = WIN ? ["rundll32.exe", ["url.dll,FileProtocolHandler", url]] : ["/usr/bin/open", [url]];
-  spawn(cmd, args, { stdio: "ignore", detached: true }).unref();
-}
 
 // computerName() -> this computer's name as its person knows it ("Anna's MacBook Air"; on Windows the PC's name), at
 // most 40 characters: an AI service's portal names the key it makes for this computer after it.
@@ -180,4 +175,4 @@ async function asker(clientPort) {
   return (await run("/bin/ps", ["-ww", "-o", "command=", "-p", pid])).replace(/\\012/g, " ").trim();   // ps: a newline as \012
 }
 
-module.exports = { WIN, readKey, savedKeys, saveKey, deleteKey, ask, notify, openPath, openUrl, computerName, asker };
+module.exports = { WIN, readKey, savedKeys, saveKey, deleteKey, ask, notify, openPath, computerName, asker };

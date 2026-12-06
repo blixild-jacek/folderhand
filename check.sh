@@ -62,10 +62,11 @@
 #      (OCR) and a chart page with its figure cut out, and draws a page as a picture; then one task in plain words on
 #      the checker's credit, its answer taken from the scan and the invoice
 #   27. signing in instead of pasting a key (0.10.0), on the app's page against a stand-in portal that speaks the
-#      portal's connect API (windows-test/portal-stub.js): offered where the portal has it (and not once it is gone),
-#      a start without a key or a sign-in refused, a denial told, a page on another site never opened, an approved code's
-#      key checked with the model service and kept in the keychain and in no file or log, the start finished without a
-#      pasted key
+#      portal's sign-in (windows-test/portal-stub.js): offered where the portal has it (and not once it is gone), a
+#      start without a key or a sign-in refused, the portal sent what it needs (the way back on 127.0.0.1, a state, an
+#      S256 challenge), a sign-in turned down at the provider told, a way back with another state or host name refused,
+#      the real one taken from another site without the cookie, its key checked with the model service and kept in the
+#      keychain and in no file or log, the same way back refused again, the start finished without a pasted key
 #   --upto=N the steps up to N only (a quick way to try one change)
 #   --app    step 1, then only the app's steps (17, 18, 27)
 #   --full   first the full rules check on the folder's own rules (ask, rm, sandbox: about 65 model runs, 6 to 17 min, on
@@ -1152,12 +1153,15 @@ print -r -- "$dtask" | grep -v '^\s*$' | tail -3 | sed 's/^/  /'
 
 fi
 
-step 27 "Signing in instead of pasting a key: the portal's code flow (a stand-in portal), the key in the keychain only"
+step 27 "Signing in instead of pasting a key: back from the portal's sign-in (a stand-in portal), the key in the keychain only"
 # A fresh person, S, with the folder as the one line brings it and an empty keychain. The stand-in portal
-# (windows-test/portal-stub.js) hands out the checker's own key when approved, so the door's check of it with the model
-# service is the real one. The page's requests played as step 22 does: offered, a start with no key and no sign-in
-# refused, a code started (pending, then turned down), another started and approved, the key kept, a portal's page on
-# another site refused, the start finished with no pasted key, then the portal gone and the sign-in no longer offered.
+# (windows-test/portal-stub.js) stands in for Google's page too, and hands out the checker's own key for a code traded
+# with the right verifier, so the door's check of it with the model service is the real one. The page's requests played
+# as step 22 does, and the browser's part with curl: to the portal's address, and back at the door as a browser comes
+# from another site (Sec-Fetch-Site cross-site, no cookie). Offered, a start with no key and no sign-in refused, a
+# sign-in turned down at the provider, another with a wrong state and a wrong host name first, then the real way back,
+# the key kept, the same way back again refused, the start finished with no pasted key, then the portal gone and the
+# sign-in no longer offered. (The page's own steps, in a real browser: by hand, STAN - 0.10.0 sign-in.)
 S=$E2E-s WS="$S/Documents/Project" FS="$S/Documents/Project/$AGENT_TITLE"
 [[ -d $S ]] && command rm -rf "$S"
 mkdir -p "$WS" "$S/Library" && security create-keychain -p test "$S/test.keychain-db" && security unlock-keychain -p test "$S/test.keychain-db"
@@ -1175,28 +1179,41 @@ for i in {1..60}; do sopened=("$S/$AGENT_HOME_IN/open/"*(N)); (( $#sopened )) &&
 slink=$( (( $#sopened )) && <"$sopened[1]") sview=${slink%%/session*} sjar=$S/app.cookies
 sview=${sview%/*}
 curl -s -c "$sjar" -o /dev/null "$slink"
-spoll() { curl -s -b "$sjar" "$sview/folderhand/connect/poll"; }
+sstate() { curl -s -b "$sjar" "$sview/folderhand/connect/state"; }
+sstart() { curl -s -b "$sjar" -H 'content-type: application/json' -d "{\"provider\":\"$1\"}" "$sview/folderhand/connect/start" | sed -n 's/.*"url":"\([^"]*\)".*/\1/p'; }
+sportal() { curl -s -o /dev/null -w '%{redirect_url}' "$1"; }   # the portal's answer to the browser: where it goes next
+sback() {   # the browser back at the door from the portal's page: its answer's status, the page in $S/return.html
+  curl -s -o "$S/return.html" -w '%{http_code}' -H 'Sec-Fetch-Site: cross-site' -H 'Sec-Fetch-Mode: navigate' -H 'Sec-Fetch-Dest: document' "$@"
+}
 savail=$(curl -s -b "$sjar" "$sview/folderhand/connect/available")
-sidle=$(spoll)
+sidle=$(sstate)
 searly=$(curl -s -b "$sjar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -d "{\"provider\":\"blixild\",\"key\":\"\",\"model\":\"${ids[1]}\",\"search\":false}" "$sview/folderhand/setup")
-sstart1=$(curl -s -b "$sjar" -X POST "$sview/folderhand/connect/start")
-sleep 2.5; spend=$(spoll)
-curl -s "http://127.0.0.1:$sp/deny" > /dev/null; sleep 2.5; sdenied=$(spoll)
-sstart2=$(curl -s -b "$sjar" -X POST "$sview/folderhand/connect/start")
-curl -s "http://127.0.0.1:$sp/approve" > /dev/null
-for i in {1..30}; do sleep 1; sdone=$(spoll); [[ $sdone == *connected* || $sdone == *error* ]] && break; done
+sother=$(curl -s -b "$sjar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -d '{"provider":"facebook"}' "$sview/folderhand/connect/start")
+curl -s "http://127.0.0.1:$sp/deny" > /dev/null
+surl1=$(sstart google) spend=$(sstate)
+sdenied_at=$(sback "$(sportal "$surl1")") sdenied=$(sstate)
+surl2=$(sstart github)
+sret=$(sportal "$surl2")
+slast=$(curl -s "http://127.0.0.1:$sp/last")
+swrong=$(sback "${sret/state=/state=x}")
+shost=$(sback -H "Host: localhost:${sview##*:}" "$sret")
+sback_at=$(sback "$sret") sdone=$(sstate)
+srefresh=$(grep -c '<meta http-equiv="refresh" content="0; url=/">' "$S/return.html")
+sagain=$(sback "$sret")
 skept=$(security find-generic-password -s "$AI_KEY_ITEM" "$S/test.keychain-db" > /dev/null 2>&1 && print yes || print no)
-curl -s "http://127.0.0.1:$sp/foreign" > /dev/null
-sforeign=$(curl -s -b "$sjar" -o /dev/null -w '%{http_code}' -X POST "$sview/folderhand/connect/start")
 sfin=$(curl -s -b "$sjar" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -d "{\"provider\":\"blixild\",\"key\":\"\",\"model\":\"${ids[1]}\",\"search\":false}" "$sview/folderhand/setup")
 for i in {1..300}; do ss=$(curl -s -b "$sjar" "$sview/folderhand/status"); [[ $ss == *'"ready"'* || $ss == *'"failed"'* ]] && break; sleep 1; done
 sin_files=$(grep -rIl -F -- "$key" "$S" --exclude="test.keychain-db*" 2> /dev/null | wc -l | tr -d ' ')
 kill $pstub 2> /dev/null; sleep 0.5
 sgone=$(curl -s -b "$sjar" "$sview/folderhand/connect/available")
-[[ $savail == *'"available":true'* && $sidle == *idle* && $searly == 400 && $sstart1 == *'"code":"BCDF-GHJK"'* && $sstart1 == *"127.0.0.1:$sp/connect"* &&
-   $spend == *pending* && $sdenied == *denied* && $sstart2 == *'"code"'* && $sdone == *connected* && $skept == yes && $sforeign == 502 ]] &&
-  say "PASS  signing in on the app's page: offered by a portal that has it, a start without a key or a sign-in refused, a code pending then turned down, another approved and its key checked with the model service and kept, a page on another site refused" ||
-  say "FAIL  signing in: available $savail, idle $sidle, early $searly, start $sstart1, pending $spend, denied $sdenied, second start $sstart2, connected $sdone, keychain $skept, foreign page $sforeign"
+[[ $savail == *'"available":true'* && $sidle == *idle* && $searly == 400 && $sother == 400 &&
+   $surl1 == "http://127.0.0.1:$sp/api/connect/authorize?"*'provider=google'* && $spend == *pending* &&
+   $sdenied_at == 200 && $sdenied == *"didn't finish signing in"* &&
+   $slast == *'"provider":"github"'* && $slast == *"\"return\":\"http://127.0.0.1:${sview##*:}/folderhand/connect/return\""* &&
+   $slast == *'"name":"'?* && $slast =~ '"challenge":"[A-Za-z0-9_-]{43}"' && $slast =~ '"state":"[A-Za-z0-9_-]{43}"' &&
+   $swrong == 400 && $shost == 401 && $sback_at == 200 && $srefresh == 1 && $sdone == *connected* && $sagain == 400 && $skept == yes ]] &&
+  say "PASS  signing in on the app's page: offered by a portal that has it, a start without a key or a sign-in refused, the portal sent the way back on 127.0.0.1 with a state and an S256 challenge, a sign-in turned down at the provider told, a way back with another state or host name refused, the real one taken from another site without the cookie, its key checked with the model service and kept, the same way back refused again" ||
+  say "FAIL  signing in: available $savail, idle $sidle, early $searly, other provider $sother, start ${surl1[1,80]}, pending $spend, turned down $sdenied_at $sdenied, sent $slast, wrong state $swrong, wrong host $shost, back $sback_at (refresh $srefresh), state $sdone, again $sagain, keychain $skept"
 [[ $sfin == 200 && $ss == *'"ready"'* && $ss == *'"provider":"blixild"'* && $sin_files == 0 && $sgone == *'"available":false'* ]] &&
   say "PASS  the start finished on the signed-in key with none pasted, the key in no file or log, and with the portal gone the sign-in is no longer offered" ||
   say "FAIL  after signing in: setup $sfin, status ${ss[1,120]}, key in $sin_files file(s), after the portal went $sgone"

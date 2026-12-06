@@ -683,14 +683,20 @@ async function providerApi(p, req) {
 }
 
 // ── signing in with the AI service's portal ──────────────────────────────────────────────────────────────────────────
-// Instead of a pasted key. Where the portal has the sign-in (a GET at its /api/connect/start answers 405; a portal
-// without it answers 404, and the pages show the key field alone), the door asks it for a code (the app's name and the
-// computer's), opens its connect page in the person's browser, and polls until the person has approved there, signed
-// in with Google or GitHub (RFC 8628's device flow). The key it then gets is checked with the model service and kept
-// as a pasted one is: it never reaches a page, a file or a log. The portal's side is ai-endpoint's
-// portal/src/lib/connect.ts. FALLBACK_AGENT_PORTAL: another portal (the check's stand-in).
+// Instead of a pasted key: the person presses Continue with Google (or GitHub) on the first-start page, picks their
+// account on that provider's page, and is back on this page, connected, in the same tab (the sign-in of a desktop app as
+// RFC 8252 describes it, with PKCE, RFC 7636). Where the portal has it (a GET at its /api/connect/token answers 405; a
+// portal without it answers 404, and the pages show the key field alone): the page asks /folderhand/connect/start for the
+// portal's address and goes there; the portal sends the browser on to the provider and, signed in, back to this door's
+// /folderhand/connect/return with a one-time code and the state the door made; the door trades the code, with the secret
+// it kept (the verifier), at the portal's /api/connect/token for a key, checks it with the model service and keeps it as
+// a pasted one: it never reaches a page, a file or a log. The page then asks /folderhand/connect/state, and goes on with
+// the choices it had. The portal's side is ai-endpoint's portal/src/lib/connect.ts. FALLBACK_AGENT_PORTAL: another portal
+// (the check's stand-in).
 const portal = () => (process.env.FALLBACK_AGENT_PORTAL || `https://${need("AI_SITE")}`).replace(/\/+$/, "");
-let signin = null, signedIn = false, lastPoll = 0;   // the code being approved; whether a key came from it
+const CONNECT_RETURN = "/folderhand/connect/return";   // (the portal takes only this path, on 127.0.0.1)
+const SIGNIN_MS = 10 * 60000;   // (the portal's own sign-in lasts as long)
+let signin = null, signedIn = false, signinResult = null;   // the sign-in under way; whether a key came from one; the last's end
 async function portalPost(p, body) {   // { status, body }; status 0 when the portal didn't answer
   try {
     const r = await fetch(`${portal()}${p}`, { method: "POST", headers: { "content-type": "application/json" },
@@ -698,48 +704,65 @@ async function portalPost(p, body) {   // { status, body }; status 0 when the po
     return { status: r.status, body: await r.json().catch(() => ({})) };
   } catch { return { status: 0, body: {} }; }
 }
-// The door's sign-in requests (j: its JSON answer; keystore: where the key is kept, in the system's words); null for others.
-async function connectApi(p, req, j, keystore) {
+// What the person is told when a sign-in comes back without a key: the portal's word (?error=) or the trade's.
+const SIGNIN_PROBLEM = {
+  not_signed_in: "You didn't finish signing in, so nothing was connected. Try again, or paste a key.",
+  too_many_keys: "Your account has as many keys as it can have. Delete one on its dashboard, then try again.",
+  busy: "Too many sign-ins from this network just now. Wait a few minutes, or paste a key.",
+  invalid_grant: "Signing in didn't finish in time. Try again.",
+};
+// The door's sign-in requests from its own pages (j: its JSON answer; port: this door's); null for others.
+async function connectApi(p, req, j, port) {
   if (p === "/folderhand/connect/available" && req.method === "GET") {
-    try { return j({ available: (await fetch(`${portal()}/api/connect/start`, { signal: AbortSignal.timeout(6000) })).status === 405 }); }
+    try { return j({ available: (await fetch(`${portal()}/api/connect/token`, { signal: AbortSignal.timeout(6000) })).status === 405 }); }
     catch { return j({ available: false }); }
   }
   if (p === "/folderhand/connect/start" && req.method === "POST") {
-    const r = await portalPost("/api/connect/start", { app: need("AGENT_NAME"), name: sys.computerName() });
-    const b = r.body, code = String(b.user_code || "");
-    let page = null;
-    try { page = new URL(String(b.verification_uri)); } catch {}
-    // (the page opened is the portal's own, whatever the answer named)
-    if (r.status !== 200 || typeof b.device_code !== "string" || !page || page.origin !== new URL(portal()).origin)
-      return j({ error: r.status === 429 ? "Too many sign-ins from this network just now. Wait a few minutes, or paste a key." : "Signing in isn't available just now. Paste a key instead." }, 502);
-    signin = { deviceCode: b.device_code, interval: Math.max(2, Number(b.interval) || 3), until: Date.now() + (Number(b.expires_in) || 600) * 1000 };
-    lastPoll = Date.now();   // (the person needs a moment to approve: the first poll after one interval)
-    if (process.env.FALLBACK_AGENT_NO_OPEN !== "1") sys.openUrl(page.href);   // (tests: nothing opens on the screen)
-    return j({ code: code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code, url: page.href });
+    const b = await req.json().catch(() => ({}));
+    if (!["google", "github"].includes(b.provider)) return j({ error: "Choose Google or GitHub." }, 400);
+    const crypto = require("crypto"), verifier = crypto.randomBytes(32).toString("base64url");
+    signin = { state: crypto.randomBytes(32).toString("base64url"), verifier, until: Date.now() + SIGNIN_MS };
+    signinResult = null;
+    const url = new URL(`${portal()}/api/connect/authorize`);
+    for (const [k, v] of Object.entries({ app: need("AGENT_NAME"), provider: b.provider, name: sys.computerName(),
+      return: `http://127.0.0.1:${port}${CONNECT_RETURN}`, state: signin.state,
+      challenge: crypto.createHash("sha256").update(verifier).digest("base64url") })) url.searchParams.set(k, v);
+    return j({ url: url.href });
   }
-  if (p === "/folderhand/connect/poll" && req.method === "GET") {
-    if (!signin) return j({ state: signedIn ? "connected" : "idle" });
-    // (two minutes past the code's end: the portal keeps a key approved at the last moment that long for the pickup)
-    if (Date.now() > signin.until + 120000) { signin = null; return j({ state: "expired" }); }
-    if (Date.now() - lastPoll < signin.interval * 1000 - 200) return j({ state: "pending" });   // (the page asks more often)
-    lastPoll = Date.now();
-    const r = await portalPost("/api/connect/poll", { device_code: signin.deviceCode }), st = r.body.status;
-    // (no answer this time, or the portal restarting or failing: asked again at the next)
-    if (!r.status || r.status >= 500 || st === "pending") return j({ state: "pending" });
-    if (st === "slow_down") { signin.interval += 5; return j({ state: "pending" }); }   // (RFC 8628: five seconds more)
-    if (st === "approved" && typeof r.body.key === "string") {
-      signin = null;
-      const key = r.body.key.trim(), res = await checkKey(key);
-      if (!res.ok) return j({ state: "error", error: `The key it got didn't work (${res.message}). Paste a key instead.` });
-      if (!saveKey(key)) return j({ state: "error", error: `Couldn't keep the key in ${keystore}.` });
-      signedIn = true;
-      return j({ state: "connected" });
-    }
-    signin = null;
-    if (st === "denied" || st === "expired") return j({ state: st });
-    return j({ state: "error", error: "Signing in didn't finish. Try again, or paste a key." });
-  }
+  if (p === "/folderhand/connect/state" && req.method === "GET")
+    return j(signinResult || { state: signedIn ? "connected" : signin && Date.now() < signin.until ? "pending" : "idle" });
   return null;
+}
+// The browser back from the portal, at http://127.0.0.1:PORT/folderhand/connect/return?code=...&state=... (or ?error=):
+// the one request the door takes from another site's page (the portal's redirect) and without its cookie, which a
+// browser doesn't send on a way in from another site. So it is taken only with the state of the sign-in under way, made
+// here and never on a page; anything else changes nothing (a wrong state leaves the sign-in waiting). The answer is a
+// page with nothing in it but the way back to the first-start page, which the browser opens itself, from this door's
+// own address, with its cookie. (back: the page to go back to.)
+async function connectReturn(url, back, keystore) {
+  const page = (status, text, go) => new Response(`<!doctype html><meta charset="utf-8"><title>${need("AGENT_TITLE")}</title>` +
+    (go ? `<meta http-equiv="refresh" content="0; url=${go}">` : "") +
+    `<p style="font: 17px/1.5 system-ui, sans-serif; margin: 40px auto; max-width: 34em; padding: 0 20px;">${text}</p>`,
+    { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer",
+      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'" } });
+  const state = url.searchParams.get("state") || "";
+  const crypto = require("crypto"), digest = (s) => crypto.createHash("sha256").update(s).digest();
+  if (!signin || Date.now() > signin.until || !crypto.timingSafeEqual(digest(state), digest(signin.state)))
+    return page(400, `This isn't a sign-in ${need("AGENT_TITLE")} started just now. Go back to ${need("AGENT_TITLE")}'s page and start again.`);
+  const { verifier } = signin;
+  signin = null;   // (one answer per sign-in)
+  const code = url.searchParams.get("code"), error = url.searchParams.get("error");
+  if (!code) signinResult = { state: "error", error: SIGNIN_PROBLEM[error] || "Signing in didn't work. Try again, or paste a key." };
+  else {
+    const r = await portalPost("/api/connect/token", { code, code_verifier: verifier }), key = String(r.body.key || "").trim();
+    const res = key ? await checkKey(key) : null;
+    if (!key) signinResult = { state: "error", error: SIGNIN_PROBLEM[r.body.error] ||
+      (r.status ? "Signing in didn't finish. Try again, or paste a key." : "The sign-in couldn't be finished: the portal didn't answer. Try again.") };
+    else if (!res.ok) signinResult = { state: "error", error: `The key it got didn't work (${res.message}). Paste a key instead.` };
+    else if (!saveKey(key)) signinResult = { state: "error", error: `Couldn't keep the key in ${keystore}.` };
+    else { signedIn = true; signinResult = { state: "connected" }; }
+  }
+  return page(200, `Back to <a href="${back}">${need("AGENT_TITLE")}</a>...`, back);
 }
 
 // What the first-start page and the Settings page choose: the AI
@@ -964,7 +987,7 @@ function webDoor(up, port) {
     // Signing in instead of a pasted key: on the first start and from Settings only.
     if (p.startsWith("/folderhand/connect/")) {
       if (!["setup", "ready"].includes(appState().state)) return json({ error: "It's still starting. Try again in a moment." }, 409);
-      const r = await connectApi(p, req, json, names.KEYSTORE);
+      const r = await connectApi(p, req, json, port);
       if (r) return r;
     }
     // (The launcher saves the conversations as it ends, and again here would only be slower: Bun ends a request left
@@ -1048,6 +1071,10 @@ function webDoor(up, port) {
       // Origin too); a program that doesn't say still needs the cookie.
       if (req.headers.get("host") !== `127.0.0.1:${port}`) return refused();
       const from = req.headers.get("sec-fetch-site"), origin = req.headers.get("origin");
+      // The browser back from the portal's sign-in comes from another site and without the cookie: taken with the
+      // sign-in's state alone (connectReturn), on the app's door, while it is starting or ready.
+      if (appDir && url.pathname === CONNECT_RETURN && req.method === "GET" && ["setup", "ready"].includes(appState().state))
+        return connectReturn(url, appState().state === "setup" ? "/" : "/folderhand/settings", names.KEYSTORE);
       if (from && from !== "same-origin" && from !== "none") return refused();
       if (origin && origin !== `http://127.0.0.1:${port}`) return refused();
       const token = url.searchParams.get("token");

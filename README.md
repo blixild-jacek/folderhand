@@ -133,10 +133,9 @@ Five minutes from here, it's working for you.
 
 2. Double-click **Folderhand** in the folder. It opens in your browser. The first time on each Mac, a page asks for the
    AI service (Blixild AI, the models on your Mac with no key, another with your own key, or your own server's
-   address) and its model (the AI that does the thinking). For Blixild AI, press **Sign in to Blixild AI**: your
-   browser opens ai.blixild.com, you sign in with Google or GitHub, check that the code matches the one Folderhand
-   shows, and press Connect. Folderhand gets a key of its own, named for it and your Mac, and keeps it in your Mac's
-   keychain, never in the folder; the key is listed on your dashboard, where you can delete it. Have a key already?
+   address) and its model (the AI that does the thinking). For Blixild AI, press **Continue with Google** (or
+   GitHub): you pick your account on Google's page and are back in Folderhand, in the same tab. Folderhand gets a key
+   of its own, named for it and your Mac, and keeps it in your Mac's keychain, never in the folder; the key is listed on your dashboard, where you can delete it. Have a key already?
    Choose **I have a key already** and paste it. Folderhand checks the key before it keeps it. Settings, in the page's
    header, changes all of this later.
 
@@ -292,7 +291,7 @@ control and audit logs, look at a managed service instead.
 - [x] A model server of your own, on your network or the internet
 - [x] PDFs and scanned pages read with its own reader, and nothing installed on the Mac used
 - [x] Windows 11 (tested on ARM; Intel and AMD PCs and a signed Folderhand.exe to come)
-- [x] Sign in to Blixild AI from the first-start page, with no key to copy
+- [x] Continue with Google or GitHub on the first-start page: no key to copy, no code to compare
 - [x] The document reader on Windows
 
 See the [open issues][issues-url] for the full list of proposed features and known problems.
