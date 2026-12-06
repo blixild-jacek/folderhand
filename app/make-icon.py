@@ -1,28 +1,36 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 # SPDX-License-Identifier: Apache-2.0
-"""app/make-icon.py OUT.icns   draws the Folderhand app's icon (a folder held from behind, four fingertips over its
-top edge, light on a deep green square) at every size macOS wants and packs them with iconutil. Brand-neutral, no letters.
-Run by build.sh when app/icon.icns is missing; needs Pillow (the miniconda Python has it)."""
+"""app/make-icon.py OUT.icns [PICTURE.png]   draws the Folderhand app's icon (the logo's folder block, light on a deep
+green tile) at every size macOS wants and packs them with iconutil; with PICTURE.png also the 256 px picture the
+presentations show (decks/img/app-icon.png). The block's shape and the colours come from brand/brand.py, so the icon and
+the logo stay one mark. The tile keeps macOS's rounded shape (the system expects it); the block has square corners like
+the logo's. Brand-neutral, no letters. Run by build.sh when app/icon.icns is missing; needs Pillow (the miniconda
+Python has it)."""
 import os, subprocess, sys, tempfile
 from PIL import Image, ImageDraw
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brand"))
+from brand import GREEN, PAPER, block_points  # noqa: E402
+
+TILE, RADIUS, SIDE = (64, 960), 200, 440  # on a 1024 canvas: macOS's tile, its corner, the block's side
+SUPER = 4  # drawn at 4 times the size and scaled down, for smooth edges
+
+
+def rgb(hex_):
+    return tuple(int(hex_[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+
+
 def draw(n):
-    s = n / 1024
-    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    s = n * SUPER / 1024
+    im = Image.new("RGBA", (n * SUPER, n * SUPER), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle([int(64 * s), int(64 * s), int(960 * s), int(960 * s)], radius=int(200 * s), fill=(15, 110, 86, 255))
-    light = (244, 243, 238, 255)
-    green = (15, 110, 86, 255)
-    shade = (206, 226, 216, 255)
-    # a hand holding the folder from behind: four fingertips over its top edge, the middle one longest
-    for x0, top, w in ((318, 262, 92), (426, 222, 96), (538, 240, 94), (648, 292, 84)):
-        d.rounded_rectangle([int(x0 * s), int(top * s), int((x0 + w) * s), int(470 * s)], radius=int(w / 2 * s), fill=shade)
-    d.rounded_rectangle([int(200 * s), int(400 * s), int(824 * s), int(790 * s)], radius=int(48 * s), fill=light)   # the folder
-    d.rounded_rectangle([int(200 * s), int(400 * s), int(824 * s), int(452 * s)], radius=int(24 * s), fill=light)
-    # and the thumb in front, over its top left
-    d.ellipse([int(150 * s), int(430 * s), int(330 * s), int(560 * s)], fill=shade, outline=green, width=max(1, int(12 * s)))
-    return im
+    a, b = TILE
+    d.rounded_rectangle([a * s, a * s, b * s, b * s], radius=RADIUS * s, fill=rgb(GREEN))
+    x, base = 512 - SIDE / 2, 512 + SIDE / 2  # the block in the tile's middle
+    d.polygon([(px * s, py * s) for px, py in block_points(x, base, SIDE)], fill=rgb(PAPER))
+    return im.resize((n, n), Image.LANCZOS)
+
 
 out = sys.argv[1]
 with tempfile.TemporaryDirectory() as t:
@@ -32,4 +40,7 @@ with tempfile.TemporaryDirectory() as t:
         draw(base).save(os.path.join(iconset, f"icon_{base}x{base}.png"))
         draw(base * 2).save(os.path.join(iconset, f"icon_{base}x{base}@2x.png"))
     subprocess.run(["iconutil", "-c", "icns", iconset, "-o", out], check=True)
+if len(sys.argv) > 2:
+    draw(256).save(sys.argv[2])
+    print(sys.argv[2])
 print(out)

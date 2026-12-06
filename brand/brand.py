@@ -8,13 +8,12 @@ anywhere.
 
     PATH=/opt/homebrew/Caskroom/miniconda/base/bin:$PATH python3 brand/brand.py
     -> folderhand-logo.svg, folderhand-logo-on-dark.svg, folderhand-logo-light.svg, folderhand-mark.svg (beside it)
+
+The folder block's shape (block_points) and the colours are also what app/make-icon.py draws the app icon from, so
+the icon and the logo stay one mark; fontTools is imported only where the logotype needs it, so that script can
+import this file with Pillow alone.
 """
 import os
-
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
-from fontTools.ttLib import TTFont
-from fontTools.varLib import instancer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME = open(os.path.join(os.path.dirname(HERE), "NAME")).read().strip()
@@ -25,6 +24,10 @@ SIZE, TRACK = 48, -1.4                       # the logotype: 48 units, letter-sp
 
 def logotype(text):
     """The text's outlines at SIZE with TRACK, baseline at 0: (svg path, width)."""
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib import instancer
     font = TTFont(os.path.join(HERE, "fonts", "bricolage-grotesque-latin-85f55a58.woff2"))
     font = instancer.instantiateVariableFont(font, {"wght": 800, "opsz": 96} if "opsz" in [a.axisTag for a in font["fvar"].axes] else {"wght": 800})
     glyphs, cmap, upm = font.getGlyphSet(), font.getBestCmap(), font["head"].unitsPerEm
@@ -39,15 +42,22 @@ def logotype(text):
 
 
 def cap_height():
+    from fontTools.ttLib import TTFont
     font = TTFont(os.path.join(HERE, "fonts", "bricolage-grotesque-latin-85f55a58.woff2"))
     return font["OS/2"].sCapHeight * SIZE / font["head"].unitsPerEm
 
 
-def block(x, base, side):
-    """The folder block: a square of SIDE standing on the baseline, its top-left corner a tab."""
+def block_points(x, base, side):
+    """The folder block: a square of SIDE standing on the baseline, its top-left corner a tab. Its six corners, clockwise
+    from the top left (y grows downwards)."""
     top, tab, step = base - side, side * 0.42, side * 0.16
-    return (f"M{x:.2f} {top:.2f}H{x + tab:.2f}L{x + tab + step:.2f} {top + step:.2f}H{x + side:.2f}V{base:.2f}"
-            f"H{x:.2f}Z")
+    return [(x, top), (x + tab, top), (x + tab + step, top + step), (x + side, top + step), (x + side, base), (x, base)]
+
+
+def block(x, base, side):
+    """The folder block as an SVG path."""
+    (a, top), (b, _), (c, step), (d, _), (_, base), _ = block_points(x, base, side)
+    return f"M{a:.2f} {top:.2f}H{b:.2f}L{c:.2f} {step:.2f}H{d:.2f}V{base:.2f}H{a:.2f}Z"
 
 
 def main():
