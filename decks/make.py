@@ -49,15 +49,19 @@ def service_key():
 
 def pictures(wanted=None):
     """The pictures in pictures.json, each drawn by the model service's image model through the agent's own image
-    command, run here outside the sandbox with the key in its environment (never printed). One already made is kept."""
+    command, run here outside the sandbox with the key in its environment (never printed). One already made is kept.
+    PICTURES=LIST.json draws another list of the same form instead, its files beside it (e.g. the brand's mark
+    concepts, 6 Dec 2026); a "seed" in an entry is passed on."""
     env = {**os.environ, "BLIXILD_API_BASE": f"{N['AI_API']}/v1", "BLIXILD_API_KEY": service_key(), "BUN_BE_BUN": "1"}
-    for p in json.load(open(os.path.join(HERE, "pictures.json"))):
-        out = os.path.join(HERE, p["out"])
+    listing = os.path.abspath(os.environ.get("PICTURES") or os.path.join(HERE, "pictures.json"))
+    for p in json.load(open(listing)):
+        out = os.path.join(os.path.dirname(listing), p["out"])
         if os.path.exists(out) or (wanted and p["out"] not in wanted):
             continue
         os.makedirs(os.path.dirname(out), exist_ok=True)
+        seed = ["--seed", str(p["seed"])] if "seed" in p else []
         r = subprocess.run(["opencode", os.path.join(BLX, "fallback-agent-image.js"), p["prompt"], "--size", p["size"],
-                            "--out", out], env=env, capture_output=True, text=True)
+                            "--out", out, *seed], env=env, capture_output=True, text=True)
         print(f"  {p['out']}: {(r.stdout or r.stderr).strip()}", flush=True)
 
 
