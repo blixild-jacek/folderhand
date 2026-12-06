@@ -234,6 +234,11 @@ cp -R "$pj/cmaps" "$pj/standard_fonts" "$pj/package.json" "$K/ocr/node_modules/p
 # Every @napi-rs package NPM names above (the canvas and its builds for each kind of Mac and Windows PC), from that list only.
 cp -R "$ocrcache/node_modules/@napi-rs/"${^${(M)${(k)NPM}:#@napi-rs/*}#@napi-rs/} "$K/ocr/node_modules/@napi-rs/"
 cp "$ocrcache/node_modules/@napi-rs/canvas/LICENSE" "$K/licenses/napi-rs-canvas-LICENSE.txt"
+# ocr/code.txt: the reader's modules (JavaScript and package files, and ONNX Runtime's folder: its module reads its wasm
+# from beside itself), which it copies where ocr/ can't be listed (Windows' sandbox; fallback-agent-document.js, code()).
+# The models, character maps and fonts are data, read where they are.
+( cd "$K/ocr" && find . -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.json' -o -path './assets/ort/*' \) -not -path './node_modules/pdfjs-dist/cmaps/*' \
+    -not -path './node_modules/pdfjs-dist/standard_fonts/*' | sed 's|^\./||' | LC_ALL=C sort ) > "$K/ocr/code.txt"
 print -r -- "$version" > "$K/VERSION"
 chmod +x "$F/start" "$A/launch" "$A/"*.sh "$A/shims/"{git,node,document} "$K/opencode/"*/opencode "$K/opencode/"*/rg
 BUN_BE_BUN=1 "$K/opencode/$(uname -m)/opencode" "$A/fallback-agent-tools.js" folder init "$F"   # AGENTS.md, sessions/

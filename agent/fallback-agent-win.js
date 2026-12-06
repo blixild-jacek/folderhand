@@ -137,8 +137,8 @@ async function main(argv) {
   // "Access is denied", 30 Nov 2026), while programs (.exe) start from one. Harmless where the agent can change them:
   // they guard nothing, the walls are MXC and the filter, outside. web.cmd, image.cmd and document.cmd: Windows' shims/web,
   // image and document. The document reader (0.10.0) with its assembler beside it, as in the agent's folder; its OCR's
-  // models and libraries stay in the folder's ocr/ (FOLDERHAND_OCR), read from there; with the Mac's JavaScriptCore
-  // setting (shims/document says why).
+  // models and native libraries stay in the folder's ocr/ (FOLDERHAND_OCR), read from there, and the reader copies its
+  // modules beside itself at its first run (its code()); with the Mac's JavaScriptCore setting (shims/document says why).
   const tools = path.join(work, "tools");
   fs.mkdirSync(path.join(tools, "vendor", "blixild-ocr"), { recursive: true });
   for (const f of ["fallback-agent-web.js", "fallback-agent-image.js", "fallback-agent-win-check.js", "fallback-agent-document.js",

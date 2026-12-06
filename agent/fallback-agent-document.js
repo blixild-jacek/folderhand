@@ -13,13 +13,45 @@
 // Before 0.9.0 the agent read PDFs with Homebrew's pdftotext or wrote a reader of its own, so a task's result depended
 // on what a Mac had installed; since 0.9.0 it works the same on every Mac, and since 0.10.0 on Windows too, where
 // this file runs from a copy in the start's own folder (fallback-agent-win.js: Bun runs no script from the read-only
-// folder under Windows' sandbox) and FOLDERHAND_OCR names the folder's ocr/.
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+// folder under Windows' sandbox) and FOLDERHAND_OCR names the folder's ocr/; the modules it loads from there are copied
+// beside it at the start's first document command (code() below).
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { pathToFileURL, fileURLToPath } from "node:url";
 import { pageItems, dropRepeatedFurniture, toMarkdown } from "./vendor/blixild-ocr/assemble.js";
 
 const OCR = process.env.FOLDERHAND_OCR || join(import.meta.dir, "..", "ocr");   // the folder's own part: FOLDER/.NAME/{agent,ocr}
+// Where the reader's modules load from: ocr/ itself, or a copy of them beside this file where ocr/ can be read file by
+// file but not listed. Windows' sandbox is such a place: there Bun found no module in ocr/ ("Cannot find module"),
+// though reading the same file worked (tried 6 Dec 2026). The copy is of the files ocr/code.txt names (build.sh writes
+// it: the JavaScript and package files, and ONNX Runtime's folder, whose module reads its wasm from beside itself) and
+// of the canvas's build for this computer (its package's files: Bun's require() found no native library in ocr/
+// either), made once per start in the start's own folder, which the sandbox lets the agent write and which goes when
+// the start ends. The data stays in ocr/, read by its addresses: the models, pdf.js's character maps and fonts.
+let CODE;
+function code() {
+  if (CODE) return CODE;
+  try { readdirSync(OCR); return (CODE = OCR); } catch {}
+  const copy = join(import.meta.dir, "ocr-code");
+  const files = readFileSync(join(OCR, "code.txt"), "utf8").split("\n").filter(Boolean);
+  if (!existsSync(join(copy, "code.txt"))) {
+    const pkg = files.find((f) => f.startsWith(`node_modules/@napi-rs/canvas-${process.platform}-${process.arch}`) && f.endsWith("/package.json"));
+    const native = pkg ? (JSON.parse(readFileSync(join(OCR, pkg), "utf8")).files ?? [])
+      .map((f) => `${dirname(pkg)}/${f}`).filter((f) => existsSync(join(OCR, f))) : [];
+    for (const f of [...files, ...native]) {
+      mkdirSync(dirname(join(copy, f)), { recursive: true });
+      writeFileSync(join(copy, f), readFileSync(join(OCR, f)));
+    }
+    writeFileSync(join(copy, "code.txt"), files.join("\n"));   // last: the copy is whole
+  }
+  // What the OCR worker fetches from the copy's addresses and the copy hasn't (its models), from ocr/.
+  const from = pathToFileURL(copy).href + "/", to = pathToFileURL(OCR).href + "/", plain = globalThis.fetch;
+  globalThis.fetch = (u, o) => {
+    const s = typeof u === "string" ? u : u instanceof URL ? u.href : u?.url;
+    return plain(s?.startsWith(from) && !existsSync(fileURLToPath(s)) ? to + s.slice(from.length) : u, o);
+  };
+  return (CODE = copy);
+}
 // As the converter's page (ocr/src/page.js) has them: a page picture's longer side (about 170 dpi for A4), and its
 // models. Folderhand ships the small text models with the small layout model (5 Dec 2026), between the page's
 // Fast (tiny text models) and Accurate (the large layout model) presets.
@@ -95,7 +127,7 @@ let napi;
 async function canvasLib() {
   if (napi) return napi;
   try {
-    const m = await import(join(OCR, "node_modules/@napi-rs/canvas/index.js"));
+    const m = await import(pathToFileURL(join(code(), "node_modules/@napi-rs/canvas/index.js")).href);
     napi = m.default ?? m;
   } catch (e) {
     fail(`the reader isn't in this folder for this computer (${process.platform} ${process.arch}): ${e.message}`);
@@ -131,9 +163,9 @@ async function reader() {
   globalThis.caches = { open: async () => { throw new Error("no Cache Storage"); } };
   let answer = null;
   globalThis.postMessage = (m) => { if (m.type === "ready" || m.type === "page" || m.type === "error") answer?.(m); };
-  await import(pathToFileURL(join(OCR, "assets/ocr-worker.js")).href);
+  await import(pathToFileURL(join(code(), "assets/ocr-worker.js")).href);
   const ask = (msg) => new Promise((done) => { answer = done; self.onmessage({ data: msg }); });
-  const ready = await ask({ type: "init", base: pathToFileURL(join(OCR, "assets")).href + "/", ...MODELS, threads: 1 });
+  const ready = await ask({ type: "init", base: pathToFileURL(join(code(), "assets")).href + "/", ...MODELS, threads: 1 });
   if (ready.type === "error") fail(`the OCR reader didn't start: ${ready.message}`);
   send = ask;
   return send;
@@ -160,8 +192,8 @@ async function ocrPage(k, index, figures) {
 
 // A PDF: pdf.js (legacy build, for Bun as for Node), its character maps and standard fonts from the folder.
 async function openPdf() {
-  const pdfjs = await import(pathToFileURL(join(OCR, "node_modules/pdfjs-dist/legacy/build/pdf.mjs")).href);
-  pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(join(OCR, "node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs")).href;
+  const pdfjs = await import(pathToFileURL(join(code(), "node_modules/pdfjs-dist/legacy/build/pdf.mjs")).href);
+  pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(join(code(), "node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs")).href;
   const dist = join(OCR, "node_modules/pdfjs-dist");
   try {
     return await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, verbosity: 0,

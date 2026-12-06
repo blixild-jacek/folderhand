@@ -8,12 +8,14 @@
 // It holds no start logic of its own: it runs @TITLE@.cmd beside it (start.cmd, the one place that knows how the agent
 // starts) with no console window, and shows a box with what the .cmd printed if it stops with an error. It takes
 // Windows' "downloaded from the internet" mark off itself, as the .cmd does off itself, so the box asks once only.
+// No pipes: the .cmd reads from NUL (a `pause` in it returns at once) and writes to a file read afterwards. The first
+// version read the .cmd's output through a pipe, which the program the .cmd starts in the background keeps open; the
+// launcher then crashed as it ended, in Windows' x64 emulation on an ARM PC (xtajit64se.dll, 0xc0000409, 6 Dec 2026).
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Windows.Forms;
 
 static class Launcher
@@ -21,47 +23,51 @@ static class Launcher
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern bool DeleteFileW(string name);
 
+    static void Box(string title, string text)
+    {
+        MessageBox.Show(text, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+    }
+
     [STAThread]
     static int Main()
     {
-        string self = Assembly.GetExecutingAssembly().Location;
-        string cmd = Path.Combine(Path.GetDirectoryName(self), Path.GetFileNameWithoutExtension(self) + ".cmd");
-        string title = Path.GetFileNameWithoutExtension(self);
-        if (!File.Exists(cmd))
+        string title = "Folderhand";
+        try
         {
-            MessageBox.Show(title + " couldn't find " + Path.GetFileName(cmd) + " beside it. Unzip the whole folder and try again.",
-                title, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return 2;
-        }
-        DeleteFileW(@"\\?\" + self + ":Zone.Identifier");   // nothing to do when the mark isn't there
+            string self = Assembly.GetExecutingAssembly().Location;
+            string dir = Path.GetDirectoryName(self);
+            title = Path.GetFileNameWithoutExtension(self);
+            string cmd = Path.Combine(dir, title + ".cmd");
+            if (!File.Exists(cmd))
+            {
+                Box(title, title + " couldn't find " + Path.GetFileName(cmd) + " beside it. Unzip the whole folder and try again.");
+                return 2;
+            }
+            DeleteFileW(@"\\?\" + self + ":Zone.Identifier");   // nothing to do when the mark isn't there
 
-        ProcessStartInfo how = new ProcessStartInfo(
-            Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/d /c \"\"" + cmd + "\"\"");
-        how.UseShellExecute = false;
-        how.CreateNoWindow = true;
-        how.RedirectStandardInput = true;    // closed at once, so a `pause` in the .cmd returns instead of waiting unseen
-        how.RedirectStandardOutput = true;
-        how.WorkingDirectory = Path.GetDirectoryName(self);
-        StringBuilder said = new StringBuilder();
-        Process run = new Process();
-        run.StartInfo = how;
-        run.OutputDataReceived += delegate (object sender, DataReceivedEventArgs e)
-        {
-            if (e.Data != null) lock (said) { said.AppendLine(e.Data); }
-        };
-        run.Start();
-        run.StandardInput.Close();
-        run.BeginOutputReadLine();
-        // Only the .cmd is waited for: the agent it starts runs on after it, detached.
-        if (!run.WaitForExit(60000)) return 0;
-        System.Threading.Thread.Sleep(200);  // the last lines of output, read on another thread
-        if (run.ExitCode != 0)
-        {
-            string text;
-            lock (said) { text = said.ToString().Replace("Press any key to continue . . .", "").Trim(); }
-            MessageBox.Show(text.Length > 0 ? text : title + " stopped with error " + run.ExitCode + ".",
-                title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            string said = Path.GetTempFileName();
+            ProcessStartInfo how = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+                "/d /c \"\"" + cmd + "\" < NUL > \"" + said + "\" 2>&1\"");
+            how.UseShellExecute = false;
+            how.CreateNoWindow = true;
+            how.WorkingDirectory = dir;
+            Process run = Process.Start(how);
+            // Only the .cmd is waited for: the agent it starts runs on after it, detached.
+            bool ended = run.WaitForExit(60000);
+            int code = ended ? run.ExitCode : 0;
+            string text = "";
+            if (code != 0)
+            {
+                try { text = File.ReadAllText(said).Replace("Press any key to continue . . .", "").Trim(); } catch (IOException) { }
+                Box(title, text.Length > 0 ? text : title + " stopped with error " + code + ".");
+            }
+            try { File.Delete(said); } catch (IOException) { }
+            return code;
         }
-        return run.ExitCode;
+        catch (Exception e)
+        {
+            Box(title, title + " couldn't start: " + e.Message);
+            return 1;
+        }
     }
 }

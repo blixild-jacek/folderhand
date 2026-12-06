@@ -18,10 +18,11 @@ function checker() {
   return { check, done };
 }
 // The app on a Folderhand folder (FOLDER/Folderhand/.folderhand/agent): [the process, its run folder once its page is
-// written, or ""]. env: what else it gets (the stand-in's port for the service).
-async function startApp(agentDir, env = {}) {
+// written, or ""]. env: what else it gets (the stand-in's port for the service). program: what starts it, when not its
+// launcher on this Bun (win-launcher-check.js: Folderhand.exe).
+async function startApp(agentDir, env = {}, program = [process.execPath, path.join(agentDir, "launch.js"), "app"]) {
   const seen = new Set(fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith("fallback-agent-run.")));
-  const a = spawn(process.execPath, [path.join(agentDir, "launch.js"), "app"],
+  const a = spawn(program[0], program.slice(1),
     { env: { ...process.env, BUN_BE_BUN: "1", FALLBACK_AGENT_NO_OPEN: "1", ...env }, stdio: "ignore" });
   let r = "";
   for (let i = 0; i < 60 && !r; i++) {

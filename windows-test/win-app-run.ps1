@@ -11,6 +11,8 @@
 #     cat win-app-run.ps1; } | ./winps.sh -
 # $env:FH_PROJECT_ZIP as well (a project carried from a Mac, zipped with its Folderhand folder and conversations: check.sh's
 # person A's ~/Documents/Project): unzipped into C:\folderhand-test\Carried and tried with win-carried-check.js after.
+# $env:FH_LAUNCHER as well (app/launcher.cs, not shipped yet): compiled with Windows' own C# compiler into Folderhand.exe
+# beside the project's Folderhand.cmd and tried with win-launcher-check.js after (copy it to the shared folder too).
 $zip = (Resolve-Path $env:FH_ZIP).ProviderPath; $tests = (Resolve-Path $env:FH_TESTS).ProviderPath
 $project = "C:\folderhand-test\Bakery"
 if (Test-Path $project) { Remove-Item -Recurse -Force $project }
@@ -36,5 +38,11 @@ if ($env:FH_PROJECT_ZIP) {
   Expand-Archive -Force (Resolve-Path $env:FH_PROJECT_ZIP).ProviderPath $carried
   Get-ChildItem -LiteralPath "$carried\Folderhand\.folderhand" -Recurse -File | Unblock-File
   & $engine "$work\win-carried-check.js" $carried 1234 2>&1 | ForEach-Object { "$_" }
+}
+if ($env:FH_LAUNCHER) {
+  $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+  & $csc /nologo /target:winexe /optimize "/out:$project\Folderhand\Folderhand.exe" (Resolve-Path $env:FH_LAUNCHER).ProviderPath 2>&1 | ForEach-Object { "csc: $_" }
+  Copy-Item -Force "$tests\win-launcher-check.js" $work
+  & $engine "$work\win-launcher-check.js" $project 2>&1 | ForEach-Object { "$_" }
 }
 Stop-Process -Id $stub.Id -Force -ErrorAction SilentlyContinue
