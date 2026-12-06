@@ -12,7 +12,7 @@ folder, whose files open in the Mac's own apps) under Folderhand's header. Serve
 the conversations were last saved, Rules and Stop; the conversations of this folder on the left; the chat in the middle,
 which is opencode's page for the folder (shell.js sets its layout and the door trims it, inner.js) in a frame; the
 folder's files on the right, which open in the Mac's own apps. The names are filled in by the door. -->
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M0 0H13L18 5H32V32H0Z' fill='%230F6E56'/%3E%3C/svg%3E">
+<link rel="icon" href="/folderhand/mark.svg">
 <link rel="stylesheet" href="/folderhand/brand.css">
 <style>
   :root { --bg: #FBFBF8; --card: #fff; --text: #232B26; --muted: #5C665F; --line: #DCE2DD; --accent: #0F6E56; --mint: #5DCAA5; --tint: #E3F1EB; --hover: #F1F4F1;
@@ -26,7 +26,7 @@ folder's files on the right, which open in the Mac's own apps. The names are fil
   #app { display: grid; grid-template-rows: 48px minmax(0, 1fr); height: 100%; }
   header { display: flex; align-items: center; gap: 10px; padding: 0 12px 0 16px; background: var(--bar); color: var(--barText); }
   .brand { display: flex; align-items: center; gap: 9px; font: 800 17px var(--sans); letter-spacing: -0.01em; margin-right: 6px; }
-  .brand svg { display: block; }
+  .brand img { display: block; height: 20px; width: auto; }
   .tab { display: none; border: 0; background: transparent; padding: 6px 10px; font: 600 13px var(--sans); color: var(--barText); }
   #folder { border: 0; background: transparent; font: 400 15px var(--serif); color: #c9d1cb;
     padding: 4px 6px; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -79,7 +79,7 @@ folder's files on the right, which open in the Mac's own apps. The names are fil
 <body>
 <div id="app">
   <header>
-    <div class="brand"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M0 0H13L18 5H32V32H0Z" fill="#5DCAA5"/></svg>@TITLE@</div>
+    <div class="brand"><img src="/folderhand/mark-light.svg" alt="" aria-hidden="true">@TITLE@</div>
     <button class="tab" id="tab-left">Conversations</button><button class="tab" id="tab-right">Files</button>
     <span id="folder" title="The folder @TITLE@ works in">@FOLDER@</span>
     <span id="saved"></span>

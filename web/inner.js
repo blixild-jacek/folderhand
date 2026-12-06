@@ -16,7 +16,7 @@
     #root [style*="width: calc(100% - "] { width: 100% !important; }   /* the chat keeps that panel's room otherwise */
   `;
   document.head.append(style);
-  const MARK = '<svg width="64" height="64" viewBox="0 0 32 32" aria-hidden="true" data-fh="mark" style="display:block"><path d="M0 0H13L18 5H32V32H0Z" fill="#0F6E56"/></svg>';
+  const MARK = '<img src="/folderhand/mark.svg" alt="" aria-hidden="true" data-fh="mark" style="display:block;height:64px;width:auto">';   // brand/brand.py's mark, by build.sh
   const ASK = "Say what you need, as you would to a colleague";
   function trim() {
     // The empty page: opencode's mark and its words about a project, a branch and the last change.

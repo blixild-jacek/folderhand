@@ -163,10 +163,13 @@ fill "$src/install.sh" > "$A/install.sh"   # updates the folder from inside it l
 fill "$src/start" > "$F/start"
 fill "$src/start.cmd" > "$F/$AGENT_TITLE.cmd"   # Windows: double-click (its lines end in CR LF, as cmd wants)
 cp -R "$src/web" "$A/web"   # the app's first-start page and bar, served by the door
-# Folderhand's brand on its own pages (brand/): the logos, and one stylesheet with the two typefaces inside it (their Latin files), so a page
-# needs nothing from outside the folder. The door serves them; the guide takes them in below.
+# Folderhand's brand on its own pages (brand/): the logos, the mark (the app's header and tab, opencode's empty page), and one
+# stylesheet with the two typefaces inside it (their Latin files), so a page needs nothing from outside the folder. The
+# door serves them; the guide takes them in below.
 cp "$src/brand/$AGENT_NAME-logo.svg" "$A/web/logo.svg"
 cp "$src/brand/$AGENT_NAME-logo-light.svg" "$A/web/logo-dark.svg"
+cp "$src/brand/$AGENT_NAME-mark.svg" "$A/web/mark.svg"
+cp "$src/brand/$AGENT_NAME-mark-light.svg" "$A/web/mark-light.svg"
 for fam file in "Bricolage Grotesque" bricolage-grotesque "Newsreader" newsreader; do
   woff=("$src/brand/fonts/$file-latin-"[0-9a-f]*.woff2)
   print -r -- "@font-face { font-family: '$fam'; font-weight: 400 800; font-display: swap; src: url(data:font/woff2;base64,$(base64 -i $woff[1])) format('woff2'); }"
