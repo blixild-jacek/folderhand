@@ -13,6 +13,7 @@ element a slide points at is measured on the page as it is shot and kept in shot
     steps: pictures (the image model's pictures in pictures.json, skipping those already made)
            portal (steps 1 and 2: the key on the dashboard copied, needs a local dev copy of the dashboard: PORTAL_DEV_SCRIPT)
            start (getting-started.html's screenshots, on the newest build in dist, with the guide's own key)
+           signin (the first start signing in with Google or GitHub, on the newest build in dist, a stand-in portal)
            folder (only the Finder views of Folderhand's own folder, after a build that took in start's pictures)
            ucfinder (only the use-cases' web folder in Finder, from what the cases run left)
            cases (use-cases.html's screenshots: a bakery's folder from sample/, on the model service's key)
@@ -447,6 +448,53 @@ def start():
         subprocess.run(["pkill", "-f", f"{guide.FOLDER}/{N['AGENT_PART']}/agent/launch app"])
 
 
+def signin():
+    """The first start signing in in place of a key: the first-start page offering Continue with Google or GitHub, the
+    start going on by itself once the browser is back, and the ready view. The portal is the stand-in of check.sh's
+    step 27 (windows-test/portal-stub.js): it stands in for Google's account page too and sends the browser straight
+    back, so that page is not among these pictures. It hands out the guide's own key for the code, and the door checks
+    that key with the model service as it would a real one."""
+    key = guide.guide_key()
+    if not key:
+        raise SystemExit("signin: the stand-in portal hands out the guide's own key (guide_key says how to make it)")
+    guide.fresh_folder()
+    rec = load_shots()
+    shots = guide.Shots(directory=HERE)
+    portfile = os.path.join(guide.HOME, "portal.port")
+    stub = subprocess.Popen([os.path.join(guide.FOLDER, N["AGENT_PART"], "opencode", os.uname().machine, "opencode"),
+                             os.path.join(KIT, "windows-test", "portal-stub.js"), portfile],
+                            env={**guide.environment(None), "STUB_KEY": key, "BUN_BE_BUN": "1"},
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(40):
+            if os.path.isfile(portfile) and os.path.getsize(portfile):
+                break
+            time.sleep(0.25)
+        with open(portfile) as f:
+            portal_at = f"http://127.0.0.1:{f.read().strip()}"
+        link = app_link({**guide.environment(None), "FOLDERHAND_PORTAL": portal_at})
+        page = shots.browser.new_page(viewport=VIEW, device_scale_factor=2, color_scheme="light")
+        page.goto(link)
+        page.wait_for_selector("#providers .provider", state="visible", timeout=30000)
+        shot(page, rec, "signin-offered", {"providers": "#providers", "google": '#providers [data-provider="google"]',
+                                           "github": '#providers [data-provider="github"]', "terms": "#connect-hint",
+                                           "paste": "#paste-line"}, clip=SETUP_CLIP)
+        page.click('#providers [data-provider="google"]')
+        page.wait_for_function("() => /sandbox/.test(document.getElementById('say').textContent)", timeout=60000)
+        shot(page, rec, "signin-starting", {"say": "#say"}, clip=SETUP_CLIP)
+        view_ready(page)
+        shot(page, rec, "signin-ready", {k: VIEW_BOXES[k] for k in ("header", "model", "prompt")})
+        page.evaluate("fetch('/folderhand/stop', { method: 'POST' })")
+        page.wait_for_timeout(1000)
+        page.close()
+        app_gone()
+    finally:
+        stub.terminate()
+        save_shots(rec)
+        shots.close()
+        subprocess.run(["pkill", "-f", f"{guide.FOLDER}/{N['AGENT_PART']}/agent/launch app"])
+
+
 def copy_shots(shots, rec, env):
     """The Folderhand folder copied into another project (~/Documents/Bakery): the copy notices and asks before it
     starts fresh there. The Office start has ended; any earlier copy and its state are cleared first."""
@@ -769,7 +817,7 @@ def threading_drain(proc):
     threading.Thread(target=lambda: [None for _ in proc.stdout], daemon=True).start()
 
 
-STEPS = {"pictures": pictures, "portal": portal, "start": start, "copyonly": copyonly, "folder": folder, "cases": cases, "ucfinder": ucfinder}
+STEPS = {"pictures": pictures, "portal": portal, "start": start, "signin": signin, "copyonly": copyonly, "folder": folder, "cases": cases, "ucfinder": ucfinder}
 
 
 def main():
