@@ -23,11 +23,7 @@ NOTARY_PROFILE=${FALLBACK_AGENT_NOTARY_PROFILE:-folderhand-notary}
 src=${0:A:h}
 BLX=$src/agent
 version=$(<"$src/VERSION")
-source "$src/names.zsh" || exit 1   # the kit's names (AGENT_TITLE ...), exported
-# The names into a kit file that has @TITLE@, @NAME@, @AI_NAME@ or @AI_SITE@ in it (start, install.sh, the guide, the
-# app's Info.plist and program). The app's first-start page and bar (web/) keep theirs: the door fills them as it serves.
-fill() { sed -e "s|@TITLE@|$AGENT_TITLE|g" -e "s|@NAME@|$AGENT_NAME|g" -e "s|@AI_NAME@|$AI_NAME|g" -e "s|@AI_SITE@|$AI_SITE|g" \
-  -e "s|@TOPFILES@|${(j: :)${(@qq)top}}|g" -e "s|@PARTS@|${(j: :)parts}|g" "$@"; }
+source "$src/names.zsh" || exit 1   # the kit's names (AGENT_TITLE ...), exported, and fill (the names into a file)
 # The folder's own files at its top, the ones an update replaces and a rollback swaps back (install.sh, launch's
 # rollback): named here only, written into the folder as agent/top-files and filled into install.sh.
 top=(start "$AGENT_TITLE.cmd" "Getting started.html" "$AGENT_TITLE.app")
