@@ -961,7 +961,7 @@ function webDoor(up, port) {
     if (p === "/folderhand/undo.js") return asset("undo.js", "text/javascript; charset=utf-8");   // Undo last task: the button's panel
     if (p === "/folderhand/brand.css") return asset("brand.css", "text/css; charset=utf-8");   // brand, by build.sh
     if (p === "/folderhand/page.css") return asset("page.css", "text/css; charset=utf-8");     // its own pages' style
-    if (p === "/folderhand/logo.svg" || p === "/folderhand/logo-dark.svg") return asset(p.slice(12), "image/svg+xml");
+    if (p === "/folderhand/logo.svg" || p === "/folderhand/logo-dark.svg" || p === "/folderhand/mark.svg" || p === "/folderhand/mark-light.svg") return asset(p.slice(12), "image/svg+xml");
     if (p === "/folderhand/status") return json({ ...appState(), folder: names.FOLDER, dir: folder, saved, rules: rulesOn() ? "on" : "off",
       chat: chatMode, local: appState().local === 1, progress: checkProgress() });
     // The folder column: this folder's files, and opening one with the Mac's own app (or showing it in Finder).
