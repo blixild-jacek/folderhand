@@ -7,16 +7,29 @@ drawn as outlines from the font itself (fonts/), so the files look the same anyw
 
     PATH=/opt/homebrew/Caskroom/miniconda/base/bin:$PATH python3 brand/brand.py
     -> folderhand-logo.svg, folderhand-logo-on-dark.svg, folderhand-logo-light.svg, folderhand-mark.svg,
-       folderhand-mark-light.svg (for a dark ground) and folderhand-icon.svg (the app icon: the mark, light, on the green
-       tile), beside it
+       folderhand-mark-light.svg (for a dark ground) and folderhand-icon.svg (the app icon: a box held in a hand, on the
+       green tile), beside it
 
 The mark is mark/traced.svg, traced from mark/source.jpg (drawn by Blixild AI's image model, sensenova-u1.6, on 6 Dec
 2026; Jacek chose it from twelve) with blixild-website's tools/trace_mark.py into the two greens:
 
     python3 tools/trace_mark.py brand/mark/source.jpg brand/mark/traced.svg '#0F6E56' '#5DCAA5'
 
-Every file here takes it from that one file, and so does app/make-icon.py (icon_svg), so the icon and the logo stay one
-mark. fontTools is imported only where the logotype needs it, so that script can import this file without it.
+Every logo and mark file here takes it from that one file.
+
+The app icon is its own drawing, icon/traced.svg: an open folder box held in a hand, a letter, a photo and a calendar
+in it, from the getting-started cover (decks/img/cover-getting-started.jpg, its part from x 1300 to 2590 and y 175 to
+1465). Jacek, 7 Dec 2026, with that part of the cover: "can you make the folderhand icon more like this"; of three
+drafts, the one on the green tile, then "make it better", "clean it up and smooth rough edges" and "fix that little
+green shape". Traced with blixild-website's tools/trace_mark.py (31d9180) into Accent, Paper and Light, with a paper
+edge all round so the drawing stands out on the green tile, its lines widened to read small, and its edges cleaned:
+
+    python3 tools/trace_mark.py PART.png brand/icon/traced.svg '#24432C=#0F6E56' '#3E5339=#0F6E56' '#898163=#0F6E56' \
+        '#DDC8B1=#FBFBF8' '#9C7B4D=#5DCAA5' --ground '#BBA38B' --under '#FBFBF8' --smooth 9 --open 9 --fill 25 \
+        --outline 90 --turdsize 1200 --bold 10 --round 24 --edge 30
+
+app/make-icon.py draws the app's icon from icon_svg. fontTools is imported only where the logotype needs it, so that
+script can import this file without it.
 """
 import os
 import re
@@ -28,39 +41,41 @@ GREEN, LIGHT = "#0F6E56", "#5DCAA5"          # Folderhand's own: the app icon's 
 ON_DARK = {GREEN: LIGHT, LIGHT: PAPER}       # the mark on a dark ground: the hand and folder light green, the cuff paper
 SIZE, TRACK = 48, -1.4                       # the logotype: 48 units, letter-spacing -1.4
 MARK_H, GAP = 1.8, 0.45                      # in the logo: the mark's height and the gap after it, in capitals' heights
-TILE, RADIUS, MARK_W = (64, 960), 200, 0.66  # the app icon on a 1024 canvas: macOS's tile, its corner; the mark's width in it
+TILE, RADIUS, ICON_H = (64, 960), 200, 0.86  # the app icon on a 1024 canvas: macOS's tile, its corner; the drawing's height
 
 
-def mark_layers():
-    """mark/traced.svg: its width and height, and its layers as (transform, colour, path)."""
-    svg = open(os.path.join(HERE, "mark", "traced.svg")).read()
+def mark_layers(trace="mark"):
+    """TRACE/traced.svg (mark: the logo's mark, icon: the app icon's drawing): its width and height, and its layers as
+    (transform, colour, path)."""
+    svg = open(os.path.join(HERE, trace, "traced.svg")).read()
     w, h = (float(v) for v in re.search(r'viewBox="0 0 (\S+) (\S+)"', svg).groups())
     return w, h, re.findall(r'<g transform="([^"]*)"><path fill="(#[0-9A-Fa-f]{6})" d="([^"]*)"/></g>', svg)
 
 
-def mark(x, y, height, colours=None):
-    """The mark with its top-left corner at x, y and the given height, each layer's colour through COLOURS (a traced
-    colour to the one wanted). One group per layer, its whole transform on it, as the brand kit's reader wants."""
-    w, h, layers = mark_layers()
+def mark(x, y, height, colours=None, trace="mark"):
+    """The mark (or another TRACE) with its top-left corner at x, y and the given height, each layer's colour through
+    COLOURS (a traced colour to the one wanted). One group per layer, its whole transform on it, as the brand kit's
+    reader wants."""
+    w, h, layers = mark_layers(trace)
     s, colours = height / h, colours or {}
     return "".join(f'<g transform="translate({x:.2f} {y:.2f}) scale({s:.6f}) {t}"><path fill="{colours.get(c, c)}" d="{d}"/></g>'
                    for t, c, d in layers)
 
 
-def mark_width(height):
-    w, h, _ = mark_layers()
+def mark_width(height, trace="mark"):
+    w, h, _ = mark_layers(trace)
     return w * height / h
 
 
 def icon_svg(size=1024):
-    """The app icon: the mark on the green tile, the folder and hand in paper, the cuff light. The tile keeps macOS's
-    rounded shape (the system expects it)."""
-    (a, b), (w, h, _) = TILE, mark_layers()
-    mh = MARK_W * (b - a) * h / w
-    x, y = 512 - MARK_W * (b - a) / 2, 512 - mh / 2
+    """The app icon: the box in a hand (icon/traced.svg) on the green tile, ICON_H of the tile high and set in its lower
+    right corner, so the hand runs off the tile there as in the picture it is traced from. The tile keeps macOS's
+    rounded shape (the system expects it) and clips the drawing."""
+    (a, b), h = TILE, ICON_H * (TILE[1] - TILE[0])
+    tile = f'x="{a}" y="{a}" width="{b - a}" height="{b - a}" rx="{RADIUS}"'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="{size}" height="{size}"><title>{NAME}</title>'
-            f'<rect x="{a}" y="{a}" width="{b - a}" height="{b - a}" rx="{RADIUS}" fill="{GREEN}"/>'
-            f'{mark(x, y, mh, {GREEN: PAPER})}</svg>\n')
+            f'<defs><clipPath id="tile"><rect {tile}/></clipPath></defs><rect {tile} fill="{GREEN}"/>'
+            f'<g clip-path="url(#tile)">{mark(b - mark_width(h, "icon"), b - h, h, trace="icon")}</g></svg>\n')
 
 
 def logotype(text):
