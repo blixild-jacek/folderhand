@@ -146,13 +146,21 @@ and ask for a small program that does it.</div>
 
 <h2><span class="n">3</span>Share the work</h2>
 <p>The folder you work in holds the work: your files, what the agent made and the conversations. Share it through
-iCloud Drive, Dropbox, Google Drive or OneDrive, or send it as a zip (in Finder: right-click it, Compress): @TITLE@
-goes with it. Each person double-clicks @TITLE@ in their copy, with their own @AI_NAME@ key, and picks up where the
-last one left off. A copy of the @TITLE@ folder that you put into <i>another</i> project asks "Start fresh here?"
-before it starts; moving or renaming the folder asks nothing.</p>
-<p>One of you at a time: if someone else has the folder open, the agent tells you who, and asks before it starts.</p>
-<figure><img src="img/in-use.png" alt="The agent saying a colleague has had the folder open for half an hour, and asking whether to open it anyway.">
-</figure>
+iCloud Drive, Dropbox, Google Drive or OneDrive, or send it as a zip (on a Mac, in Finder: right-click it, Compress; on
+Windows, in File Explorer: right-click it, Compress to, ZIP File). @TITLE@ goes with it, and works on the next
+person's Mac or PC alike.</p>
+<p>Each person double-clicks @TITLE@ in their copy and picks up where the last one left off. The first time on their
+computer goes as in step&nbsp;1: they sign in with their own account or key, which stays on that computer, never in
+the folder.</p>
+<p>A copy of the @TITLE@ folder that you put into <i>another</i> folder of files asks first: it says where it was last
+used, and asks <i>Start fresh here?</i> A copy brings no conversations or rules along; they stay with the folder they
+belong to. Moving or renaming the folder asks nothing.</p>
+<figure class="browser"><img src="../decks/img/copy-asks.png" alt="The first-start page: This copy was last used in ~/Documents/Office. Start fresh here? with Start fresh here and Cancel.">
+<figcaption>A copy in another folder: <b>Start fresh here</b>, or <b>Cancel</b> to leave it as it is.</figcaption></figure>
+<p>One of you at a time: if someone else has the folder open, a window says who and since when (for example,
+<i>tom@toms-macbook-air has had this folder open since 30 Nov at 10:09</i>) and asks before it opens. Press
+<b>Cancel</b>, or <b>Open anyway</b> if you know they've finished: two people working at once overwrite each other's
+conversations.</p>
 <div class="note"><b>Worth knowing:</b> your conversations travel with the folder, and so does anything the agent read
 from your files while you talked. Pass the folder only to people who may see that.</div>
 
@@ -264,6 +272,9 @@ starts.</p>
 <figcaption>"Total the orders in orders.csv for each customer and save the totals to totals.csv."</figcaption></figure>
 <p>To stop, press <kbd>Control</kbd> <kbd>C</kbd> in Terminal. Your conversation is saved in the folder. Next time, run
 <code>zsh</code> + the start file again; <code>zsh … start -c</code> carries on with the last conversation.</p>
+<p>If someone else has the folder open, it asks here, in the window:</p>
+<figure><img src="img/in-use.png" alt="Terminal: a colleague has had this folder open since 30 Nov at 10:09. Open it anyway? Two people working at once overwrite each other's conversations. [y/N]">
+</figure>
 
 <h2>All the commands</h2>
 <table>
