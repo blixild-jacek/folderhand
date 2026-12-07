@@ -165,34 +165,35 @@ conversations.</p>
 from your files while you talked. Pass the folder only to people who may see that.</div>
 
 <h2><span class="n">4</span>Let it work while you're away</h2>
-<p>Press <b>Rules</b> in the bar. On the rules page, say when a job runs (when a file arrives in a folder, or at set
-times) and what to do, in plain words; read it back as @TITLE@ understood it, and press <b>Run these rules</b>. They run
-while @TITLE@ is open on your Mac, even with its tabs closed, and the bar says <b>Rules on</b>.</p>
-<figure class="browser"><img src="../decks/img/rules-waiting.png" alt="The rules page: a rule for new files in inbox, as understood, waiting for a yes.">
-<figcaption>A rule written on the rules page, waiting for your yes.</figcaption></figure>
+<p>Press <b>Rules</b> in the bar. Under <b>Add a rule</b>, choose when a job runs (a file added to a folder, a file
+changed in it, every few minutes or hours, or every day, weekday or Monday at a set time), say what to do in plain
+words, and press <b>Add rule</b>.</p>
+<figure class="browser"><img src="../decks/img/rules-add.png" alt="Add a rule: When a file is added to the folder inbox, and what to do: read the new file and write a short summary of it to summaries/.">
+<figcaption>A rule for new files in <code>inbox/</code>: each one gets a short summary in <code>summaries/</code>.</figcaption></figure>
+<p>Nothing runs yet. Read the rules back at the top of the page, as @TITLE@ understood them, and press <b>Run these
+rules on this computer</b>. They run while @TITLE@ is open on your computer, even with its tabs closed, and the bar
+says <b>Rules on</b>. <b>Pause</b> on the rules page, or Stop in the bar, stops them.</p>
+<figure class="browser"><img src="../decks/img/rules-waiting.png" alt="The rules page: the rule for new files in inbox, as understood, waiting for your yes, and the button Run these rules on this computer.">
+<figcaption>The rule as @TITLE@ understood it, waiting for your yes.</figcaption></figure>
+<p>Each run shows as a notice on your computer and is listed under <b>Latest runs</b> on the rules page, with what it
+did; it is also written down in <code>.@NAME@/runs</code> in your folder.</p>
 <p>The rules live in a file named <code>RULES.md</code> in your folder, one rule a heading, with what to do under it.
-You can also write it yourself (or edit it on the rules page, under RULES.md as text):</p>
+You can also write it yourself, or edit it on the rules page under <b>RULES.md as text</b>:</p>
 <pre><code># Rules for this folder
 
 ## When a file is added to inbox/
-Read the new file and write a short summary of it to summaries/, named like the file. If it asks us to do
-something, list what and by when at the end of the summary.
+Read the new file and write a short summary of it to summaries/,
+named like the file. If it asks us to do something, list what and
+by when at the end of the summary.
 
 ## Every weekday at 08:00
-Look at what changed in this folder since yesterday and update NEWS.md with a few lines about it.</code></pre>
+Look at what changed in this folder since yesterday and update
+NEWS.md with a few lines about it.</code></pre>
 <p>Other starts you can use: <code>When a file changes in orders/</code>, <code>Every 2 hours</code>,
 <code>Every Monday at 09:00</code>. Add <code>Sites: example.com</code> for websites the agent may use while you're away,
 and <code>Limit: 40 runs a day</code> if you want a cap.</p>
-<p>From Terminal instead: start the agent with <code>watch</code> at the end: <code>zsh</code>, the start file, a space,
-<code>watch</code>. It shows the rules as it understood them, and runs nothing until you type <code>yes</code>.</p>
-<figure><img src="img/watch-rules.png" alt="The watching agent listing the rules it understood and asking to type yes.">
-</figure>
-<p>From then on it keeps an eye on the folder as long as the window stays open. Here a supplier's letter was dropped
-into <code>inbox/</code>, and a summary with the deadline appeared in <code>summaries/</code>:</p>
-<figure><img src="img/watch-run.png" alt="The watching agent noticing the new file in inbox and finishing the summary.">
-</figure>
-<p>Each run is written down in <code>.@NAME@/runs</code> and shows as a Mac notification. If anyone changes
-RULES.md, the rules wait until you say yes again, so nobody can quietly add work that runs on your Mac and your key.</p>
+<p>Only you write the rules: @TITLE@ can read <code>RULES.md</code> but never change it. If anyone changes it, the
+rules wait until you say yes again, so nobody can quietly add work that runs on your computer and your account.</p>
 
 <h2><span class="n">5</span>Why it's safe to say yes</h2>
 <p>macOS itself keeps the agent, and every program it starts, inside a locked room. In there:</p>
@@ -274,6 +275,15 @@ starts.</p>
 <code>zsh</code> + the start file again; <code>zsh … start -c</code> carries on with the last conversation.</p>
 <p>If someone else has the folder open, it asks here, in the window:</p>
 <figure><img src="img/in-use.png" alt="Terminal: a colleague has had this folder open since 30 Nov at 10:09. Open it anyway? Two people working at once overwrite each other's conversations. [y/N]">
+</figure>
+<p>To run the folder's rules (<i>Let it work while you're away</i>) from Terminal, start it with <code>watch</code> at the end: <code>zsh</code>, the
+start file, a space, <code>watch</code>. It shows the rules as it understood them, and runs nothing until you type
+<code>yes</code>.</p>
+<figure><img src="img/watch-rules.png" alt="The watching agent listing the rules it understood and asking to type yes.">
+</figure>
+<p>From then on it keeps an eye on the folder as long as the window stays open. Here a supplier's letter was dropped
+into <code>inbox/</code>, and a summary with the deadline appeared in <code>summaries/</code>:</p>
+<figure><img src="img/watch-run.png" alt="The watching agent noticing the new file in inbox and finishing the summary.">
 </figure>
 
 <h2>All the commands</h2>
