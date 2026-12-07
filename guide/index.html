@@ -231,11 +231,16 @@ unanswered for two minutes, it counts as Deny.</p>
 <code>~/Library/Logs/@NAME@</code> on a Mac, <code>%LOCALAPPDATA%\@NAME@\logs</code> on Windows.</p>
 
 <h2>A newer version</h2>
-<p>New versions come out on GitHub, at github.com/blixild-jacek/folderhand under Releases. To update this folder, run
-in Terminal: <code>curl -fsSL https://github.com/blixild-jacek/folderhand/releases/latest/download/install.sh |
-FALLBACK_AGENT_FOLDER=</code>, then drag this folder into the window, then <code> zsh</code> and Return. It replaces
-only @TITLE@'s own part, keeps your files and conversations, and keeps the version it replaced:
-<code>start rollback</code> brings it back.</p>
+<p>New versions come out on GitHub, at <a href="https://github.com/blixild-jacek/folderhand/releases">github.com/blixild-jacek/folderhand</a>
+under Releases. To update, press <b>Stop</b> in the bar, download the new zip, and put its @TITLE@ folder in place of
+the old one. Your files, conversations and rules stay: they live in your folder, and your settings and key on your
+computer, not in the @TITLE@ folder. If your computer asks again before it opens the new version, answer as in
+step&nbsp;1.</p>
+<p>On a Mac, one line in Terminal does the same and keeps the version it replaced. Paste this, without pressing Return
+yet:</p>
+<pre><code>curl -fsSL https://github.com/blixild-jacek/folderhand/releases/latest/download/install.sh | FALLBACK_AGENT_FOLDER=</code></pre>
+<p>Then drag the @TITLE@ folder into the window, type <code>zsh</code> and press Return. To go back to the version
+before, run <code>zsh</code>, the start file, a space and <code>rollback</code>.</p>
 
 <h2>Start it from Terminal, on a Mac</h2>
 <p>If you like the Terminal, or your Mac won't open @TITLE@ the first time (it can say so when the folder came as a zip
