@@ -236,11 +236,11 @@ under Releases. To update, press <b>Stop</b> in the bar, download the new zip, a
 the old one. Your files, conversations and rules stay: they live in your folder, and your settings and key on your
 computer, not in the @TITLE@ folder. If your computer asks again before it opens the new version, answer as in
 step&nbsp;1.</p>
-<p>On a Mac, one line in Terminal does the same and keeps the version it replaced. Paste this, without pressing Return
-yet:</p>
-<pre><code>curl -fsSL https://github.com/blixild-jacek/folderhand/releases/latest/download/install.sh | FALLBACK_AGENT_FOLDER=</code></pre>
-<p>Then drag the @TITLE@ folder into the window, type <code>zsh</code> and press Return. To go back to the version
-before, run <code>zsh</code>, the start file, a space and <code>rollback</code>.</p>
+<p>On a Mac, one line in Terminal does the same and keeps the version it replaced. First go to your folder, the one
+@TITLE@ sits in: type <code>cd</code> and a space, drag the folder into the window, and press Return. Then paste this
+and press Return:</p>
+<pre><code>curl -fsSL https://github.com/blixild-jacek/folderhand/releases/latest/download/install.sh | zsh</code></pre>
+<p>To go back to the version before, run <code>zsh</code>, the start file, a space and <code>rollback</code>.</p>
 
 <h2>Start it from Terminal, on a Mac</h2>
 <p>If you like the Terminal, or your Mac won't open @TITLE@ the first time (it can say so when the folder came as a zip
@@ -261,15 +261,13 @@ from the @TITLE@ folder into the window, and press Return.</p>
   of your own that speaks the OpenAI API (its address, and its key only if it asks for one). Answer <code>n</code> to
   use @AI_NAME@ alone.</li>
 </ul>
-<p>Then paste your @AI_NAME@ key and press Return (another service's key is asked as you turn that service on, and
-the models on this Mac need none). Nothing shows as you paste: that's on purpose. The agent checks the
-key with its service and keeps it in your Mac's Keychain, never in the folder, so the folder can travel without it.</p>
+<p>Then paste your @AI_NAME@ key (at @AI_SITE@: sign in, then Copy API key) and press Return (another service's key is
+asked as you turn that service on, and the models on this Mac need none). Nothing shows as you paste: that's on
+purpose. The agent checks the key with its service and keeps it in your Mac's Keychain, never in the folder, so the folder can travel without it.</p>
 <figure><img src="img/key-accepted.png" alt="The first start: the model list, the console, browser and web search questions answered, then the @AI_NAME@ key pasted (nothing shows) and accepted.">
 <figcaption>The key was pasted after "Your @AI_NAME@ key". Nothing shows, and the next line says it works.</figcaption></figure>
-<p>Last, it runs a quick safety check of about 20 seconds (more in <i>Why it's safe to say yes</i>). Then it
-starts.</p>
-<figure><img src="img/checking.png" alt="Terminal after the start: the sandbox check passed and the browser view's address.">
-</figure>
+<p>Last, it runs a quick safety check of about 20 seconds (more in <i>Why it's safe to say yes</i>). Then it starts,
+and the browser view, if you chose it, opens in a tab.</p>
 <p>In the console, type what you need and press Return:</p>
 <figure><img src="img/console.png" alt="The agent in Terminal, answering with the three decisions from meeting-notes.txt.">
 <figcaption>The console: the agent read meeting-notes.txt and answered.</figcaption></figure>
