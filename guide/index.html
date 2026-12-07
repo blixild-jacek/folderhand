@@ -118,55 +118,33 @@ saved, Rules, Settings, Undo last task, and Stop. With no tab open for 30 minute
 you can open and read, and the full record in the hidden <code>.@NAME@</code> folder. Double-click @TITLE@ again and
 it opens your folder on your last conversation.</p>
 
-<h2><span class="n">2</span>Or start it from Terminal</h2>
-<p>If you like the Terminal, or your Mac won't open @TITLE@ the first time (it can say so when the folder came as a zip
-from someone; after one start from the Terminal, the double-click works): open the Terminal app (press <kbd>⌘</kbd>
-<kbd>Space</kbd>, type <i>Terminal</i> and press Return), type <code>zsh</code> and a space, drag the <b>start</b> file
-from the @TITLE@ folder into the window, and press Return.</p>
-<figure><img src="img/start-command.png" alt="Terminal with the start command typed: zsh, a space and the path of the start file in the @TITLE@ folder.">
-<figcaption>Dragging the file types its full path for you.</figcaption></figure>
-<p>The first time on each Mac, it asks in the window how you want it. Press Return to keep the suggested answer.</p>
-<ul>
-  <li><b>Model:</b> the AI that does the thinking. With @AI_NAME@ it's Qwen3.8 27B: press Return.</li>
-  <li><b>Console:</b> the agent right in this Terminal window.</li>
-  <li><b>Browser:</b> the same agent in a browser tab, which is easier to read. You can have both.</li>
-  <li><b>Web search:</b> through @AI_NAME@, billed per search to your account. Answer <code>n</code> if you don't need it.</li>
-  <li><b>Local models:</b> models from Ollama or LM Studio, if one runs on your Mac. Answer <code>n</code> unless it
-  does; after a <code>y</code>, the next question offers the models on this Mac alone, with no key.</li>
-  <li><b>Other AI providers:</b> your own key for OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter, or a server
-  of your own that speaks the OpenAI API (its address, and its key only if it asks for one). Answer <code>n</code> to
-  use @AI_NAME@ alone.</li>
-</ul>
-<p>Then paste your @AI_NAME@ key and press Return (another service's key is asked as you turn that service on, and
-the models on this Mac need none). Nothing shows as you paste: that's on purpose. The agent checks the
-key with its service and keeps it in your Mac's Keychain, never in the folder, so the folder can travel without it.</p>
-<figure><img src="img/key-accepted.png" alt="The first start: the model list, the console, browser and web search questions answered, then the @AI_NAME@ key pasted (nothing shows) and accepted.">
-<figcaption>The key was pasted after "Your @AI_NAME@ key". Nothing shows, and the next line says it works.</figcaption></figure>
-<p>Last, it runs a quick safety check of about 20 seconds (more about the safety in step 6). Then it starts.</p>
-<figure><img src="img/checking.png" alt="Terminal after the start: the sandbox check passed and the browser view's address.">
-</figure>
-
-<h2><span class="n">3</span>Ask it for something</h2>
-<p>Type what you need, as you would to a colleague, and press Return. Your words go to @AI_NAME@'s model; the files
-stay in the folder, and the agent reads only what the task needs. Here we asked about the meeting notes that were in
-the folder:</p>
-<figure><img src="img/console.png" alt="The agent in Terminal, answering with the three decisions from meeting-notes.txt.">
-<figcaption>The console: the agent read meeting-notes.txt and answered.</figcaption></figure>
-<p>The browser tab shows the same conversation, because it's the same agent:</p>
-<figure class="browser"><img src="img/browser-view.png" alt="The same conversation in the browser view.">
-<figcaption>The browser view, at an address on your own Mac.</figcaption></figure>
-<p>It doesn't only answer. Ask it to make something, and the result lands in the folder, beside your files:</p>
-<figure><img src="img/console-file.png" alt="The agent totaling the orders per customer from orders.csv and saving totals.csv.">
-<figcaption>"Total the orders in orders.csv for each customer and save the totals to totals.csv."</figcaption></figure>
+<h2><span class="n">2</span>Ask it for something</h2>
+<p>Type what you need in the box at the bottom of the chat, as you would to a colleague, and press Return. Your words
+go to the AI model you chose; the files stay in the folder, and the agent reads only what the task needs. You see each
+step as it works: what it read, what it searched, what it ran. Here we asked about the meeting notes that were in the
+folder:</p>
+<figure class="browser"><img src="../decks/img/task-answer.png" alt="The chat: the request to read meeting-notes.txt and list what was decided, what the agent did (1 read, 2 searches), and the three decisions.">
+<figcaption>It looked for the file, read it and answered in three points, as asked.</figcaption></figure>
+<p>It doesn't only answer. Ask it to make something, and the result lands in your folder, beside your files:</p>
+<figure class="browser"><img src="../decks/img/file-made.png" alt="The chat: the request to total the orders in orders.csv for each customer, the agent writing totals.csv and HANDOFF.md, and the totals.">
+<figcaption>"Total the orders in orders.csv for each customer and save the totals to totals.csv." It wrote totals.csv
+and listed the totals.</figcaption></figure>
+<figure class="browser"><img src="../decks/img/files-after.png" alt="The files column at the right: totals.csv and HANDOFF.md beside the folder's other files.">
+<figcaption>The new files, in your folder's column at the right. Click one to open it in your computer's own
+app.</figcaption></figure>
 <p>After each task it also updates <code>HANDOFF.md</code>, a short note in the folder of what was asked, what was done
 and what's still open, so whoever opens the folder next knows where things stand.</p>
+<p>On Windows the chat is @TITLE@'s own, plainer one: each message is one task, and you see its steps and its answer
+the same way.</p>
+<p>If a task went wrong, press <b>Undo last task</b> in the bar. It shows what the task changed and made, and on your
+yes puts back the files it changed or removed, as they were. Nothing is deleted: what the task made moves to a folder
+named <code>Removed by undo</code>. Press it again for the task before.</p>
 <div class="tip"><b>Things to try:</b> turn a folder of photos into smaller copies for a website; clean up a messy
 spreadsheet and add monthly totals; read twenty PDFs and list the dates in them; describe a chore you do every Friday
 and ask for a small program that does it.</div>
-<p>To stop, press <kbd>Control</kbd> <kbd>C</kbd> in Terminal. Your conversation is saved in the folder. Next time, run
-<code>zsh</code> + the start file again; <code>zsh … start -c</code> carries on with the last conversation.</p>
+<p>To stop, press <b>Stop</b> in the bar. Your conversations are saved in the folder.</p>
 
-<h2><span class="n">4</span>Share the work</h2>
+<h2><span class="n">3</span>Share the work</h2>
 <p>The folder you work in holds the work: your files, what the agent made and the conversations. Share it through
 iCloud Drive, Dropbox, Google Drive or OneDrive, or send it as a zip (in Finder: right-click it, Compress): @TITLE@
 goes with it. Each person double-clicks @TITLE@ in their copy, with their own @AI_NAME@ key, and picks up where the
@@ -178,7 +156,7 @@ before it starts; moving or renaming the folder asks nothing.</p>
 <div class="note"><b>Worth knowing:</b> your conversations travel with the folder, and so does anything the agent read
 from your files while you talked. Pass the folder only to people who may see that.</div>
 
-<h2><span class="n">5</span>Let it work while you're away</h2>
+<h2><span class="n">4</span>Let it work while you're away</h2>
 <p>Press <b>Rules</b> in the bar. On the rules page, say when a job runs (when a file arrives in a folder, or at set
 times) and what to do, in plain words; read it back as @TITLE@ understood it, and press <b>Run these rules</b>. They run
 while @TITLE@ is open on your Mac, even with its tabs closed, and the bar says <b>Rules on</b>.</p>
@@ -208,7 +186,7 @@ into <code>inbox/</code>, and a summary with the deadline appeared in <code>summ
 <p>Each run is written down in <code>.@NAME@/runs</code> and shows as a Mac notification. If anyone changes
 RULES.md, the rules wait until you say yes again, so nobody can quietly add work that runs on your Mac and your key.</p>
 
-<h2><span class="n">6</span>Why it's safe to say yes</h2>
+<h2><span class="n">5</span>Why it's safe to say yes</h2>
 <p>macOS itself keeps the agent, and every program it starts, inside a locked room. In there:</p>
 <ul class="safe">
   <li><b>It can't delete or rename your files.</b> It can make new ones and change files, so keep copies of anything
@@ -247,6 +225,45 @@ in Terminal: <code>curl -fsSL https://github.com/blixild-jacek/folderhand/releas
 FALLBACK_AGENT_FOLDER=</code>, then drag this folder into the window, then <code> zsh</code> and Return. It replaces
 only @TITLE@'s own part, keeps your files and conversations, and keeps the version it replaced:
 <code>start rollback</code> brings it back.</p>
+
+<h2>Start it from Terminal, on a Mac</h2>
+<p>If you like the Terminal, or your Mac won't open @TITLE@ the first time (it can say so when the folder came as a zip
+from someone; after one start from the Terminal, the double-click works): open the Terminal app (press <kbd>⌘</kbd>
+<kbd>Space</kbd>, type <i>Terminal</i> and press Return), type <code>zsh</code> and a space, drag the <b>start</b> file
+from the @TITLE@ folder into the window, and press Return.</p>
+<figure><img src="img/start-command.png" alt="Terminal with the start command typed: zsh, a space and the path of the start file in the @TITLE@ folder.">
+<figcaption>Dragging the file types its full path for you.</figcaption></figure>
+<p>The first time on each Mac, it asks in the window how you want it. Press Return to keep the suggested answer.</p>
+<ul>
+  <li><b>Model:</b> the AI that does the thinking. With @AI_NAME@ it's Qwen3.8 27B: press Return.</li>
+  <li><b>Console:</b> the agent right in this Terminal window.</li>
+  <li><b>Browser:</b> the same agent in a browser tab, which is easier to read. You can have both.</li>
+  <li><b>Web search:</b> through @AI_NAME@, billed per search to your account. Answer <code>n</code> if you don't need it.</li>
+  <li><b>Local models:</b> models from Ollama or LM Studio, if one runs on your Mac. Answer <code>n</code> unless it
+  does; after a <code>y</code>, the next question offers the models on this Mac alone, with no key.</li>
+  <li><b>Other AI providers:</b> your own key for OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter, or a server
+  of your own that speaks the OpenAI API (its address, and its key only if it asks for one). Answer <code>n</code> to
+  use @AI_NAME@ alone.</li>
+</ul>
+<p>Then paste your @AI_NAME@ key and press Return (another service's key is asked as you turn that service on, and
+the models on this Mac need none). Nothing shows as you paste: that's on purpose. The agent checks the
+key with its service and keeps it in your Mac's Keychain, never in the folder, so the folder can travel without it.</p>
+<figure><img src="img/key-accepted.png" alt="The first start: the model list, the console, browser and web search questions answered, then the @AI_NAME@ key pasted (nothing shows) and accepted.">
+<figcaption>The key was pasted after "Your @AI_NAME@ key". Nothing shows, and the next line says it works.</figcaption></figure>
+<p>Last, it runs a quick safety check of about 20 seconds (more in <i>Why it's safe to say yes</i>). Then it
+starts.</p>
+<figure><img src="img/checking.png" alt="Terminal after the start: the sandbox check passed and the browser view's address.">
+</figure>
+<p>In the console, type what you need and press Return:</p>
+<figure><img src="img/console.png" alt="The agent in Terminal, answering with the three decisions from meeting-notes.txt.">
+<figcaption>The console: the agent read meeting-notes.txt and answered.</figcaption></figure>
+<p>The browser tab shows the same conversation, because it's the same agent:</p>
+<figure class="browser"><img src="img/browser-view.png" alt="The same conversation in the browser view.">
+<figcaption>The browser view, at an address on your own Mac.</figcaption></figure>
+<figure><img src="img/console-file.png" alt="The agent totaling the orders per customer from orders.csv and saving totals.csv.">
+<figcaption>"Total the orders in orders.csv for each customer and save the totals to totals.csv."</figcaption></figure>
+<p>To stop, press <kbd>Control</kbd> <kbd>C</kbd> in Terminal. Your conversation is saved in the folder. Next time, run
+<code>zsh</code> + the start file again; <code>zsh … start -c</code> carries on with the last conversation.</p>
 
 <h2>All the commands</h2>
 <table>
