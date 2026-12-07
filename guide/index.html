@@ -73,46 +73,176 @@
 
 <img class="logo light" src="logo.svg" alt="@TITLE@"><img class="logo dark" src="logo-dark.svg" alt="@TITLE@">
 <h1>Getting started with @TITLE@</h1>
-<p class="lede">An AI helper for a folder of your files. Put @TITLE@ in the folder and say what you need; it reads your
+<p class="lede">An AI agent for a folder of your files. Put @TITLE@ in the folder and say what you need; it reads your
 files, writes new ones, runs small programs and keeps going until the job is done. Five minutes from here, it's working
 for you.</p>
 
 <div class="need">
-  <div><b>A Mac</b>with an Apple chip or an Intel processor.</div>
-  <div><b>An AI model</b>a <a href="https://@AI_SITE@">@AI_NAME@</a> account (you sign in from the first-start page),
-  your own key for another AI service, a server of your own, or a model in Ollama or LM Studio on this Mac.</div>
-  <div><b>A folder of your files</b>on this Mac, the one you want help with. @TITLE@ goes inside it and works
-  only there.</div>
+  <div><b>Your computer</b>A Mac with an Apple chip or an Intel processor, or a PC with Windows 11, version 25H2 or
+  newer.</div>
+  <div><b>An AI model</b>A <a href="https://@AI_SITE@">@AI_NAME@</a> account (you sign in from the first-start page),
+  your own key for another AI service, a server of your own, or a model in Ollama or LM Studio on your computer.</div>
+  <div><b>A folder of your files</b>The folder on your computer that you want help with. @TITLE@ goes inside it and
+  works only there.</div>
 </div>
 
 <h2><span class="n">1</span>Double-click @TITLE@</h2>
-<p>Put the @TITLE@ folder inside the folder you want help with (not your Desktop, Documents or Downloads folder
-itself: use a folder inside one), and double-click <b>@TITLE@</b> in it. It opens in your browser. Nothing gets installed on your Mac: everything
-the agent needs is already inside the folder.</p>
-<p>The first time on each Mac, a page asks how you want it. First the AI service: @AI_NAME@; <b>Your own server</b>,
-the address of a server of yours that speaks the OpenAI API (like <code>192.168.1.40:8000</code>), and its key only if it
-asks for one; or, under <i>Other AI services</i>, the models on this Mac from Ollama or LM Studio, with no key and no
-account, or your own key for OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter. Then the model (the AI
-that does the thinking; with @AI_NAME@ it's Qwen3.8 27B), and web search through @AI_NAME@, billed per search to your
-account (leave it off if you don't need it). With @AI_NAME@, press <b>Continue with Google</b> (or GitHub): you pick
-your account on Google's page and are back in @TITLE@, which gets a key of its own, named for it and your Mac, and
-starts. Have a key already? Choose <i>I have a key already</i> and
-paste it; another AI service asks for your key with it. @TITLE@ checks the key with its service and keeps it in your
-Mac's Keychain, never in a folder. Whichever model you choose needs a context of 32k or more.</p>
+<p>Unzip @TITLE@ and put the @TITLE@ folder inside the folder you want help with (not your Desktop, Documents or
+Downloads folder itself: use a folder inside one). Then double-click <b>@TITLE@</b> in it on a Mac, or
+<b>@TITLE@.cmd</b> on Windows. It opens in your browser. Nothing gets installed on your computer: everything the agent
+needs is already inside the folder.</p>
+<p>The first time on Windows, Windows may say it protected your PC from a file from the internet: choose <i>More
+info</i>, then <i>Run anyway</i> (or <i>Run</i>, in the Open File - Security Warning box). To skip that question,
+right-click the zip before you unzip it, choose <i>Properties</i> and tick <i>Unblock</i>. If your Mac won't open
+@TITLE@ the first time, start it once from Terminal (at the end of this guide).</p>
+<p>The first time on each computer, a page asks how you want it. First the AI service: @AI_NAME@; <b>Your own
+server</b>, the address of a server of yours that speaks the OpenAI API (like <code>192.168.1.40:8000</code>), and its
+key only if it asks for one; or, under <i>Other AI services</i>, the models on your computer from Ollama or LM Studio,
+with no key and no account, or your own key for OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter. Then the model
+(the AI that does the thinking; with @AI_NAME@ it's Qwen3.8 27B), and web search through @AI_NAME@, billed per search
+to your account (leave it off if you don't need it).</p>
+<p>With @AI_NAME@, press <b>Continue with Google</b> (or GitHub): you pick your account on Google's page and are back in
+@TITLE@, which gets a key of its own, named for it and your computer, and starts. Have a key already? Choose <i>I have
+a key already</i> and paste it; another AI service asks for your key with it. @TITLE@ checks the key with its service
+and keeps it in your Mac's Keychain or Windows' Credential Manager, never in a folder. Whichever model you choose needs
+a context of 32k or more.</p>
 <figure class="browser"><img src="../decks/img/setup-filled.png" alt="The first-start page in the browser: Welcome to @TITLE@, the model list, the key field and Start.">
-<figcaption>The first start on a Mac with <i>I have a key already</i> chosen: choose a model, paste your key, press
-Start. A folder in iCloud Drive or Dropbox shares the work (step 4).</figcaption></figure>
-<p>Then it runs a quick safety check of about 20 seconds (more about the safety in step 6), and opens.</p>
+<figcaption>The first-start page with <i>I have a key already</i> chosen: choose a model, paste your key, press Start.
+It looks much the same on Windows.</figcaption></figure>
+<p>Then it runs a quick safety check of about 20 seconds (more in <i>Why it's safe to say yes</i>), and opens.</p>
 <figure class="browser"><img src="../decks/img/view.png" alt="@TITLE@ in the browser: your conversations at the left, the chat in the middle, your folder's files at the right, and the bar along the top.">
 <figcaption>Three columns: your conversations in this folder, the chat, and your folder's files, which open in your
-Mac's own apps when you click them. The bar along the top: your folder's name, when the
-conversations were last saved, Rules, and Stop. With no tab open for 30 minutes, and no rules on, it stops by
-itself.</figcaption></figure>
-<p>Your conversations save themselves in your folder every half minute: a page for each in <code>Conversations</code>,
-which you can open and read, and the full record in the hidden <code>.@NAME@</code> folder. Double-click @TITLE@ again
-and it opens your folder on your last conversation, or the same page if it's still running.</p>
+computer's own apps when you click them. The bar along the top: your folder's name, when the conversations were last
+saved, Rules, Settings, Undo last task, and Stop. With no tab open for 30 minutes, and no rules on, it stops by itself.</figcaption></figure>
+<p>Your conversations save themselves in your folder as you work: a page for each in <code>Conversations</code>, which
+you can open and read, and the full record in the hidden <code>.@NAME@</code> folder. Double-click @TITLE@ again and
+it opens your folder on your last conversation.</p>
 
-<h2><span class="n">2</span>Or start it from Terminal</h2>
+<h2><span class="n">2</span>Ask it for something</h2>
+<p>Type what you need in the box at the bottom of the chat, as you would to a colleague, and press Return. Your words
+go to the AI model you chose; the files stay in the folder, and the agent reads only what the task needs. You see each
+step as it works: what it read, what it searched, what it ran. Here we asked about the meeting notes that were in the
+folder:</p>
+<figure class="browser"><img src="../decks/img/task-answer.png" alt="The chat: the request to read meeting-notes.txt and list what was decided, what the agent did (1 read, 2 searches), and the three decisions.">
+<figcaption>It looked for the file, read it and answered in three points, as asked.</figcaption></figure>
+<p>It doesn't only answer. Ask it to make something, and the result lands in your folder, beside your files:</p>
+<figure class="browser"><img src="../decks/img/file-made.png" alt="The chat: the request to total the orders in orders.csv for each customer, the agent writing totals.csv and HANDOFF.md, and the totals.">
+<figcaption>"Total the orders in orders.csv for each customer and save the totals to totals.csv." It wrote totals.csv
+and listed the totals.</figcaption></figure>
+<figure class="browser"><img src="../decks/img/files-after.png" alt="The files column at the right: totals.csv and HANDOFF.md beside the folder's other files.">
+<figcaption>The new files, in your folder's column at the right. Click one to open it in your computer's own
+app.</figcaption></figure>
+<p>After each task it also updates <code>HANDOFF.md</code>, a short note in the folder of what was asked, what was done
+and what's still open, so whoever opens the folder next knows where things stand.</p>
+<p>On Windows the chat is @TITLE@'s own, plainer one: each message is one task, and you see its steps and its answer
+the same way.</p>
+<p>If a task went wrong, press <b>Undo last task</b> in the bar. It shows what the task changed and made, and on your
+yes puts back the files it changed or removed, as they were. Nothing is deleted: what the task made moves to a folder
+named <code>Removed by undo</code>. Press it again for the task before.</p>
+<div class="tip"><b>Things to try:</b> turn a folder of photos into smaller copies for a website; clean up a messy
+spreadsheet and add monthly totals; read twenty PDFs and list the dates in them; describe a chore you do every Friday
+and ask for a small program that does it.</div>
+<p>To stop, press <b>Stop</b> in the bar. Your conversations are saved in the folder.</p>
+
+<h2><span class="n">3</span>Share the work</h2>
+<p>The folder you work in holds the work: your files, what the agent made and the conversations. Share it through
+iCloud Drive, Dropbox, Google Drive or OneDrive, or send it as a zip (on a Mac, in Finder: right-click it, Compress; on
+Windows, in File Explorer: right-click it, Compress to, ZIP File). @TITLE@ goes with it, and works on the next
+person's Mac or PC alike.</p>
+<p>Each person double-clicks @TITLE@ in their copy and picks up where the last one left off. The first time on their
+computer goes as in step&nbsp;1: they sign in with their own account or key, which stays on that computer, never in
+the folder.</p>
+<p>A copy of the @TITLE@ folder that you put into <i>another</i> folder of files asks first: it says where it was last
+used, and asks <i>Start fresh here?</i> A copy brings no conversations or rules along; they stay with the folder they
+belong to. Moving or renaming the folder asks nothing.</p>
+<figure class="browser"><img src="../decks/img/copy-asks.png" alt="The first-start page: This copy was last used in ~/Documents/Office. Start fresh here? with Start fresh here and Cancel.">
+<figcaption>A copy in another folder: <b>Start fresh here</b>, or <b>Cancel</b> to leave it as it is.</figcaption></figure>
+<p>One of you at a time: if someone else has the folder open, a window says who and since when (for example,
+<i>tom@toms-macbook-air has had this folder open since 30 Nov at 10:09</i>) and asks before it opens. Press
+<b>Cancel</b>, or <b>Open anyway</b> if you know they've finished: two people working at once overwrite each other's
+conversations.</p>
+<div class="note"><b>Worth knowing:</b> your conversations travel with the folder, and so does anything the agent read
+from your files while you talked. Pass the folder only to people who may see that.</div>
+
+<h2><span class="n">4</span>Let it work while you're away</h2>
+<p>Press <b>Rules</b> in the bar. Under <b>Add a rule</b>, choose when a job runs (a file added to a folder, a file
+changed in it, every few minutes or hours, or every day, weekday or Monday at a set time), say what to do in plain
+words, and press <b>Add rule</b>.</p>
+<figure class="browser"><img src="../decks/img/rules-add.png" alt="Add a rule: When a file is added to the folder inbox, and what to do: read the new file and write a short summary of it to summaries/.">
+<figcaption>A rule for new files in <code>inbox/</code>: each one gets a short summary in <code>summaries/</code>.</figcaption></figure>
+<p>Nothing runs yet. Read the rules back at the top of the page, as @TITLE@ understood them, and press <b>Run these
+rules on this computer</b>. They run while @TITLE@ is open on your computer, even with its tabs closed, and the bar
+says <b>Rules on</b>. <b>Pause</b> on the rules page, or Stop in the bar, stops them.</p>
+<figure class="browser"><img src="../decks/img/rules-waiting.png" alt="The rules page: the rule for new files in inbox, as understood, waiting for your yes, and the button Run these rules on this computer.">
+<figcaption>The rule as @TITLE@ understood it, waiting for your yes.</figcaption></figure>
+<p>Each run shows as a notice on your computer and is listed under <b>Latest runs</b> on the rules page, with what it
+did; it is also written down in <code>.@NAME@/runs</code> in your folder.</p>
+<p>The rules live in a file named <code>RULES.md</code> in your folder, one rule a heading, with what to do under it.
+You can also write it yourself, or edit it on the rules page under <b>RULES.md as text</b>:</p>
+<pre><code># Rules for this folder
+
+## When a file is added to inbox/
+Read the new file and write a short summary of it to summaries/,
+named like the file. If it asks us to do something, list what and
+by when at the end of the summary.
+
+## Every weekday at 08:00
+Look at what changed in this folder since yesterday and update
+NEWS.md with a few lines about it.</code></pre>
+<p>Other starts you can use: <code>When a file changes in orders/</code>, <code>Every 2 hours</code>,
+<code>Every Monday at 09:00</code>. Add <code>Sites: example.com</code> for websites the agent may use while you're away,
+and <code>Limit: 40 runs a day</code> if you want a cap.</p>
+<p>Only you write the rules: @TITLE@ can read <code>RULES.md</code> but never change it. If anyone changes it, the
+rules wait until you say yes again, so nobody can quietly add work that runs on your computer and your account.</p>
+
+<h2><span class="n">5</span>Why it's safe to say yes</h2>
+<p>Your computer itself keeps the agent, and every program it starts, inside a locked room: macOS's own sandbox on a
+Mac, Windows' own process isolation on a PC. In there:</p>
+<ul class="safe">
+  <li><b>On a Mac, it can't delete or rename your files.</b> It can make new ones and change files, so keep copies of
+  anything precious, as you would anyway. On Windows it can delete or rename a file too; <b>Undo last task</b> puts it
+  back.</li>
+  <li><b>It can't reach the internet on its own.</b> It talks to @AI_NAME@. Any other website pops up a question on
+  your screen first. The question names the site and the program on your computer that's asking. Then it says, in the
+  agent's own words, what it wants there and why, with the command it's running and the request of yours it's working
+  on. If the agent gave no reason, the question says that too. Deny it, allow it once, or allow it while the agent
+  runs.</li>
+  <li><b>It never holds your key.</b> The key is added on the way out, outside the locked room.</li>
+  <li><b>It can't change its own rules</b> or its tools. On a Mac it also can't change your RULES.md or plant a file
+  that runs when someone double-clicks it. On Windows it can: a changed RULES.md still waits for your yes before it
+  runs, and don't double-click a <code>.cmd</code> or <code>.bat</code> file in the folder that you didn't put
+  there.</li>
+  <li><b>It's checked before it starts.</b> The 20-second check you saw tests these locks on your computer every time
+  the agent's rules change.</li>
+</ul>
+<p>Here is the question from a real conversation, where we asked for the title of a web page. This is the question
+the agent can't answer for you:</p>
+<div class="dialog" role="img" aria-label="The question the agent asks before it reaches another website.">
+  <div class="head"><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><path d="M17 2 L32 28 H2 Z" fill="#f5c400" stroke="#c99a00" stroke-width="1.5" stroke-linejoin="round"/><rect x="15.6" y="10" width="2.8" height="10" rx="1.2" fill="#1d1d1d"/><circle cx="17" cy="23.6" r="1.6" fill="#1d1d1d"/></svg>@TITLE@: network</div>
+  <p>@TITLE@ wants to connect to:</p>
+  <p class="site">example.com:443</p>
+  <p><span class="k">Asked by:</span> opencode, the program the agent runs in<br><span class="k">The agent says:</span> I'll open example.com to read its home page title, since you asked me to check it.<br><span class="k">It is running:</span> webfetch: https://example.com<br><span class="k">Your request:</span> What is the title of the home page at example.com?</p>
+  <p>Allow it only if this fits what you asked.</p>
+  <div class="buttons"><span class="default">Deny</span><span>Allow once</span><span>Allow this session</span></div>
+</div>
+<p>That is how it looks on a Mac. On Windows it's a small window of its own, with the same words and buttons. Left
+unanswered for two minutes, it counts as Deny.</p>
+<p>Everything it sent to @AI_NAME@ and got back is kept in a log on your computer, out of the agent's reach:
+<code>~/Library/Logs/@NAME@</code> on a Mac, <code>%LOCALAPPDATA%\@NAME@\logs</code> on Windows.</p>
+
+<h2>A newer version</h2>
+<p>New versions come out on GitHub, at <a href="https://github.com/blixild-jacek/folderhand/releases">github.com/blixild-jacek/folderhand</a>
+under Releases. To update, press <b>Stop</b> in the bar, download the new zip, and put its @TITLE@ folder in place of
+the old one. Your files, conversations and rules stay: they live in your folder, and your settings and key on your
+computer, not in the @TITLE@ folder. If your computer asks again before it opens the new version, answer as in
+step&nbsp;1.</p>
+<p>On a Mac, one line in Terminal does the same and keeps the version it replaced. First go to your folder, the one
+@TITLE@ sits in: type <code>cd</code> and a space, drag the folder into the window, and press Return. Then paste this
+and press Return:</p>
+<pre><code>curl -fsSL https://github.com/blixild-jacek/folderhand/releases/latest/download/install.sh | zsh</code></pre>
+<p>To go back to the version before, run <code>zsh</code>, the start file, a space and <code>rollback</code>.</p>
+
+<h2>Start it from Terminal, on a Mac</h2>
 <p>If you like the Terminal, or your Mac won't open @TITLE@ the first time (it can say so when the folder came as a zip
 from someone; after one start from the Terminal, the double-click works): open the Terminal app (press <kbd>⌘</kbd>
 <kbd>Space</kbd>, type <i>Terminal</i> and press Return), type <code>zsh</code> and a space, drag the <b>start</b> file
@@ -131,128 +261,54 @@ from the @TITLE@ folder into the window, and press Return.</p>
   of your own that speaks the OpenAI API (its address, and its key only if it asks for one). Answer <code>n</code> to
   use @AI_NAME@ alone.</li>
 </ul>
-<p>Then paste your @AI_NAME@ key and press Return (another service's key is asked as you turn that service on, and
-the models on this Mac need none). Nothing shows as you paste: that's on purpose. The agent checks the
-key with its service and keeps it in your Mac's Keychain, never in the folder, so the folder can travel without it.</p>
+<p>Then paste your @AI_NAME@ key (at @AI_SITE@: sign in, then Copy API key) and press Return (another service's key is
+asked as you turn that service on, and the models on this Mac need none). Nothing shows as you paste: that's on
+purpose. The agent checks the key with its service and keeps it in your Mac's Keychain, never in the folder, so the folder can travel without it.</p>
 <figure><img src="img/key-accepted.png" alt="The first start: the model list, the console, browser and web search questions answered, then the @AI_NAME@ key pasted (nothing shows) and accepted.">
 <figcaption>The key was pasted after "Your @AI_NAME@ key". Nothing shows, and the next line says it works.</figcaption></figure>
-<p>Last, it runs a quick safety check of about 20 seconds (more about the safety in step 6). Then it starts.</p>
-<figure><img src="img/checking.png" alt="Terminal after the start: the sandbox check passed and the browser view's address.">
-</figure>
-
-<h2><span class="n">3</span>Ask it for something</h2>
-<p>Type what you need, as you would to a colleague, and press Return. Your words go to @AI_NAME@'s model; the files
-stay in the folder, and the agent reads only what the task needs. Here we asked about the meeting notes that were in
-the folder:</p>
+<p>Last, it runs a quick safety check of about 20 seconds (more in <i>Why it's safe to say yes</i>). Then it starts,
+and the browser view, if you chose it, opens in a tab.</p>
+<p>In the console, type what you need and press Return:</p>
 <figure><img src="img/console.png" alt="The agent in Terminal, answering with the three decisions from meeting-notes.txt.">
 <figcaption>The console: the agent read meeting-notes.txt and answered.</figcaption></figure>
 <p>The browser tab shows the same conversation, because it's the same agent:</p>
 <figure class="browser"><img src="img/browser-view.png" alt="The same conversation in the browser view.">
 <figcaption>The browser view, at an address on your own Mac.</figcaption></figure>
-<p>It doesn't only answer. Ask it to make something, and the result lands in the folder, beside your files:</p>
 <figure><img src="img/console-file.png" alt="The agent totaling the orders per customer from orders.csv and saving totals.csv.">
 <figcaption>"Total the orders in orders.csv for each customer and save the totals to totals.csv."</figcaption></figure>
-<p>After each task it also updates <code>HANDOFF.md</code>, a short note in the folder of what was asked, what was done
-and what's still open, so whoever opens the folder next knows where things stand.</p>
-<div class="tip"><b>Things to try:</b> turn a folder of photos into smaller copies for a website; clean up a messy
-spreadsheet and add monthly totals; read twenty PDFs and list the dates in them; describe a chore you do every Friday
-and ask for a small program that does it.</div>
 <p>To stop, press <kbd>Control</kbd> <kbd>C</kbd> in Terminal. Your conversation is saved in the folder. Next time, run
 <code>zsh</code> + the start file again; <code>zsh … start -c</code> carries on with the last conversation.</p>
-
-<h2><span class="n">4</span>Share the work</h2>
-<p>The folder you work in holds the work: your files, what the agent made and the conversations. Share it through
-iCloud Drive, Dropbox, Google Drive or OneDrive, or send it as a zip (in Finder: right-click it, Compress): @TITLE@
-goes with it. Each person double-clicks @TITLE@ in their copy, with their own @AI_NAME@ key, and picks up where the
-last one left off. A copy of the @TITLE@ folder that you put into <i>another</i> project asks "Start fresh here?"
-before it starts; moving or renaming the folder asks nothing.</p>
-<p>One of you at a time: if someone else has the folder open, the agent tells you who, and asks before it starts.</p>
-<figure><img src="img/in-use.png" alt="The agent saying a colleague has had the folder open for half an hour, and asking whether to open it anyway.">
+<p>When the agent wants another website, opencode, the program it runs in, asks first in the console, with the
+agent's reason above it. Allowed there, your Mac asks too (<i>Why it's safe to say yes</i>):</p>
+<figure><img src="img/console-web.png" alt="The agent saying it will open example.com to read the page title, and the question Permission required: WebFetch https://example.com, with Allow once, Allow always and Reject.">
+<figcaption>The agent's reason, then the first question, in the console.</figcaption></figure>
+<p>If someone else has the folder open, it asks here, in the window:</p>
+<figure><img src="img/in-use.png" alt="Terminal: a colleague has had this folder open since 30 Nov at 10:09. Open it anyway? Two people working at once overwrite each other's conversations. [y/N]">
 </figure>
-<div class="note"><b>Worth knowing:</b> your conversations travel with the folder, and so does anything the agent read
-from your files while you talked. Pass the folder only to people who may see that.</div>
-
-<h2><span class="n">5</span>Let it work while you're away</h2>
-<p>Press <b>Rules</b> in the bar. On the rules page, say when a job runs (when a file arrives in a folder, or at set
-times) and what to do, in plain words; read it back as @TITLE@ understood it, and press <b>Run these rules</b>. They run
-while @TITLE@ is open on your Mac, even with its tabs closed, and the bar says <b>Rules on</b>.</p>
-<figure class="browser"><img src="../decks/img/rules-waiting.png" alt="The rules page: a rule for new files in inbox, as understood, waiting for a yes.">
-<figcaption>A rule written on the rules page, waiting for your yes.</figcaption></figure>
-<p>The rules live in a file named <code>RULES.md</code> in your folder, one rule a heading, with what to do under it.
-You can also write it yourself (or edit it on the rules page, under RULES.md as text):</p>
-<pre><code># Rules for this folder
-
-## When a file is added to inbox/
-Read the new file and write a short summary of it to summaries/, named like the file. If it asks us to do
-something, list what and by when at the end of the summary.
-
-## Every weekday at 08:00
-Look at what changed in this folder since yesterday and update NEWS.md with a few lines about it.</code></pre>
-<p>Other starts you can use: <code>When a file changes in orders/</code>, <code>Every 2 hours</code>,
-<code>Every Monday at 09:00</code>. Add <code>Sites: example.com</code> for websites the agent may use while you're away,
-and <code>Limit: 40 runs a day</code> if you want a cap.</p>
-<p>From Terminal instead: start the agent with <code>watch</code> at the end: <code>zsh</code>, the start file, a space,
-<code>watch</code>. It shows the rules as it understood them, and runs nothing until you type <code>yes</code>.</p>
+<p>To run the folder's rules (<i>Let it work while you're away</i>) from Terminal, start it with <code>watch</code> at the end: <code>zsh</code>, the
+start file, a space, <code>watch</code>. It shows the rules as it understood them, and runs nothing until you type
+<code>yes</code>.</p>
 <figure><img src="img/watch-rules.png" alt="The watching agent listing the rules it understood and asking to type yes.">
 </figure>
 <p>From then on it keeps an eye on the folder as long as the window stays open. Here a supplier's letter was dropped
 into <code>inbox/</code>, and a summary with the deadline appeared in <code>summaries/</code>:</p>
 <figure><img src="img/watch-run.png" alt="The watching agent noticing the new file in inbox and finishing the summary.">
 </figure>
-<p>Each run is written down in <code>.@NAME@/runs</code> and shows as a Mac notification. If anyone changes
-RULES.md, the rules wait until you say yes again, so nobody can quietly add work that runs on your Mac and your key.</p>
 
-<h2><span class="n">6</span>Why it's safe to say yes</h2>
-<p>macOS itself keeps the agent, and every program it starts, inside a locked room. In there:</p>
-<ul class="safe">
-  <li><b>It can't delete or rename your files.</b> It can make new ones and change files, so keep copies of anything
-  precious, as you would anyway.</li>
-  <li><b>It can't reach the internet on its own.</b> It talks to @AI_NAME@. Any other website pops up a question on
-  your screen first. The question names the site and the program on your Mac that's asking. Then it says, in the
-  agent's own words, what it wants there and why, with the command it's running and the request of yours it's working
-  on. If the agent gave no reason, the question says that too. Deny it, allow it once, or allow it while the agent
-  runs.</li>
-  <li><b>It never holds your key.</b> The key is added on the way out, outside the locked room.</li>
-  <li><b>It can't change its own rules,</b> its tools, your RULES.md, or plant a file that runs when someone
-  double-clicks it.</li>
-  <li><b>It's checked before it starts.</b> The 20-second check you saw tests these locks on your Mac every time the
-  agent's rules change.</li>
-</ul>
-<p>Here is how it went in a real conversation, where we asked for the title of a web page. The agent first said why,
-and opencode, the program it runs in, asked in its own window:</p>
-<figure><img src="img/console-web.png" alt="The agent saying it will open example.com to read the page title, and the question Permission required: WebFetch https://example.com, with Allow once, Allow always and Reject.">
-<figcaption>The agent's reason, then the first question, in the console.</figcaption></figure>
-<p>Allowed there, your Mac asks too, with the same reason in it. This is the question the agent can't answer for
-you:</p>
-<div class="dialog" role="img" aria-label="The question the agent asks before it reaches another website.">
-  <div class="head"><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><path d="M17 2 L32 28 H2 Z" fill="#f5c400" stroke="#c99a00" stroke-width="1.5" stroke-linejoin="round"/><rect x="15.6" y="10" width="2.8" height="10" rx="1.2" fill="#1d1d1d"/><circle cx="17" cy="23.6" r="1.6" fill="#1d1d1d"/></svg>@TITLE@: network</div>
-  <p>@TITLE@ wants to connect to:</p>
-  <p class="site">example.com:443</p>
-  <p><span class="k">Asked by:</span> opencode, the program the agent runs in<br><span class="k">The agent says:</span> I'll open example.com to read its home page title, since you asked me to check it.<br><span class="k">It is running:</span> webfetch: https://example.com<br><span class="k">Your request:</span> What is the title of the home page at example.com?</p>
-  <p>Allow it only if this fits what you asked.</p>
-  <div class="buttons"><span class="default">Deny</span><span>Allow once</span><span>Allow this session</span></div>
-</div>
-<p>Everything it sent to @AI_NAME@ and got back is kept in a log on your Mac, out of the agent's reach:
-<code>~/Library/Logs/@NAME@</code>.</p>
-
-<h2>A newer version</h2>
-<p>New versions come out on GitHub, at github.com/blixild-jacek/folderhand under Releases. To update this folder, run
-in Terminal: <code>curl -fsSL https://github.com/blixild-jacek/folderhand/releases/latest/download/install.sh |
-FOLDERHAND_FOLDER=</code>, then drag this folder into the window, then <code> zsh</code> and Return. It replaces
-only @TITLE@'s own part, keeps your files and conversations, and keeps the version it replaced:
-<code>start rollback</code> brings it back.</p>
-
-<h2>All the commands</h2>
+<h2>All the commands, on a Mac</h2>
 <table>
   <tr><td><code>zsh … start</code></td><td>Start the agent: the browser tab and the console, as you chose.</td></tr>
   <tr><td><code>zsh … start -c</code></td><td>Carry on with the last conversation.</td></tr>
   <tr><td><code>zsh … start run "…"</code></td><td>One task, from start to finish, without the chat.</td></tr>
   <tr><td><code>zsh … start watch</code></td><td>Work while you're away, on the rules in RULES.md.</td></tr>
-  <tr><td><code>zsh … start settings</code></td><td>Choose the model, console, browser and web search again.</td></tr>
+  <tr><td><code>zsh … start undo</code></td><td>Undo the last task: it shows what it would put back, then asks.</td></tr>
+  <tr><td><code>zsh … start settings</code></td><td>Choose the model, console, browser, web search, local models and other AI
+  services again.</td></tr>
   <tr><td><code>zsh … start check</code></td><td>Run the safety check again.</td></tr>
-  <tr><td><code>zsh … start rollback</code></td><td>Go back to the version the last update replaced.</td></tr>
+  <tr><td><code>zsh … start rollback</code></td><td>Go back to the version the last update replaced (again: forward).</td></tr>
 </table>
-<p><code>…</code> is the folder: drag the start file into Terminal and it's filled in for you.</p>
+<p><code>…</code> is the folder: drag the start file into Terminal and it's filled in for you. On Windows there is
+nothing to type: @TITLE@.cmd starts it, and Rules, Settings and Undo last task are in the bar.</p>
 
 <footer>This guide is in the folder too, as Getting started.html. @TITLE@, a community project. Your key and your account: <a href="https://@AI_SITE@">@AI_SITE@</a>.</footer>
 
