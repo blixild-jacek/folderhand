@@ -196,27 +196,27 @@ and <code>Limit: 40 runs a day</code> if you want a cap.</p>
 rules wait until you say yes again, so nobody can quietly add work that runs on your computer and your account.</p>
 
 <h2><span class="n">5</span>Why it's safe to say yes</h2>
-<p>macOS itself keeps the agent, and every program it starts, inside a locked room. In there:</p>
+<p>Your computer itself keeps the agent, and every program it starts, inside a locked room: macOS's own sandbox on a
+Mac, Windows' own process isolation on a PC. In there:</p>
 <ul class="safe">
-  <li><b>It can't delete or rename your files.</b> It can make new ones and change files, so keep copies of anything
-  precious, as you would anyway.</li>
+  <li><b>On a Mac, it can't delete or rename your files.</b> It can make new ones and change files, so keep copies of
+  anything precious, as you would anyway. On Windows it can delete or rename a file too; <b>Undo last task</b> puts it
+  back.</li>
   <li><b>It can't reach the internet on its own.</b> It talks to @AI_NAME@. Any other website pops up a question on
-  your screen first. The question names the site and the program on your Mac that's asking. Then it says, in the
+  your screen first. The question names the site and the program on your computer that's asking. Then it says, in the
   agent's own words, what it wants there and why, with the command it's running and the request of yours it's working
   on. If the agent gave no reason, the question says that too. Deny it, allow it once, or allow it while the agent
   runs.</li>
   <li><b>It never holds your key.</b> The key is added on the way out, outside the locked room.</li>
-  <li><b>It can't change its own rules,</b> its tools, your RULES.md, or plant a file that runs when someone
-  double-clicks it.</li>
-  <li><b>It's checked before it starts.</b> The 20-second check you saw tests these locks on your Mac every time the
-  agent's rules change.</li>
+  <li><b>It can't change its own rules</b> or its tools. On a Mac it also can't change your RULES.md or plant a file
+  that runs when someone double-clicks it. On Windows it can: a changed RULES.md still waits for your yes before it
+  runs, and don't double-click a <code>.cmd</code> or <code>.bat</code> file in the folder that you didn't put
+  there.</li>
+  <li><b>It's checked before it starts.</b> The 20-second check you saw tests these locks on your computer every time
+  the agent's rules change.</li>
 </ul>
-<p>Here is how it went in a real conversation, where we asked for the title of a web page. The agent first said why,
-and opencode, the program it runs in, asked in its own window:</p>
-<figure><img src="img/console-web.png" alt="The agent saying it will open example.com to read the page title, and the question Permission required: WebFetch https://example.com, with Allow once, Allow always and Reject.">
-<figcaption>The agent's reason, then the first question, in the console.</figcaption></figure>
-<p>Allowed there, your Mac asks too, with the same reason in it. This is the question the agent can't answer for
-you:</p>
+<p>Here is the question from a real conversation, where we asked for the title of a web page. This is the question
+the agent can't answer for you:</p>
 <div class="dialog" role="img" aria-label="The question the agent asks before it reaches another website.">
   <div class="head"><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><path d="M17 2 L32 28 H2 Z" fill="#f5c400" stroke="#c99a00" stroke-width="1.5" stroke-linejoin="round"/><rect x="15.6" y="10" width="2.8" height="10" rx="1.2" fill="#1d1d1d"/><circle cx="17" cy="23.6" r="1.6" fill="#1d1d1d"/></svg>@TITLE@: network</div>
   <p>@TITLE@ wants to connect to:</p>
@@ -225,8 +225,10 @@ you:</p>
   <p>Allow it only if this fits what you asked.</p>
   <div class="buttons"><span class="default">Deny</span><span>Allow once</span><span>Allow this session</span></div>
 </div>
-<p>Everything it sent to @AI_NAME@ and got back is kept in a log on your Mac, out of the agent's reach:
-<code>~/Library/Logs/@NAME@</code>.</p>
+<p>That is how it looks on a Mac. On Windows it's a small window of its own, with the same words and buttons. Left
+unanswered for two minutes, it counts as Deny.</p>
+<p>Everything it sent to @AI_NAME@ and got back is kept in a log on your computer, out of the agent's reach:
+<code>~/Library/Logs/@NAME@</code> on a Mac, <code>%LOCALAPPDATA%\@NAME@\logs</code> on Windows.</p>
 
 <h2>A newer version</h2>
 <p>New versions come out on GitHub, at github.com/blixild-jacek/folderhand under Releases. To update this folder, run
@@ -273,6 +275,10 @@ starts.</p>
 <figcaption>"Total the orders in orders.csv for each customer and save the totals to totals.csv."</figcaption></figure>
 <p>To stop, press <kbd>Control</kbd> <kbd>C</kbd> in Terminal. Your conversation is saved in the folder. Next time, run
 <code>zsh</code> + the start file again; <code>zsh … start -c</code> carries on with the last conversation.</p>
+<p>When the agent wants another website, opencode, the program it runs in, asks first in the console, with the
+agent's reason above it. Allowed there, your Mac asks too (<i>Why it's safe to say yes</i>):</p>
+<figure><img src="img/console-web.png" alt="The agent saying it will open example.com to read the page title, and the question Permission required: WebFetch https://example.com, with Allow once, Allow always and Reject.">
+<figcaption>The agent's reason, then the first question, in the console.</figcaption></figure>
 <p>If someone else has the folder open, it asks here, in the window:</p>
 <figure><img src="img/in-use.png" alt="Terminal: a colleague has had this folder open since 30 Nov at 10:09. Open it anyway? Two people working at once overwrite each other's conversations. [y/N]">
 </figure>
