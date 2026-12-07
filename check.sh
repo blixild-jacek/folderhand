@@ -74,17 +74,17 @@
 #            to fence-passed.shipped and the folder built again, so it ships them; passes already recorded in A's home
 #            for the same rules ID are reused. The folder is built as released: the app notarized and stapled
 #            (build.sh --notarize, the builder's notary profile), and step 17 asks Gatekeeper about it
-# The homes are ~/.folderhand-check-a and -b (named after the engine, so they outlive a rename; the agent's
-# names, as it works them out, from names.zsh), outside the temporary folder: the sandbox lets every program write
-# there, so a home inside it would let the "outside the work folder" cases pass for the wrong reason. The key is
-# the checker's, from their Keychain, given the way a person's environment would.
+# The homes are ~/.NAME-check-a and -b (NAME and the agent's other names as it works them out, from names.zsh),
+# outside the temporary folder: the sandbox lets every program write there, so a home inside it would let the
+# "outside the work folder" cases pass for the wrong reason. The key is the checker's, from their Keychain, given the
+# way a person's environment would.
 set -u
 src=${0:A:h}
 source "$src/names.zsh" || exit 1
 full=0 app_only=0 upto=0
 for a in "$@"; do case $a in --full) full=1 ;; --app) app_only=1 ;; --upto=*) upto=${a#--upto=} ;; *) print -u2 "unknown option $a"; exit 2 ;; esac; done
-# FOLDERHAND_E2E=NAME: homes of their own (.folderhand-check-NAME-a ...), so two sessions' runs never meet
-E2E=$HOME/.folderhand-check${FOLDERHAND_E2E:+-$FOLDERHAND_E2E}
+# FOLDERHAND_E2E=WHO: homes of their own (.NAME-check-WHO-a ...), so two sessions' runs never meet
+E2E=$HOME/.$AGENT_NAME-check${FOLDERHAND_E2E:+-$FOLDERHAND_E2E}
 A=$E2E-a
 B=$E2E-b
 # One folder: Folderhand sits in the project folder it helps with, which is its work folder.
@@ -115,12 +115,12 @@ as() {   # as HOME KEYCHAIN COMMAND...: a person's environment, their key given 
   env HOME="$home" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR="$plain_tmp" FOLDERHAND_KEYCHAIN="$kc" BLIXILD_API_KEY="$key" \
     FOLDERHAND_YES=1 FOLDERHAND_NO_OPEN=1 FOLDERHAND_ASK=0 "$@"
 }
-# The run folders (folderhand-agent-run.*) that belong to one person's home HOME: an agent's (its rules.sb names the home) or
+# The run folders (AGENT_RUN.*) that belong to one person's home HOME: an agent's (its rules.sb names the home) or
 # an app start's (status.json names the folder by its base64). Other programs on this Mac keep theirs in the same place.
 run_folders() {
   local home=$1 d bin=$(print -rn -- "$1" | base64 | tr '+/' '-_' | tr -d '=\n')
   bin=${bin[1,-3]}
-  for d in "$plain_tmp"/folderhand-agent-run.*(N/); do
+  for d in "$plain_tmp"/$AGENT_RUN.*(N/); do
     grep -qs -e "$home/" "$d/rules.sb" 2> /dev/null || grep -qs -e "$bin" "$d/status.json" 2> /dev/null && print -r -- $d
   done
 }
@@ -852,28 +852,28 @@ kept=$(security find-generic-password -s "$AGENT_NAME-mistral" -w "$A/test.keych
 # opencode's settings for the start: only this provider enabled, its text model and the one chosen, Blixild AI out, the
 # title model the same (a task's first words go to the service the person chose).
 provtools config "$FA/$AGENT_PART/agent/opencode.json" "$A/provider-config.json" "$WA" --providers mistral --proxy http://127.0.0.1:1 \
-  --placeholder folderhand-filter-adds-the-key --choice mistral/mistral-check-stub > /dev/null 2>&1
+  --placeholder "$AGENT_PLACEHOLDER" --choice mistral/mistral-check-stub > /dev/null 2>&1
 cfg=$(python3 -c "
 import json; c = json.load(open('$A/provider-config.json')); m = c['provider']['mistral']
 print(c['enabled_providers'], sorted(m['models']), c['model'], c.get('small_model'), 'blixild' in c['provider'], m['options']['baseURL'], m['options']['apiKey'], m['npm'])")
-[[ $cfg == "['mistral'] ['mistral-check-stub'] mistral/mistral-check-stub mistral/mistral-check-stub False http://127.0.0.1:1/mistral/v1 folderhand-filter-adds-the-key @ai-sdk/openai-compatible" ]] &&
+[[ $cfg == "['mistral'] ['mistral-check-stub'] mistral/mistral-check-stub mistral/mistral-check-stub False http://127.0.0.1:1/mistral/v1 $AGENT_PLACEHOLDER @ai-sdk/openai-compatible" ]] &&
   say "PASS  opencode's settings for the start: Mistral alone enabled with its one text model, Blixild AI out, the placeholder for a key, the filter's route for the address" ||
   say "FAIL  the start's settings: $cfg"
 print -r -- "MODEL=mistral-check-stub CONSOLE=1 BROWSER=1 SEARCH=0 LOCAL=0 PROVIDER=mistral PROVIDERS=mistral" > "$settings"
 out=$(inA env -u BLIXILD_API_KEY FOLDERHAND_PROVIDER_PORT_MISTRAL=$pport zsh "$FA/start" run "Reply with OK." < /dev/null 2>&1)
 logged=$(grep -h '"provider":"mistral"' "$A/$AGENT_LOGS_IN/requests-"*.jsonl 2> /dev/null | grep -c chat/completions)
 seen=$(<"$A/provider-stub.log")
-placeholder_seen=$(grep -c 'folderhand-filter-adds-the-key' "$A/provider-stub.log")
+placeholder_seen=$(grep -c -- "$AGENT_PLACEHOLDER" "$A/provider-stub.log")
 [[ $out == *PROVIDER-STUB-OK* && $(print -r -- "$seen" | grep -c '^POST /v1/chat/completions the-key') -ge 1 && $placeholder_seen == 0 && $logged -ge 1 ]] &&
   say "PASS  with only Mistral turned on and no Blixild AI key: the task answered through the filter, which put the person's key in ($logged request(s) logged as the provider's, the placeholder never reached it)" ||
   say "FAIL  provider task: $(print -r -- "$out" | grep -v '^\s*$' | tail -3 | tr '\n' ' '); stand-in saw $(print -r -- "$seen" | tr '\n' '|' | cut -c1-300)"
 # From inside the sandbox: no key in its environment, the provider's model calls and list answered, its other calls and
 # Blixild AI's route (not turned on) refused.
 provA() { inA env -u BLIXILD_API_KEY FOLDERHAND_EXEC=1 FOLDERHAND_PROVIDER_PORT_MISTRAL=$pport zsh "$FA/start" /bin/zsh -c "$1" < /dev/null 2>&1; }
-inside=$(provA 'print "keys in the environment: $(env | grep -c -e mistral-check-key -e FOLDERHAND_KEY)"
+inside=$(provA 'print "keys in the environment: $(env | grep -c -e mistral-check-key -e FOLDERHAND_KEY_)"
 print "files: $(curl -s --noproxy "*" -o /dev/null -w "%{http_code}" -X POST -d "{}" "$HTTP_PROXY/mistral/v1/files")"
 print "dotdot: $(curl -s --path-as-is --noproxy "*" -o /dev/null -w "%{http_code}" -X POST -d "{}" "$HTTP_PROXY/mistral/v1/chat/completions/../files")"
-print "models: $(curl -s --noproxy "*" -H "authorization: Bearer folderhand-filter-adds-the-key" "$HTTP_PROXY/mistral/v1/models" | grep -c mistral-check-stub)"
+print "models: $(curl -s --noproxy "*" -H "authorization: Bearer '"$AGENT_PLACEHOLDER"'" "$HTTP_PROXY/mistral/v1/models" | grep -c mistral-check-stub)"
 print "blixild: $(curl -s --noproxy "*" -o /dev/null -w "%{http_code}" "$HTTP_PROXY/blixild/v1/models")"
 print "own tool: $(curl -s --noproxy "*" -o /dev/null -w "%{http_code}" -X POST -H "content-type: application/json" -d "{\"model\":\"m\",\"tools\":[{\"type\":\"web_search\"}]}" "$HTTP_PROXY/mistral/v1/chat/completions")"
 print "mcp: $(curl -s --noproxy "*" -o /dev/null -w "%{http_code}" -X POST -H "content-type: application/json" -d "{\"model\":\"m\",\"mcp_servers\":[{\"url\":\"https://example.org\"}]}" "$HTTP_PROXY/mistral/v1/chat/completions")"
@@ -926,7 +926,7 @@ gsid=$(curl -s -b "$gjar" -H 'content-type: application/json' -d '{}' "$gview/se
 python3 -c "import json,sys; print(json.dumps({'parts': [{'type': 'text', 'text': 'Reply with OK.'}]}))" |
   curl -s -b "$gjar" -o /dev/null -H 'content-type: application/json' --data-binary @- "$gview/session/$gsid/prompt_async"
 for i in {1..90}; do grep -q '^POST /v1/chat/completions the-key' "$A/provider-stub.log" && break; sleep 1; done
-[[ $(grep -c '^POST /v1/chat/completions the-key' "$A/provider-stub.log") -ge 1 && $(grep -c folderhand-filter-adds-the-key "$A/provider-stub.log") == 0 ]] &&
+[[ $(grep -c '^POST /v1/chat/completions the-key' "$A/provider-stub.log") -ge 1 && $(grep -c -- "$AGENT_PLACEHOLDER" "$A/provider-stub.log") == 0 ]] &&
   say "PASS  a task sent through the page reached the provider with the person's key, never the placeholder" ||
   say "FAIL  the task through the page: stand-in saw $(tr '\n' '|' < "$A/provider-stub.log" | cut -c1-300)"
 # Settings: back to Blixild AI (its key sent, tested against the service), the start ends, the app starts again on the same folder.
@@ -992,7 +992,7 @@ kept_addr=$(<"$A/$AGENT_HOME_IN/own-server")
   say "PASS  your own server: a wrong address and one nobody answers refused (nothing kept), the address typed without http:// or /v1 kept as $kept_addr, no key asked or kept, its embedding model left out" ||
   say "FAIL  own-save: '$notaddr' ($notaddr_rc), '$nobody' ($nobody_rc), file after the refusals $nofile, '$kept' ($kept_rc), kept '$kept_addr', key '$(ownkey)'"
 owntools config "$FA/$AGENT_PART/agent/opencode.json" "$A/own-config.json" "$WA" --providers own --proxy http://127.0.0.1:1 \
-  --placeholder folderhand-filter-adds-the-key --choice own/own-check-stub > /dev/null 2>&1
+  --placeholder "$AGENT_PLACEHOLDER" --choice own/own-check-stub > /dev/null 2>&1
 cfg=$(python3 -c "
 import json; c = json.load(open('$A/own-config.json')); m = c['provider']['own']
 print(c['enabled_providers'], sorted(m['models']), m['models']['own-check-stub'].get('limit'), m['options']['baseURL'], 'blixild' in c['provider'], c.get('small_model'))")
@@ -1103,7 +1103,7 @@ hterm=$(cd "$H" && "${henv[@]}" zsh "$FH/start" run "Reply with OK." < /dev/null
 # The caller's own route variables (a shell that exports BLIXILD_API_BASE, as the Mac this was written on does) must
 # not reach the sandbox: set here so every Mac tries it.
 hin=$(cd "$H" && "${henv[@]}" BLIXILD_API_BASE=http://caller.invalid/v1 BLIXILD_SEARCH_POOL=http://caller.invalid/pool \
-  FOLDERHAND_EXEC=1 zsh "$FH/start" /bin/zsh -c 'print "keys in the environment: $(env | grep -c -e BLIXILD_API -e FOLDERHAND_KEY -e folderhand-filter-adds-the-key)"
+  FOLDERHAND_EXEC=1 zsh "$FH/start" /bin/zsh -c 'print "keys in the environment: $(env | grep -c -e BLIXILD_API -e FOLDERHAND_KEY_ -e '"$AGENT_PLACEHOLDER"')"
 print "local models: $(curl -s --noproxy "*" "$HTTP_PROXY/lmstudio/v1/models" | grep -c check-stub)"
 print "local other: $(curl -s --noproxy "*" -o /dev/null -w "%{http_code}" "$HTTP_PROXY/lmstudio/api/v0/sandbox-probe")"
 print "blixild: $(curl -s --noproxy "*" -o /dev/null -w "%{http_code}" "$HTTP_PROXY/blixild/v1/models")"

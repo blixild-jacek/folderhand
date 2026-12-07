@@ -57,7 +57,7 @@
 //
 //   BUN_BE_BUN=1 opencode agent-net.js --port-file F --log L [--route /blixild/ https://api.blixild.com
 //     BLIXILD_API_KEY --request-log DIR] [--local /ollama/ 11434 ...] [--provider openai ...] [--web] [--search-pool] [--allow H:P ...]
-//     [--deny-quiet H:P ...] [--no-ask] [--title "Fallback agent"]
+//     [--deny-quiet H:P ...] [--no-ask] [--title TITLE]
 
 const fs = require("fs");
 const net = require("net");
@@ -650,7 +650,7 @@ async function handle(policy, routes, pool, port, sock) {
 
 // ── Start ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 function args(argv) {
-  const a = { allow: [], denyQuiet: [], ask: true, title: "Fallback agent", searchPool: false, web: false, routes: [] };
+  const a = { allow: [], denyQuiet: [], ask: true, title: "Agent", searchPool: false, web: false, routes: [] };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--port-file") a.portFile = argv[++i];

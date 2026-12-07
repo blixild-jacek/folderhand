@@ -1,6 +1,6 @@
 ;; Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 ;; SPDX-License-Identifier: Apache-2.0
-;; The fallback agent's own sandbox rules, appended last to Agent Safehouse's profile (vendor/agent-safehouse-0.13.1,
+;; The agent's own sandbox rules, appended last to Agent Safehouse's profile (vendor/agent-safehouse-0.13.1,
 ;; deny-default: only what opencode, git and the toolchains need, reads outside the work folder refused), so where they
 ;; overlap these win (the later rule wins). They replace rules that only matched command text: files and network
 ;; are held by the kernel, with approved fetches let in. agent.sh fills in @BLX@ (this file's folder) and @PORT@ (agent-net.js's port) at
@@ -33,7 +33,8 @@
 ;; folder (the launcher, these rules, the network filter, opencode.json, shell.zsh, the fence check, Safehouse),
 ;; and, where this agent came as a kit folder (the one-folder model: it sits inside the folder it helps with), that whole
 ;; folder (@OWN@: its app, start file and guide too; the project's own files stay writable),
-;; every start's own folder (*-agent-run.* in the temporary folder: these rules filled in, opencode's settings, the
+;; every start's own folder (*-agent-run.* in the temporary folder, any agent's: AGENT_RUN in agent-env.zsh, letters,
+;; digits and hyphens as a name allows; these rules filled in, opencode's settings, the
 ;; session it continues; one agent could otherwise change another's, found 27 Nov 2026), the kit folder's own part
 ;; (.@NAME@, the agent's name filled in by agent.sh: its tools, the opencode it runs on, the conversations
 ;; everyone in the folder shares), its
@@ -48,7 +49,7 @@
 (deny file-write*
   (subpath "@BLX@")
   (subpath "@OWN@")
-  (regex #"/[a-z-]+-agent-run\.[A-Za-z0-9]+(/|$)")
+  (regex #"/[a-z0-9-]+-agent-run\.[A-Za-z0-9]+(/|$)")
   (regex #"/\.@NAME@(/|$)")
   (literal (string-append WORK_DIR "/start"))
   (literal (string-append WORK_DIR "/RULES.md"))

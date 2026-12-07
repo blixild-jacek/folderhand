@@ -10,7 +10,7 @@
 # agent-env.zsh. Writes dist/TITLE-VERSION.zip and dist/install.sh (the one line that puts the folder on a
 # Mac), with the version and the zip's SHA-256 written into it, and prints the kit's rules ID: the full check's passes
 # for that ID go in fence-passed.shipped (check.sh --full).
-# opencode comes from ~/Library/Caches/folderhand-build, filled from its GitHub release when missing and refused
+# opencode comes from ~/Library/Caches/NAME-build, filled from its GitHub release when missing and refused
 # unless each zip's SHA-256 is the one below (GitHub's record and opencode's own Homebrew tap agree on both). So does
 # ripgrep, which opencode's search tools need and otherwise fetch from GitHub at a first start, so a person's first
 # start asked to reach github.com with no reason to show (found 27 Nov 2026): the version opencode 1.14.33 fetches, its SHA-256s as the release's own .sha256 files give them (the Apple
@@ -24,6 +24,7 @@ src=${0:A:h}
 BLX=$src/agent
 version=$(<"$src/VERSION")
 source "$src/names.zsh" || exit 1   # the kit's names (AGENT_TITLE ...), exported
+kitcache=$HOME/Library/Caches/$AGENT_NAME-build   # what the build downloads, each kept by version and checked by SHA-256
 # The names into a kit file that has @TITLE@, @NAME@, @AI_NAME@ or @AI_SITE@ in it (start, install.sh, the guide, the
 # app's Info.plist and program). The app's first-start page and bar (web/) keep theirs: the door fills them as it serves.
 fill() { sed -e "s|@TITLE@|$AGENT_TITLE|g" -e "s|@NAME@|$AGENT_NAME|g" -e "s|@AI_NAME@|$AI_NAME|g" -e "s|@AI_SITE@|$AI_SITE|g" \
@@ -40,13 +41,13 @@ typeset -A ZIP SHA
 ZIP=(arm64 opencode-darwin-arm64.zip x86_64 opencode-darwin-x64.zip)
 SHA=(arm64 ae9142115ca1998941ce41ee379e502c13a7b4861c80fd5c1a70477a5f85dba3
      x86_64 56c252b0bd20a430e8b3d39e31763af717540d07a14963fb36421f3abdfe7f86)
-cache="$HOME/Library/Caches/folderhand-build/opencode-$OPENCODE_VERSION"   # the engine's name: kept across renames
+cache="$kitcache/opencode-$OPENCODE_VERSION"
 RG_VERSION=15.1.0
 typeset -A RG_ARCH RG_SHA
 RG_ARCH=(arm64 aarch64 x86_64 x86_64)
 RG_SHA=(arm64 378e973289176ca0c6054054ee7f631a065874a352bf43f0fa60ef079b6ba715
         x86_64 64811cb24e77cac3057d6c40b63ac9becf9082eedd54ca411b475b755d334882)
-rgcache="$HOME/Library/Caches/folderhand-build/ripgrep-$RG_VERSION"
+rgcache="$kitcache/ripgrep-$RG_VERSION"
 
 fetch() {   # fetch FILE URL SUM [npm]: into the cache once; refused unless its SHA-256 is the pinned one (npm: an npm
             # package's SHA-512, in base64 as npm publishes it)
@@ -82,7 +83,7 @@ WRG_SHA=(windows-arm64 00d931fb5237c9696ca49308818edb76d8eb6fc132761cb2a1bd616b2
 WMXC=(windows-arm64 arm64 windows-x64 x64)
 MXC_VERSION=1.1.0
 MXC_SHA512=tSOPZ14ddCiXHc4hVNQp5Yi22HSQEfXh58Z4O/tLzERi+23rfRmMrJoxVK5jZYhlll68u4eF/UlQSaXWyUMj4w==
-mxccache="$HOME/Library/Caches/folderhand-build/mxc-$MXC_VERSION"
+mxccache="$kitcache/mxc-$MXC_VERSION"
 mxctgz=$mxccache/mxc-sdk-$MXC_VERSION.tgz
 fetch "$mxctgz" "https://registry.npmjs.org/@microsoft/mxc-sdk/-/mxc-sdk-$MXC_VERSION.tgz" $MXC_SHA512 npm
 for w in windows-arm64 windows-x64; do
@@ -121,7 +122,7 @@ OCR_SHA=(
   licenses/opencv-js.txt          c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
   licenses/paddleocr-js.txt       21301a5eb13257ae7cdd7a5e250f2b9cd5b7110ed6c4966f0817ea499d3d4b93
   licenses/pdfjs-dist.txt         0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594)
-ocrcache="$HOME/Library/Caches/folderhand-build/blixild-ocr-${OCR_SHA[ocr-worker.js][1,12]}"
+ocrcache="$kitcache/blixild-ocr-${OCR_SHA[ocr-worker.js][1,12]}"
 for f in ${(k)OCR_SHA}; do fetch "$ocrcache/assets/$f" "$OCR_SITE/$f" ${OCR_SHA[$f]}; done
 typeset -A NPM NPM_SHA512
 NPM=(pdfjs-dist pdfjs-dist/-/pdfjs-dist-4.10.38.tgz

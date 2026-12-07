@@ -422,7 +422,7 @@ leave() {
   [[ -n $door ]] && kill -TERM $door 2> /dev/null
   if (( taken )); then hist snap close; $tools push "$FOLDER"; $tools unlock "$FOLDER"; fi   # (hist: the task under way, if any, ends here)
   [[ -n $appdir ]] && command rm -f "$opened"
-  [[ $appdir == */folderhand-agent-run.* ]] && command rm -rf "$appdir"   # the app's run folder (status, choices, stop)
+  [[ $appdir == */$AGENT_RUN.* ]] && command rm -rf "$appdir"   # the app's run folder (status, choices, stop)
   # Settings saved: the app again, on the same folder.
   if [[ -n $switch_to ]]; then
     /bin/zsh "$AGENT/launch" app < /dev/null > /dev/null 2>&1 &!
@@ -487,9 +487,9 @@ up() {   # up URL PID...: wait until URL answers, while those still run
 }
 
 if (( app )); then
-  # The start's own folder (folderhand-agent-run.*: the sandbox keeps the agent out of it): the launcher's status for the
+  # The start's own folder (AGENT_RUN.*: the sandbox keeps the agent out of it): the launcher's status for the
   # page, the page's choices for the launcher, the rules' state, the bar's choice of another folder.
-  appdir=$(mktemp -d -t folderhand-agent-run) || exit 2
+  appdir=$(mktemp -d -t $AGENT_RUN) || exit 2
   st() { print -r -- "{\"state\":\"$1\",\"message\":\"${2:-}\",\"page\":\"${3:-}\",\"model\":\"${MODEL:-}\",\"provider\":\"${PROVIDER:-blixild}\",\"providers\":\"${PROVIDERS:-blixild}\",\"local\":${LOCAL:-0}}" > "$appdir/status.tmp" &&
          mv -f "$appdir/status.tmp" "$appdir/status.json"; }
   setup=1

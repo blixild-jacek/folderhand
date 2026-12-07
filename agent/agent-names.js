@@ -29,7 +29,8 @@ function names(env = process.env, dir = __dirname) {
   const home = path.join(base, name);
   return { AGENT_TITLE: title, AGENT_NAME: name, AGENT_PART: `.${name}`, AGENT_HOME: home,
     AGENT_LOGS: env.FOLDERHAND_LOGS || path.join(home, "logs"), AGENT_DATA_HOME: path.join(home, "data"),
-    AGENT_KEY_PREFIX: `${name}-`, ...service(dir) };
+    AGENT_KEY_PREFIX: `${name}-`, AGENT_RUN: `${name}-agent-run`, AGENT_PLACEHOLDER: `${name}-filter-adds-the-key`,
+    ...service(dir) };
 }
 
 // The person's settings line on this computer (AGENT_HOME/settings, as launch writes it on a Mac):

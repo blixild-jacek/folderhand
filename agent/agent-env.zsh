@@ -19,6 +19,13 @@ AGENT_HOME_IN="Library/Application Support/$AGENT_NAME" # under a home folder (c
 AGENT_LOGS_IN="Library/Logs/$AGENT_NAME"
 AGENT_HOME=$HOME/$AGENT_HOME_IN
 AGENT_LOGS=${FOLDERHAND_LOGS:-$HOME/$AGENT_LOGS_IN}
+# A start's own folder in the temporary folder (AGENT_RUN.XXXXXXXX: the filled-in rules, the filter's port, opencode's
+# settings, the app's status), which agent.sb keeps every agent from writing by the pattern *-agent-run.*: this
+# agent's and any other's on the Mac that names its run folders the same way. A name without "-agent-run" would
+# slip out of that rule (28 Nov 2026).
+AGENT_RUN=$AGENT_NAME-agent-run
+# The key the agent's sandbox holds in place of the person's: the network filter puts the real one in, outside it.
+AGENT_PLACEHOLDER=$AGENT_NAME-filter-adds-the-key
 # Its conversations in a database of its own where the profile says so (the kit's).
 (( ${AGENT_OWN_DATA:-0} )) && AGENT_DATA_HOME=$AGENT_HOME/data
 
@@ -35,4 +42,4 @@ AGENT_KEY_PREFIX=$AGENT_NAME-
 provider_key() { security find-generic-password -s $AGENT_KEY_PREFIX$1 -w ${FOLDERHAND_KEYCHAIN:+"$FOLDERHAND_KEYCHAIN"} 2>/dev/null; }
 
 # For the helpers on Bun (agent-tools.js, -watch.js), which name things the same way.
-export AGENT_TITLE AGENT_NAME AGENT_PART AGENT_HOME AGENT_KEY_PREFIX AI_NAME AI_API
+export AGENT_TITLE AGENT_NAME AGENT_PART AGENT_HOME AGENT_KEY_PREFIX AGENT_RUN AI_NAME AI_API

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 # SPDX-License-Identifier: Apache-2.0
-"""One-task cards for the fallback agent, checked from outside. The lesson behind it: a weaker model told in words to do one task and stop did several, so whether it kept to
+"""One-task cards for the agent, checked from outside. The lesson behind it: a weaker model told in words to do one task and stop did several, so whether it kept to
 the card is checked here, after the run, outside the agent. The card's form is agent-task-card.md.
 
     agent-task.py prompt CARD              what agent.sh run --task CARD tells the model

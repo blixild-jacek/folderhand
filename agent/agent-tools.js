@@ -816,7 +816,7 @@ function webDoor(up, port) {
   const refused = () => new Response(`${need("AGENT_TITLE")}'s browser view opens only from its own start.\n`,
     { status: 401, headers: { "content-type": "text/plain; charset=utf-8" } });
   // The app (app, `launch app`). AGENT_APP_STATE is this
-  // start's own folder (folderhand-agent-run.*, which the sandbox keeps the agent out of): the launcher writes
+  // start's own folder (AGENT_RUN.*, which the sandbox keeps the agent out of): the launcher writes
   // status.json there, this door writes setup.json (the choices) and stop. AGENT_WEB holds setup.html and bar.js,
   // AGENT_MODELS is opencode.json. While the start isn't ready, a page asked for is the first-start page; once it is,
   // opencode's pages get the bar with Stop. Stop, or nothing open for FOLDERHAND_IDLE_MIN minutes (30), ends

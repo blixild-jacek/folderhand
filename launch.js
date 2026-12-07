@@ -81,7 +81,7 @@ async function app() {
   let copyOf = where.startsWith("copy\t") ? where.slice(5) : null;
   const noteWhere = () => tools(["folder", "where", OWN, folder, "--note"]);
   if (copyOf === null) noteWhere();
-  const appdir = fs.mkdtempSync(path.join(os.tmpdir(), "folderhand-agent-run."));
+  const appdir = fs.mkdtempSync(path.join(os.tmpdir(), `${N.AGENT_RUN}.`));
   let settings = readSettings();
   const st = (state, message = "", page = "") => {
     const tmp = path.join(appdir, "status.tmp");

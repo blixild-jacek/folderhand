@@ -1,7 +1,7 @@
-# Task card for the fallback agent
+# Task card for the agent
 
 <!-- Copy this file next to the work (for example into its notes folder), fill it in, and run
-       fallback-agent run --task CARD.md
+       zsh start run --task CARD.md   (in the folder the agent sits in)
      The agent gets this card and an instruction to do this one task only: a new worktree for Branch from Base,
      only the files under Files, the Test run, one or more commits, then stop. Afterwards agent-task.py
      checks from outside what the branch really changed and prints PASS or FAIL per point.

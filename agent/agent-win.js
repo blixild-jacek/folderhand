@@ -34,7 +34,7 @@ const ARCH = process.env.FOLDERHAND_ARCH || (process.arch === "arm64" ? "windows
 const OPENCODE_DIR = path.join(KIT, "opencode", ARCH);
 const OPENCODE = path.join(OPENCODE_DIR, "opencode.exe");
 const WXC = path.join(KIT, "mxc", ARCH, "wxc-exec.exe");
-const PLACEHOLDER = "folderhand-filter-adds-the-key";
+const PLACEHOLDER = N.AGENT_PLACEHOLDER;
 const PASSED = path.join(N.AGENT_HOME, "fence-passed");
 const LOGS = N.AGENT_LOGS;
 const env = { ...process.env };
@@ -129,7 +129,7 @@ async function main(argv) {
   // this start's own folder: the filter's port, the settings, the request, a temporary folder for the agent
   fs.mkdirSync(LOGS, { recursive: true });
   fs.mkdirSync(N.AGENT_DATA_HOME, { recursive: true });
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), "folderhand-agent-run."));
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), `${N.AGENT_RUN}.`));
   fs.mkdirSync(path.join(work, "tmp"));
   fs.mkdirSync(path.join(work, "config", "opencode"), { recursive: true });
   // The scripts the agent runs inside the sandbox (its web and image commands, the check's probes), copied here: Bun

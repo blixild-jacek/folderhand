@@ -17,12 +17,12 @@ if (Test-Path $settings) {
   Remove-Item $settings
 }
 $env:BUN_BE_BUN = "1"; $env:FOLDERHAND_NO_OPEN = "1"
-$before = @(Get-ChildItem $env:TEMP -Directory -Filter "folderhand-agent-run.*" | ForEach-Object Name)
+$before = @(Get-ChildItem $env:TEMP -Directory -Filter "*-agent-run.*" | ForEach-Object Name)
 $app = Start-Process -PassThru -WindowStyle Hidden -FilePath $engine -ArgumentList "`"$kit\agent\launch.js`" app"
 $run = $null
 for ($i = 0; $i -lt 60 -and -not $run; $i++) {
   Start-Sleep -Milliseconds 500
-  $run = Get-ChildItem $env:TEMP -Directory -Filter "folderhand-agent-run.*" | Where-Object { $before -notcontains $_.Name -and (Test-Path "$($_.FullName)\page") } | Select-Object -First 1
+  $run = Get-ChildItem $env:TEMP -Directory -Filter "*-agent-run.*" | Where-Object { $before -notcontains $_.Name -and (Test-Path "$($_.FullName)\page") } | Select-Object -First 1
 }
 try {
   if (-not $run) { "no page written"; return }

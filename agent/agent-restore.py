@@ -31,8 +31,13 @@ import time
 SKIP_DIRS = {"node_modules", "__pycache__", ".venv", "venv", "vendor", ".pytest_cache", ".DS_Store"}
 MAX_UNTRACKED = 5 * 1024 * 1024
 DEPTH = 3
-WHO = {"GIT_AUTHOR_NAME": "fallback-agent restore point", "GIT_AUTHOR_EMAIL": "fallback-agent@localhost",
-       "GIT_COMMITTER_NAME": "fallback-agent restore point", "GIT_COMMITTER_EMAIL": "fallback-agent@localhost"}
+def who(name):
+    """A restore point's author and committer: the agent, by the name agent.sh passes (AGENT_NAME)."""
+    return {"GIT_AUTHOR_NAME": f"{name} restore point", "GIT_AUTHOR_EMAIL": f"{name}@localhost",
+            "GIT_COMMITTER_NAME": f"{name} restore point", "GIT_COMMITTER_EMAIL": f"{name}@localhost"}
+
+
+WHO = who("agent")
 
 
 def repositories(root):
@@ -113,11 +118,13 @@ def snapshot_one(repo, stamp, previous=None):
     if previous and tree_id == git(repo, "rev-parse", "-q", "--verify", f"{previous}^{{tree}}").stdout.decode().strip():
         return None                            # the same work as at the last restore point
     sha = git(repo, "commit-tree", tree_id, "-p", "HEAD",
-              "-m", f"fallback-agent restore point {stamp}").stdout.decode().strip()
+              "-m", f"{WHO['GIT_AUTHOR_NAME']} {stamp}").stdout.decode().strip()
     return sha, len(paths), left_out
 
 
-def snapshot(root, log, name="fallback-agent"):
+def snapshot(root, log, name="agent"):
+    global WHO
+    WHO = who(name)
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
     lines, previous = [], last_points(log)
     for repo in repositories(root):

@@ -55,7 +55,7 @@ SAFEHOUSE=$BLX/vendor/agent-safehouse-0.13.1/safehouse.sh
 PASSED=$AGENT_HOME/fence-passed
 SHIPPED=$BLX/fence-passed.shipped     # the kit's: passes of the full check run on its rules before it shipped
 LOGS=$AGENT_LOGS
-PLACEHOLDER=folderhand-filter-adds-the-key
+PLACEHOLDER=$AGENT_PLACEHOLDER
 DONE_LINE="When the whole task is done, end your last message with a line that says only: DONE"
 
 rules_id() {
@@ -124,14 +124,14 @@ mkdir -p "$LOGS"
 have_tools && python3 -I "$BLX/agent-restore.py" snapshot "$root" "$LOGS/restore-points.log" "$AGENT_NAME"
 
 # This start's own files (the filled-in rules, the filter's port, the session, opencode's settings), in a folder
-# named folderhand-agent-run.*, whatever the agent's name, which agent.sb keeps every agent from writing (*-agent-run.*):
+# named AGENT_RUN.* (agent-env.zsh), which agent.sb keeps every agent from writing (*-agent-run.*):
 # in the temporary folder, where programs in the sandbox may write, one agent could otherwise change the rules another
 # loads for its next continue (found 27 Nov 2026). A name of its own would have slipped out of that rule (28 Nov 2026).
-work=$(mktemp -d -t folderhand-agent-run) || exit 2
+work=$(mktemp -d -t $AGENT_RUN) || exit 2
 net_pid=
 cleanup() {
   [[ -n $net_pid ]] && kill $net_pid 2>/dev/null
-  [[ $work == */folderhand-agent-run.* ]] && command rm -rf "$work"
+  [[ $work == */$AGENT_RUN.* ]] && command rm -rf "$work"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
