@@ -131,15 +131,16 @@ Five minutes from here, it's working for you.
 
    ![A project folder in Finder: the Folderhand folder beside your own files][folder-screenshot]
 
-2. Double-click **Folderhand** in the folder. It opens in your browser. The first time on each Mac, a page asks for the
-   AI service (Blixild AI, the models on your Mac with no key, another with your own key, or your own server's
-   address) and its model (the AI that does the thinking). For Blixild AI, press **Continue with Google** (or
-   GitHub): you pick your account on Google's page and are back in Folderhand, in the same tab. Folderhand gets a key
-   of its own, named for it and your Mac, and keeps it in your Mac's keychain, never in the folder; the key is listed on your dashboard, where you can delete it. Have a key already?
-   Choose **I have a key already** and paste it. Folderhand checks the key before it keeps it. Settings, in the page's
-   header, changes all of this later.
+2. Double-click **Folderhand** in the folder. It opens in your browser. The first time on each Mac, a page asks you
+   to sign in: press **Continue with Google** (or GitHub), pick your account on Google's page, and you're back in
+   Folderhand, in the same tab. Folderhand gets a key of its own for Blixild AI, named for it and your Mac, and keeps
+   it in your Mac's keychain, never in the folder; the key is listed on your dashboard, where you can delete it.
+   Another way? **Use another AI service or a key you have** lists them: a Blixild AI key you have, the models on your
+   Mac with no key, another service with your own key, or your own server's address. Folderhand checks a key before it
+   keeps it. Settings, in the page's header, changes the service, the model (the AI that does the thinking) and web
+   search later.
 
-   ![The first start on a Mac with I have a key already chosen: choose a model, paste your key, press Start][setup-screenshot]
+   ![The first start on a Mac: Continue with Google, Continue with GitHub, or another way][setup-screenshot]
 
    The app is signed and notarized by Apple, so the first time macOS only asks whether to open an app downloaded from
    the internet: press Open.
@@ -409,7 +410,7 @@ Newsreader, are under the SIL Open Font License.
 [get-started]: #get-started
 [request-screenshot]: decks/img/readme-lead.png
 [folder-screenshot]: decks/img/finder-work.png
-[setup-screenshot]: decks/img/setup.png
+[setup-screenshot]: decks/img/signin-offered.png
 [rules-screenshot]: decks/img/rules-waiting.png
 [opencode-shield]: https://img.shields.io/badge/opencode-232B26?style=for-the-badge
 [opencode-url]: https://opencode.ai

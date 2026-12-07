@@ -315,7 +315,7 @@ def start():
         shot(page, rec, "setup-filled", {"start": "#go"}, clip=SETUP_CLIP)   # the whole page, answered
         page.click("#go")
         shot(page, rec, "setup-checking-key", {"say": "#say"}, clip=SETUP_CLIP)
-        page.wait_for_function("() => /sandbox/.test(document.getElementById('say').textContent)", timeout=60000)
+        page.wait_for_function("() => /only this folder/.test(document.getElementById('say').textContent)", timeout=60000)
         shot(page, rec, "setup-sandbox", {"say": "#say"}, clip=SETUP_CLIP)
         view_ready(page)
         shot(page, rec, "view", {k: VIEW_BOXES[k] for k in ("header", "sessions", "chat", "files", "prompt", "send", "model",
@@ -478,12 +478,26 @@ def signin():
         page.wait_for_selector("#providers .provider", state="visible", timeout=30000)
         shot(page, rec, "signin-offered", {"providers": "#providers", "google": '#providers [data-provider="google"]',
                                            "github": '#providers [data-provider="github"]', "terms": "#connect-hint",
-                                           "paste": "#paste-line"}, clip=SETUP_CLIP)
+                                           "other": "#other-line"}, clip=SETUP_CLIP)
+        page.click("#other")
+        page.wait_for_selector("#ways-list button", state="visible", timeout=10000)
+        shot(page, rec, "signin-ways", {"ways": "#ways-list", "back": "#ways-back"}, clip=SETUP_CLIP)
+        page.click('#ways-list [data-way="blixild"]')
+        page.wait_for_selector("#key", state="visible", timeout=10000)
+        shot(page, rec, "signin-key", {"key": "#key", "start": "#go", "back": "#back-ways"}, clip=SETUP_CLIP)
+        page.click("#back-ways")
+        page.click("#ways-back")
         page.click('#providers [data-provider="google"]')
-        page.wait_for_function("() => /sandbox/.test(document.getElementById('say').textContent)", timeout=60000)
-        shot(page, rec, "signin-starting", {"say": "#say"}, clip=SETUP_CLIP)
-        view_ready(page)
-        shot(page, rec, "signin-ready", {k: VIEW_BOXES[k] for k in ("header", "model", "prompt")})
+        page.wait_for_function("() => /only this folder/.test(document.getElementById('say').textContent)", timeout=60000)
+        shot(page, rec, "signin-starting", {"signed": "#signed-in", "say": "#say"}, clip=SETUP_CLIP)
+        # A build without the full rules check's passes (not a release build) stops here, at the start's guard.
+        page.wait_for_function("() => document.querySelector('iframe') || /didn't start|haven't been checked/.test("
+                               "(document.getElementById('say') || {}).textContent || '')", timeout=180000)
+        if page.query_selector("iframe"):
+            view_ready(page)
+            shot(page, rec, "signin-ready", {k: VIEW_BOXES[k] for k in ("header", "model", "prompt")})
+        else:
+            print(f"  signin-ready not shot, the start stopped: {page.text_content('#say')[:160]}", flush=True)
         page.evaluate("fetch('/folderhand/stop', { method: 'POST' })")
         page.wait_for_timeout(1000)
         page.close()

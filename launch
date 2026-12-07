@@ -245,7 +245,7 @@ quick_step() {
   local id out
   id=$("$AGENT/agent.sh" --rules-id)
   grep -qF -- "quick $id " "$PASSED" 2> /dev/null && return 0
-  print "Checking the sandbox on this Mac (about 20 seconds)..."
+  print "Making sure $AGENT_TITLE can reach only this folder (about 20 seconds)..."
   # the app: the check's progress in the start's own folder, for the first-start page's bar (the door's status)
   if out=$(env ${appdir:+FOLDERHAND_PROGRESS=$appdir/progress} "$AGENT/opencode-fence-check.sh" quick 2>&1); then
     print "✓ sandbox check: $(print -r -- "$out" | grep -c '^PASS') of $(print -r -- "$out" | grep -c '^\(PASS\|FAIL\)') passed"
@@ -499,7 +499,7 @@ if (( app )); then
   fi
   if [[ -n $copy_of ]]; then st copy "$copy_message"
   elif (( setup )); then st setup
-  else st checking "Checking the sandbox on this computer (about 20 seconds)..."; fi
+  else st checking "Making sure $AGENT_TITLE can reach only this folder (about 20 seconds)..."; fi
   start_door
   up "$view" $door || exit 2
   mkdir -p "${opened:h}" && print -r -- "$page" > "$opened" && chmod 600 "$opened"
@@ -508,12 +508,12 @@ if (( app )); then
   if [[ -n $copy_of ]]; then   # a copy: the page asks; yes starts here fresh, no (Stop) ends this start
     until [[ -e $appdir/fresh ]]; do kill -0 $door 2> /dev/null || exit 0; sleep 0.5; done
     note_where; copy_of=
-    if (( setup )); then st setup; else st checking "Checking the sandbox on this computer (about 20 seconds)..."; fi
+    if (( setup )); then st setup; else st checking "Making sure $AGENT_TITLE can reach only this folder (about 20 seconds)..."; fi
   fi
   if (( setup )); then   # the page's choices; the key went from the page to the keychain, through the door
     until [[ -s $appdir/setup.json ]]; do kill -0 $door 2> /dev/null || exit 0; sleep 0.5; done
     choices "$appdir/setup.json"
-    st checking "Checking the sandbox on this computer (about 20 seconds)..."
+    st checking "Making sure $AGENT_TITLE can reach only this folder (about 20 seconds)..."
   fi
   take_folder || { st failed "$AGENT_TITLE didn't open the folder: someone else has it open."; sleep 3; exit 0; }
   if ! settled; then

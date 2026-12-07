@@ -90,7 +90,7 @@ async function app() {
     fs.renameSync(tmp, path.join(appdir, "status.json"));
   };
   let setup = !settings || settings.PROVIDERS.split(",").some((id) => !haveKey(id));
-  const checking = () => st("checking", "Checking the sandbox on this computer (about 20 seconds)...");
+  const checking = () => st("checking", `Making sure ${N.AGENT_TITLE} can reach only this folder (about 20 seconds)...`);
   if (copyOf !== null) st("copy", `This copy was last used in ${copyOf}. Start fresh here?`);
   else setup ? st("setup") : checking();
 
