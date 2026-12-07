@@ -87,31 +87,36 @@ for you.</p>
 </div>
 
 <h2><span class="n">1</span>Double-click @TITLE@</h2>
-<p>Put the @TITLE@ folder inside the folder you want help with (not your Desktop, Documents or Downloads folder
-itself: use a folder inside one), and double-click <b>@TITLE@</b> in it. It opens in your browser. Nothing gets installed on your Mac: everything
-the agent needs is already inside the folder.</p>
-<p>The first time on each Mac, a page asks how you want it. First the AI service: @AI_NAME@; <b>Your own server</b>,
-the address of a server of yours that speaks the OpenAI API (like <code>192.168.1.40:8000</code>), and its key only if it
-asks for one; or, under <i>Other AI services</i>, the models on this Mac from Ollama or LM Studio, with no key and no
-account, or your own key for OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter. Then the model (the AI
-that does the thinking; with @AI_NAME@ it's Qwen3.8 27B), and web search through @AI_NAME@, billed per search to your
-account (leave it off if you don't need it). With @AI_NAME@, press <b>Continue with Google</b> (or GitHub): you pick
-your account on Google's page and are back in @TITLE@, which gets a key of its own, named for it and your Mac, and
-starts. Have a key already? Choose <i>I have a key already</i> and
-paste it; another AI service asks for your key with it. @TITLE@ checks the key with its service and keeps it in your
-Mac's Keychain, never in a folder. Whichever model you choose needs a context of 32k or more.</p>
+<p>Unzip @TITLE@ and put the @TITLE@ folder inside the folder you want help with (not your Desktop, Documents or
+Downloads folder itself: use a folder inside one). Then double-click <b>@TITLE@</b> in it on a Mac, or
+<b>@TITLE@.cmd</b> on Windows. It opens in your browser. Nothing gets installed on your computer: everything the agent
+needs is already inside the folder.</p>
+<p>The first time on Windows, Windows may say it protected your PC from a file from the internet: choose <i>More
+info</i>, then <i>Run anyway</i> (or <i>Run</i>, in the Open File - Security Warning box). To skip that question,
+right-click the zip before you unzip it, choose <i>Properties</i> and tick <i>Unblock</i>. If your Mac won't open
+@TITLE@ the first time, start it once from Terminal (at the end of this guide).</p>
+<p>The first time on each computer, a page asks how you want it. First the AI service: @AI_NAME@; <b>Your own
+server</b>, the address of a server of yours that speaks the OpenAI API (like <code>192.168.1.40:8000</code>), and its
+key only if it asks for one; or, under <i>Other AI services</i>, the models on your computer from Ollama or LM Studio,
+with no key and no account, or your own key for OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter. Then the model
+(the AI that does the thinking; with @AI_NAME@ it's Qwen3.8 27B), and web search through @AI_NAME@, billed per search
+to your account (leave it off if you don't need it).</p>
+<p>With @AI_NAME@, press <b>Continue with Google</b> (or GitHub): you pick your account on Google's page and are back in
+@TITLE@, which gets a key of its own, named for it and your computer, and starts. Have a key already? Choose <i>I have
+a key already</i> and paste it; another AI service asks for your key with it. @TITLE@ checks the key with its service
+and keeps it in your Mac's Keychain or Windows' Credential Manager, never in a folder. Whichever model you choose needs
+a context of 32k or more.</p>
 <figure class="browser"><img src="../decks/img/setup-filled.png" alt="The first-start page in the browser: Welcome to @TITLE@, the model list, the key field and Start.">
-<figcaption>The first start on a Mac with <i>I have a key already</i> chosen: choose a model, paste your key, press
-Start. A folder in iCloud Drive or Dropbox shares the work (step 4).</figcaption></figure>
-<p>Then it runs a quick safety check of about 20 seconds (more about the safety in step 6), and opens.</p>
+<figcaption>The first-start page with <i>I have a key already</i> chosen: choose a model, paste your key, press Start.
+It looks much the same on Windows.</figcaption></figure>
+<p>Then it runs a quick safety check of about 20 seconds (more in <i>Why it's safe to say yes</i>), and opens.</p>
 <figure class="browser"><img src="../decks/img/view.png" alt="@TITLE@ in the browser: your conversations at the left, the chat in the middle, your folder's files at the right, and the bar along the top.">
 <figcaption>Three columns: your conversations in this folder, the chat, and your folder's files, which open in your
-Mac's own apps when you click them. The bar along the top: your folder's name, when the
-conversations were last saved, Rules, and Stop. With no tab open for 30 minutes, and no rules on, it stops by
-itself.</figcaption></figure>
-<p>Your conversations save themselves in your folder every half minute: a page for each in <code>Conversations</code>,
-which you can open and read, and the full record in the hidden <code>.@NAME@</code> folder. Double-click @TITLE@ again
-and it opens your folder on your last conversation, or the same page if it's still running.</p>
+computer's own apps when you click them. The bar along the top: your folder's name, when the conversations were last
+saved, Rules, Settings, Undo last task, and Stop. With no tab open for 30 minutes, and no rules on, it stops by itself.</figcaption></figure>
+<p>Your conversations save themselves in your folder as you work: a page for each in <code>Conversations</code>, which
+you can open and read, and the full record in the hidden <code>.@NAME@</code> folder. Double-click @TITLE@ again and
+it opens your folder on your last conversation.</p>
 
 <h2><span class="n">2</span>Or start it from Terminal</h2>
 <p>If you like the Terminal, or your Mac won't open @TITLE@ the first time (it can say so when the folder came as a zip
