@@ -13,19 +13,19 @@
 # outside the folder is installed.
 # @TITLE@ lives in the folder it works in, so the installer puts the @TITLE@ folder in the current folder, and
 # refuses your home folder, Desktop, Documents and Downloads, which are not one project's folder. Settings, for tests:
-# FOLDERHAND_AGENT_BASE_URL (where the zip is), FALLBACK_AGENT_FOLDER (the @TITLE@ folder itself, instead of
-# ./@TITLE@), FALLBACK_AGENT_NO_START=1. build.sh fills in the @...@ names (from NAME, through fallback-agent-env.zsh), the
+# FOLDERHAND_AGENT_BASE_URL (where the zip is), FOLDERHAND_FOLDER (the @TITLE@ folder itself, instead of
+# ./@TITLE@), FOLDERHAND_NO_START=1. build.sh fills in the @...@ names (from NAME, through agent-env.zsh), the
 # version and the checksum.
 set -u
 VERSION=@VERSION@
 ZIP_SHA256=@ZIP_SHA256@
 BASE_URL=${FOLDERHAND_AGENT_BASE_URL:-https://github.com/blixild-jacek/folderhand/releases/latest/download}
-folder=${FALLBACK_AGENT_FOLDER:-$PWD/@TITLE@}
+folder=${FOLDERHAND_FOLDER:-$PWD/@TITLE@}
 
 fail() { print -u2 -r -- "✗ $*"; exit 1; }
 [[ $(uname -s) == Darwin ]] || fail "@TITLE@ runs on macOS only: its sandbox is macOS's own."
 [[ $(uname -m) == (arm64|x86_64) ]] || fail "This Mac's processor ($(uname -m)) isn't one the agent is built for."
-if [[ -z ${FALLBACK_AGENT_FOLDER:-} ]]; then
+if [[ -z ${FOLDERHAND_FOLDER:-} ]]; then
   case ${PWD:A} in
     $HOME|$HOME/Desktop|$HOME/Documents|$HOME/Downloads|/|/Applications|$HOME/Applications)
       fail "Open Terminal in the folder you want help with first (cd into it), then run this line again. ${PWD/#$HOME/~} is not one project's folder." ;;
@@ -73,6 +73,6 @@ else
   print "✓ @TITLE@ $VERSION in ${folder/#$HOME/~}"
 fi
 print "  Next time: double-click @TITLE@ in the folder, or in Terminal:   zsh \"${folder/#$HOME/~}/start\""
-[[ ${FALLBACK_AGENT_NO_START:-0} == 1 ]] && exit 0
+[[ ${FOLDERHAND_NO_START:-0} == 1 ]] && exit 0
 trap - EXIT; command rm -rf "$tmp"   # exec skips the EXIT trap
 exec /bin/zsh "$folder/start" < /dev/tty

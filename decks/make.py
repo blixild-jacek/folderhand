@@ -5,7 +5,7 @@
 use-cases.html beside this).
 
 It reuses the guide's machinery (guide/make.py: the demo Mac in /Users/Shared/Anna, its environment, the guide's
-own key, Playwright), and the agent's own image command for every picture (fallback-agent-image.js, the model service's
+own key, Playwright), and the agent's own image command for every picture (agent-image.js, the model service's
 image model). Each screenshot is taken from a real session of the folder as built (dist), and the place of every
 element a slide points at is measured on the page as it is shot and kept in shots.js, so the slides' marks sit on it.
 
@@ -56,7 +56,7 @@ def pictures(wanted=None):
         if os.path.exists(out) or (wanted and p["out"] not in wanted):
             continue
         os.makedirs(os.path.dirname(out), exist_ok=True)
-        r = subprocess.run(["opencode", os.path.join(BLX, "fallback-agent-image.js"), p["prompt"], "--size", p["size"],
+        r = subprocess.run(["opencode", os.path.join(BLX, "agent-image.js"), p["prompt"], "--size", p["size"],
                             "--out", out], env=env, capture_output=True, text=True)
         print(f"  {p['out']}: {(r.stdout or r.stderr).strip()}", flush=True)
 
@@ -293,7 +293,7 @@ def start():
             with contextlib.suppress(FileNotFoundError):
                 os.remove(os.path.join(HOME_IN, f))
         subprocess.run(["security", "delete-generic-password", "-s", N["AI_KEY_ITEM"], KC], capture_output=True)
-        env = {**guide.environment(None), "FALLBACK_AGENT_NO_OPEN": "1"}
+        env = {**guide.environment(None), "FOLDERHAND_NO_OPEN": "1"}
         link = app_link(env)
         page = shots.browser.new_page(viewport=VIEW, device_scale_factor=2, color_scheme="light")
         page.goto(link)
@@ -427,8 +427,8 @@ def start():
         with open(os.path.join(WORK, N["AGENT_PART"], "in-use"), "w") as f:
             f.write(json.dumps({"who": "tom@toms-macbook-air", "since": int(time.time()) - 1800}) + "\n")
         agent = os.path.join(guide.FOLDER, N["AGENT_PART"], "agent")
-        held = subprocess.run(["/bin/zsh", "-fc", 'BLX=$1; source "$1/fallback-agent-env.zsh" && BUN_BE_BUN=1 opencode '
-                               '"$1/fallback-agent-tools.js" folder lock "$2"', "_", agent, WORK],
+        held = subprocess.run(["/bin/zsh", "-fc", 'BLX=$1; source "$1/agent-env.zsh" && BUN_BE_BUN=1 opencode '
+                               '"$1/agent-tools.js" folder lock "$2"', "_", agent, WORK],
                               env={**guide.environment(None),
                                    "PATH": f"{guide.FOLDER}/{N['AGENT_PART']}/opencode/{os.uname().machine}:/usr/bin:/bin"},
                               capture_output=True, text=True)
@@ -499,7 +499,7 @@ def copyonly():
     rec = load_shots()
     shots = guide.Shots(directory=HERE)
     try:
-        copy_shots(shots, rec, {**guide.environment(None), "FALLBACK_AGENT_NO_OPEN": "1"})
+        copy_shots(shots, rec, {**guide.environment(None), "FOLDERHAND_NO_OPEN": "1"})
     finally:
         save_shots(rec)
         shots.close()
@@ -636,7 +636,7 @@ def cases():
         photos = sorted(os.listdir(os.path.join(F, "photos")))
         finder(shots, rec, "uc-photos-finder", "photos", [{"name": p, "kind": "image", "thumb": f"../sample/photos/{p}"}
                                                           for p in photos], favorite="Documents")
-        link = app_link({**guide.environment(key), "FALLBACK_AGENT_NO_OPEN": "1"})
+        link = app_link({**guide.environment(key), "FOLDERHAND_NO_OPEN": "1"})
         page = shots.browser.new_page(viewport=VIEW, device_scale_factor=2, color_scheme="light")
         page.goto(link)
         view_ready(page)

@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 // SPDX-License-Identifier: Apache-2.0
 // The AI providers besides Blixild AI, as one module, loaded by
-// the network filter (fallback-agent-net.js: which paths of which service pass, and how its key goes in) and by the
-// agent's tools (fallback-agent-tools.js: testing a key, listing a provider's models, opencode's settings), both on the
+// the network filter (agent-net.js: which paths of which service pass, and how its key goes in) and by the
+// agent's tools (agent-tools.js: testing a key, listing a provider's models, opencode's settings), both on the
 // Bun inside opencode. What each provider is lives in providers.json beside this file; nothing about a provider is
 // written anywhere else.
 //
-//   require("./fallback-agent-providers.js")
+//   require("./agent-providers.js")
 //     .providers           id -> its catalog entry (providers.json)
 //     .keyItem(id)         the Keychain item a provider's key is kept in: NAME-ID, from AGENT_KEY_PREFIX (the Blixild AI key keeps its own item)
 //     .keyVar(id)          the environment variable the filter and the tools read that key from: FOLDERHAND_KEY_ID
@@ -20,7 +20,7 @@
 //     .pathAllowed(p, up, at) whether the upstream path may pass (p.paths); a server of the person's own: after the path
 //                          `at` of the address its route was started with, and with no query
 //     .baseOf(id)          the address of a provider's service: the catalog's, or, for check.sh, a stand-in on this
-//                          Mac when FALLBACK_AGENT_PROVIDER_PORT_ID names its port (plain HTTP, same path, still a key)
+//                          Mac when FOLDERHAND_PROVIDER_PORT_ID names its port (plain HTTP, same path, still a key)
 //     .listModels(id, key) the text models a provider lists for a key: { ok, models: [{ id, name, context? }] } or { ok: false, message }
 //     .ownAddress(text)    the address of a server of the person's own (providers.json's own entry) as typed, made plain
 //                          (http:// when no scheme, /v1 when no path), or null when it isn't one
@@ -71,13 +71,13 @@ function saveOwnBase(url) {
 
 function baseOf(id) {
   if (providers[id].own) return ownBase();
-  // The stand-in only with the check's own switch (FALLBACK_AGENT_YES): a person's start never has it set, so a stray
+  // The stand-in only with the check's own switch (FOLDERHAND_YES): a person's start never has it set, so a stray
   // variable could not send their key in plain HTTP to a port the agent listens on.
-  const p = providers[id], port = process.env.FALLBACK_AGENT_YES === "1" && process.env[`FALLBACK_AGENT_PROVIDER_PORT_${id.toUpperCase()}`];
+  const p = providers[id], port = process.env.FOLDERHAND_YES === "1" && process.env[`FOLDERHAND_PROVIDER_PORT_${id.toUpperCase()}`];
   return /^\d{4,5}$/.test(port || "") ? `http://127.0.0.1:${port}${new URL(p.base).pathname.replace(/\/+$/, "")}` : p.base;
 }
 const keyVar = (id) => `FOLDERHAND_KEY_${id.toUpperCase()}`;
-const keyItem = (id) => `${process.env.AGENT_KEY_PREFIX || "agent-"}${id}`;   // fallback-agent-env.zsh's AGENT_KEY_PREFIX
+const keyItem = (id) => `${process.env.AGENT_KEY_PREFIX || "agent-"}${id}`;   // agent-env.zsh's AGENT_KEY_PREFIX
 // (OpenAI's organization and project headers too: they could bill another project the key can reach.)
 const authNames = ["authorization", "proxy-authorization", "x-api-key", "x-goog-api-key", "api-key", "openai-organization", "openai-project"];
 function authHeaders(p, key) {

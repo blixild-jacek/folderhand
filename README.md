@@ -313,7 +313,7 @@ app's small program; nothing else (no Python, Node or Homebrew).
    zsh build.sh
    ```
    `build.sh` downloads opencode 1.14.33 and ripgrep 15.1.0 from their GitHub releases (once, into
-   `~/Library/Caches/fallback-agent-kit`), refuses them unless their SHA-256s match the pinned ones, and writes
+   `~/Library/Caches/folderhand-build`), refuses them unless their SHA-256s match the pinned ones, and writes
    `dist/Folderhand-VERSION.zip` and `dist/install.sh`. The app is signed with your Developer ID if your keychain has
    one, otherwise ad hoc (it works on your own Mac).
 2. Put the folder into a project folder of yours and start it, with the installer it just wrote:

@@ -2,9 +2,9 @@
 # Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 # SPDX-License-Identifier: Apache-2.0
 # image "DESCRIPTION" [--size WxH] [--format jpeg|webp|png] [--seed N] [--out FILE]: the agent's image command, on its
-# PATH with the stand-ins here (fallback-agent.sh and the kit's launch put this folder first). It runs
-# fallback-agent-image.js, beside this folder, on the Bun inside opencode, so no Python is needed.
+# PATH with the stand-ins here (agent.sh and the kit's launch put this folder first). It runs
+# agent-image.js, beside this folder, on the Bun inside opencode, so no Python is needed.
 here=$(cd "${0%/*}" && pwd -P)
 BUN_BE_BUN=1
 export BUN_BE_BUN
-exec opencode "${here%/*}/fallback-agent-image.js" "$@"
+exec opencode "${here%/*}/agent-image.js" "$@"

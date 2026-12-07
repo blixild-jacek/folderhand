@@ -12,7 +12,7 @@
 // A run stops after about 90 seconds of reading (the agent's commands have a time limit) and says how to go on.
 // Before 0.9.0 the agent read PDFs with Homebrew's pdftotext or wrote a reader of its own, so a task's result depended
 // on what a Mac had installed; since 0.9.0 it works the same on every Mac, and since 0.10.0 on Windows too, where
-// this file runs from a copy in the start's own folder (fallback-agent-win.js: Bun runs no script from the read-only
+// this file runs from a copy in the start's own folder (agent-win.js: Bun runs no script from the read-only
 // folder under Windows' sandbox) and FOLDERHAND_OCR names the folder's ocr/; the modules it loads from there are copied
 // beside it at the start's first document command (code() below).
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from "node:fs";

@@ -6,9 +6,9 @@ real sessions on this Mac. Each step runs for real in a pseudo-terminal, in a th
 name shows) with a fresh copy of the built folder (dist): what the screen received is recorded, and the moments
 to show are drawn by xterm.js in a headless browser (tools/term.html) and saved as img/NAME.png. The browser view is
 screenshotted live while its step runs. Needs Playwright (the miniconda Python) and the key in this Mac's Keychain
-(AI_KEY_ITEM in fallback-agent-env.zsh), given to the agent as an environment variable. The key question's step never uses that key: it types a
+(AI_KEY_ITEM in agent-env.zsh), given to the agent as an environment variable. The key question's step never uses that key: it types a
 throwaway one kept for it in its own Keychain item (guide_key: AI_KEY_ITEM-guide) into the agent's hidden question
-itself, and checks it never reached the screen; without that item it stops at the question. Other sites are refused without a dialog (FALLBACK_AGENT_ASK=0).
+itself, and checks it never reached the screen; without that item it stops at the question. Other sites are refused without a dialog (FOLDERHAND_ASK=0).
 
     PATH=/opt/homebrew/Caskroom/miniconda/base/bin:$PATH python3 guide/make.py [STEP ...]
     ... make.py --render [SCENE ...]     draw the recorded moments again (after a change to tools/term.html)
@@ -39,7 +39,7 @@ HOME = DEMO
 
 
 def kit_names():
-    """The kit's names as the agent works them out (names.zsh: fallback-agent-env.zsh with the kit's profile; the
+    """The kit's names as the agent works them out (names.zsh: agent-env.zsh with the kit's profile; the
     name is written only in NAME)."""
     keys = ("AGENT_TITLE", "AGENT_NAME", "AGENT_PART", "AGENT_HOME_IN", "AGENT_LOGS_IN", "AI_NAME", "AI_API", "AI_KEY_ITEM")
     out = subprocess.run(["/bin/zsh", "-fc", 'source "$1" && print -rl -- ' + " ".join(f'"${k}"' for k in keys), "_",
@@ -142,8 +142,8 @@ def environment(key):
     # terminal is outside what the sandbox reads, and the quick check failed there (28 Nov 2026).
     env["TMPDIR"] = subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], capture_output=True, text=True).stdout.strip()
     env.update(HOME=HOME, PATH="/usr/bin:/bin:/usr/sbin:/sbin", TERM="xterm-256color", COLORTERM="truecolor",
-               LANG="en_US.UTF-8", PS1="%% ", FALLBACK_AGENT_KEYCHAIN=f"{HOME}/demo.keychain-db", FALLBACK_AGENT_NO_OPEN="1",
-               FALLBACK_AGENT_NO_NOTIFY="1", FALLBACK_AGENT_ASK="0")   # other sites refused without a dialog on this screen
+               LANG="en_US.UTF-8", PS1="%% ", FOLDERHAND_KEYCHAIN=f"{HOME}/demo.keychain-db", FOLDERHAND_NO_OPEN="1",
+               FOLDERHAND_NO_NOTIFY="1", FOLDERHAND_ASK="0")   # other sites refused without a dialog on this screen
     if key:
         env["BLIXILD_API_KEY"] = key
     return env
@@ -307,7 +307,7 @@ def step_app(key, shots):
     with contextlib.suppress(FileNotFoundError):
         os.remove(f"{HOME}/{N['AGENT_HOME_IN']}/settings")
     subprocess.run(["security", "delete-generic-password", "-s", N["AI_KEY_ITEM"], kc], capture_output=True)
-    env = {**environment(None), "FALLBACK_AGENT_NO_OPEN": "1"}
+    env = {**environment(None), "FOLDERHAND_NO_OPEN": "1"}
     subprocess.run([f"{FOLDER}/{N['AGENT_TITLE']}.app/Contents/MacOS/{N['AGENT_NAME']}"], env=env, check=True)
     opened = os.path.join(HOME, N["AGENT_HOME_IN"], "open")
     for _ in range(120):

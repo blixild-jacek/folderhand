@@ -6,7 +6,7 @@
 // does the rest. A downloaded app that macOS opens from where it was unzipped runs from a read-only copy elsewhere (App
 // Translocation): the folder beside it is then not there, so the copy's original place is asked of macOS
 // (SecTranslocateCreateOriginalPathForURL, in the Security framework; Sparkle asks the same) and passed on as
-// FALLBACK_AGENT_APP. Anything it can't work out is left to app/app, which says so on the screen.
+// FOLDERHAND_APP. Anything it can't work out is left to app/app, which says so on the screen.
 #include <CoreFoundation/CoreFoundation.h>
 #include <dlfcn.h>
 #include <limits.h>
@@ -52,7 +52,7 @@ int main(void) {
   if (!app_path(app)) return 1;
   snprintf(script, sizeof script, "%s/Contents/Resources/app", app);   // the script from inside the copy that runs
   original_path(app);
-  setenv("FALLBACK_AGENT_APP", app, 1);
+  setenv("FOLDERHAND_APP", app, 1);
   execl("/bin/zsh", "zsh", script, (char *)NULL);
   perror("zsh");
   return 1;

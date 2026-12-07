@@ -2,7 +2,7 @@
 // (blixild.com/ocr-pdf-to-word.html), as deployed at the website's commit 3ae525a (27 Oct 2026), Apache 2.0 (the
 // converter's NOTICE.txt, in the folder's licenses/). The same code is inside the converter's page bundle
 // (blixild.com/assets/ocr/ocr-page.js); its source repository is private, so Folderhand carries this copy (5 Dec
-// 2026). fallback-agent-document.js imports it; the converter's
+// 2026). agent-document.js imports it; the converter's
 // worker bundle, models and ONNX Runtime come from blixild.com/assets/ocr/, pinned by build.sh.
 /* © 2026 Blixild, blixild.com */
 // From what the models found on a page (text lines, layout blocks, table structures) to an ordered list of

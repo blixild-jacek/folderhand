@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 // SPDX-License-Identifier: Apache-2.0
 // The agent's small tools, run outside its sandbox on the Bun inside opencode itself (BUN_BE_BUN=1 opencode
-// fallback-agent-tools.js ...), so a Mac needs no Python for them. One
+// agent-tools.js ...), so a Mac needs no Python for them. One
 // copy for every setup of the agent. The names (the agent's,
-// its own part in a folder, the model service's) come from fallback-agent-env.zsh through the environment.
+// its own part in a folder, the model service's) come from agent-env.zsh through the environment.
 //
 //   events tools                 reads `opencode run --format json` from stdin: every bash, write or edit call that
 //                                finished, one a line, tab-separated (status, what, output's start and end);
@@ -68,21 +68,21 @@
 //                                session is idle again (opencode's event stream); the page's Undo button asks it for
 //                                /folderhand/undo
 //   history snap|show|undo FOLDER ...
-//                                the folder's history for Undo (fallback-agent-history.js, where it is described)
+//                                the folder's history for Undo (agent-history.js, where it is described)
 
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
-const prov = require("./fallback-agent-providers.js");
-const sys = require("./fallback-agent-os.js");   // the key store, dialogs, chooser and opening files: macOS or Windows
+const prov = require("./agent-providers.js");
+const sys = require("./agent-os.js");   // the key store, dialogs, chooser and opening files: macOS or Windows
 
 const [cmd, sub, ...rest] = process.argv.slice(2);
 
-// A name fallback-agent-env.zsh works out (the agent's, its part in a folder, the model service's): one place for them.
+// A name agent-env.zsh works out (the agent's, its part in a folder, the model service's): one place for them.
 function need(name) {
   const v = process.env[name];
-  if (!v) { console.error(`fallback-agent-tools.js: ${name} isn't set (fallback-agent-env.zsh sets it)`); process.exit(2); }
+  if (!v) { console.error(`agent-tools.js: ${name} isn't set (agent-env.zsh sets it)`); process.exit(2); }
   return v;
 }
 
@@ -263,7 +263,7 @@ async function otherProviders(c, list, proxy, placeholder, choice) {
   else if (!on.includes("blixild")) delete c.small_model;
   if (!on.includes("blixild")) delete c.provider.blixild;
 }
-// The key kept for this person under ITEM: the Mac's Keychain or Windows' Credential Manager (fallback-agent-os.js).
+// The key kept for this person under ITEM: the Mac's Keychain or Windows' Credential Manager (agent-os.js).
 const keychainKey = (item) => sys.readKey(item);
 async function config(src, out, root, args) {
   const c = JSON.parse(fs.readFileSync(src, "utf8"));
@@ -333,8 +333,8 @@ async function checkKey(key, provider = "blixild") {
     return { ok: true, count: ((await r.json()).data || []).length };
   } catch (e) { return { ok: false, message: `${need("AI_NAME")} didn't answer (${e.name})` }; }
 }
-// The key into this computer's own store, never on a command line (fallback-agent-os.js: the Mac's Keychain through
-// `security -i` on its standard input, FALLBACK_AGENT_KEYCHAIN another keychain file for tests; Windows' Credential
+// The key into this computer's own store, never on a command line (agent-os.js: the Mac's Keychain through
+// `security -i` on its standard input, FOLDERHAND_KEYCHAIN another keychain file for tests; Windows' Credential
 // Manager through PowerShell's standard input).
 function saveKey(key, provider = "blixild") {
   return sys.saveKey(provider === "blixild" ? need("AI_KEY_ITEM") : prov.keyItem(provider), need("AGENT_NAME"), key);
@@ -384,7 +384,7 @@ with the agent are saved in ${state()}/sessions, so the next person can carry on
 - "Removed by undo" holds the files of tasks a person undid. Leave it alone unless they ask about it.
 `;
 // Whether the folder Folderhand sits in can be the agent's work folder: "" when it can, else the reason in plain words. Not
-// the home folder or the disk (every file in reach; fallback-agent.sh refuses them too), not the system's or apps'
+// the home folder or the disk (every file in reach; agent.sh refuses them too), not the system's or apps'
 // own places; ~/Library only where the cloud drives keep their folders (iCloud Drive, and Dropbox, Google Drive and
 // OneDrive in CloudStorage).
 function folderProblem(dir) {
@@ -423,7 +423,7 @@ const OPENABLE = new Set(("txt md csv tsv json xml html htm css svg pdf rtf doc 
 // A path in the folder from a person's relative one: inside the folder after symlinks, no hidden part (the folder's own
 // part among them), or null.
 // The kit folder (the one holding this app) is not part of the work either: neither listed nor opened from the page.
-const inKit = (abs) => { try { const k = require("./fallback-agent-history.js").kitFolder(); return !!k && (abs === fs.realpathSync(k) || abs.startsWith(fs.realpathSync(k) + path.sep)); } catch { return false; } };
+const inKit = (abs) => { try { const k = require("./agent-history.js").kitFolder(); return !!k && (abs === fs.realpathSync(k) || abs.startsWith(fs.realpathSync(k) + path.sep)); } catch { return false; } };
 function inFolder(folder, rel) {
   const parts = String(rel || "").split("/").filter(Boolean);
   if (parts.some((x) => x === ".." || x.startsWith("."))) return null;
@@ -494,7 +494,7 @@ function conversationMarkdown(data, folder) {
     last = who;
     for (const [kind, value] of items) {
       if (kind === "step") { out.push(value); listing = true; continue; }
-      // A run's own wrapping left out: the request in quotes with the line asking for DONE after it (fallback-agent.sh
+      // A run's own wrapping left out: the request in quotes with the line asking for DONE after it (agent.sh
       // run), and the DONE line that answers it.
       const text = role === "user" ? value.replace(/\s*"[^"]*\bDONE"\s*$/, "").replace(/^"([\s\S]*)"$/, "$1") : value.replace(/\n?\s*DONE\s*$/, "");
       if (!text.trim()) continue;
@@ -691,9 +691,9 @@ async function providerApi(p, req) {
 // /folderhand/connect/return with a one-time code and the state the door made; the door trades the code, with the secret
 // it kept (the verifier), at the portal's /api/connect/token for a key, checks it with the model service and keeps it as
 // a pasted one: it never reaches a page, a file or a log. The page then asks /folderhand/connect/state, and goes on with
-// the choices it had. The portal's side is ai-endpoint's portal/src/lib/connect.ts. FALLBACK_AGENT_PORTAL: another portal
+// the choices it had. The portal's side is ai-endpoint's portal/src/lib/connect.ts. FOLDERHAND_PORTAL: another portal
 // (the check's stand-in).
-const portal = () => (process.env.FALLBACK_AGENT_PORTAL || `https://${need("AI_SITE")}`).replace(/\/+$/, "");
+const portal = () => (process.env.FOLDERHAND_PORTAL || `https://${need("AI_SITE")}`).replace(/\/+$/, "");
 const CONNECT_RETURN = "/folderhand/connect/return";   // (the portal takes only this path, on 127.0.0.1)
 const SIGNIN_MS = 10 * 60000;   // (the portal's own sign-in lasts as long)
 let signin = null, signedIn = false, signinResult = null;   // the sign-in under way; whether a key came from one; the last's end
@@ -810,28 +810,28 @@ function webDoor(up, port) {
   const cookie = `${need("AGENT_NAME")}-${port}`;                        // cookies don't tell 127.0.0.1's ports apart
   // opencode's server on 127.0.0.1:PORT (a Mac's sandbox lets the door reach it). On Windows (AGENT_CHAT_RUNNER, the
   // runner) there is none to reach: nothing outside Windows' sandbox can reach a server inside it (30 Nov 2026), so the
-  // chat column is Folderhand's own page, each message a task through the runner (fallback-agent-chat.js).
+  // chat column is Folderhand's own page, each message a task through the runner (agent-chat.js).
   const chatMode = !!process.env.AGENT_CHAT_RUNNER;
   const upstream = (p, init = {}) => chatMode ? Promise.resolve(new Response("Not Found", { status: 404 })) : fetch(`http://127.0.0.1:${up}${p}`, init);
   const refused = () => new Response(`${need("AGENT_TITLE")}'s browser view opens only from its own start.\n`,
     { status: 401, headers: { "content-type": "text/plain; charset=utf-8" } });
   // The app (app, `launch app`). AGENT_APP_STATE is this
-  // start's own folder (fallback-agent-run.*, which the sandbox keeps the agent out of): the launcher writes
+  // start's own folder (folderhand-agent-run.*, which the sandbox keeps the agent out of): the launcher writes
   // status.json there, this door writes setup.json (the choices) and stop. AGENT_WEB holds setup.html and bar.js,
   // AGENT_MODELS is opencode.json. While the start isn't ready, a page asked for is the first-start page; once it is,
-  // opencode's pages get the bar with Stop. Stop, or nothing open for FALLBACK_AGENT_IDLE_MIN minutes (30), ends
+  // opencode's pages get the bar with Stop. Stop, or nothing open for FOLDERHAND_IDLE_MIN minutes (30), ends
   // this door, and the launcher, which waits on it, saves the conversations and stops the rest. Without
   // AGENT_APP_STATE the door is as it was.
   const appDir = process.env.AGENT_APP_STATE || "", web = process.env.AGENT_WEB || "";
   // The work folder (AGENT_FOLDER: on a first start the one the page suggests, the launcher's choice after it) and the
-  // agent's own folder (AGENT_DIR: fallback-agent-watch.js for the rules page).
+  // agent's own folder (AGENT_DIR: agent-watch.js for the rules page).
   let folder = process.env.AGENT_FOLDER || "";
   const agentDir = process.env.AGENT_DIR || "";
   // Undo: the folder's history, kept from here, outside the sandbox
-  // (fallback-agent-history.js). A task begins when a prompt reaches opencode through this door (the snapshot is taken
+  // (agent-history.js). A task begins when a prompt reaches opencode through this door (the snapshot is taken
   // before it is passed on, so the agent can't have touched a file yet) or when opencode says a session is busy (a
   // console attached to opencode directly); it ends when opencode says every session is idle again.
-  const history = folder ? require("./fallback-agent-history.js") : null;   // (folder: the work folder, above)
+  const history = folder ? require("./agent-history.js") : null;   // (folder: the work folder, above)
   const note = (what, f) => { try { f(); } catch (e) { console.error(`web-door: history ${what}: ${e.message}`); } };
   const opencodeGet = (p) => upstream(p, { headers: { authorization: basic }, signal: AbortSignal.timeout(5000) });
   let begun = 0;   // when this door last began a task: for 5 s it counts as working, before opencode may say it is busy
@@ -839,7 +839,7 @@ function webDoor(up, port) {
   const busyNow = async () => {   // any session busy now (opencode's own list; unreachable: nothing is running)
     try { return Object.values(await (await opencodeGet("/session/status")).json()).some((s) => s && s.type !== "idle"); } catch { return false; }
   };
-  let chatBusy = false;   // chat mode: a task under way, told by fallback-agent-chat.js
+  let chatBusy = false;   // chat mode: a task under way, told by agent-chat.js
   const working = async () => chatBusy || Date.now() - begun < 5000 || (!chatMode && busyNow());   // for Undo
   if (history && !chatMode) (async () => {   // opencode's event stream, read for as long as the door runs
     const busy = new Set();
@@ -904,8 +904,8 @@ function webDoor(up, port) {
     return null;
   }
   const appState = () => { try { return JSON.parse(fs.readFileSync(path.join(appDir, "status.json"), "utf8")); } catch { return { state: "starting" }; } };
-  // A long step's progress, [done, total, what], as the step writes it to FALLBACK_AGENT_PROGRESS ("DONE TOTAL WHAT"):
-  // the sandbox check's cases (opencode-fence-check.sh), the first look at the folder's files (fallback-agent-history.js)
+  // A long step's progress, [done, total, what], as the step writes it to FOLDERHAND_PROGRESS ("DONE TOTAL WHAT"):
+  // the sandbox check's cases (opencode-fence-check.sh), the first look at the folder's files (agent-history.js)
   const checkProgress = () => { try { const [a, b, what = ""] = fs.readFileSync(path.join(appDir, "progress"), "utf8").trim().split(" ");
     const d = Number(a), t = Number(b); return t > 0 && d >= 0 && d <= t ? [d, t, what] : null; } catch { return null; } };
   let active = 0, sockets = 0, last = Date.now();
@@ -921,7 +921,7 @@ function webDoor(up, port) {
       cancel(r) { end(); return reader.cancel(r); },
     });
   };
-  // The rules' own state, as the app's watcher writes it (fallback-agent-watch.js): while they are on, the start stays
+  // The rules' own state, as the app's watcher writes it (agent-watch.js): while they are on, the start stays
   // up with no page open, since they are what runs while the person is away.
   const rulesOn = () => { try { return JSON.parse(fs.readFileSync(path.join(appDir, "rules.json"), "utf8")).state === "on"; } catch { return false; } };
   // The conversations saved in the folder every 30 s while the agent runs: this script's own folder push, in a process of its own so the view never
@@ -944,13 +944,13 @@ function webDoor(up, port) {
     if (r.code === 0) saved = Date.now();
     if (r.out.trim()) console.log(r.out.trim());   // what it saved, or couldn't, into web.log
   };
-  const watcher = (args) => bun(path.join(agentDir, "fallback-agent-watch.js"), [folder, agentDir, ...args]);
+  const watcher = (args) => bun(path.join(agentDir, "agent-watch.js"), [folder, agentDir, ...args]);
   if (appDir) {
-    const idle = Number(process.env.FALLBACK_AGENT_IDLE_MIN || 30) * 60000;
+    const idle = Number(process.env.FOLDERHAND_IDLE_MIN || 30) * 60000;
     setInterval(() => { if (!active && !sockets && Date.now() - last > idle && !rulesOn()) leave("idle"); }, 15000);
   }
-  setInterval(save, Number(process.env.FALLBACK_AGENT_SAVE_S || 30) * 1000);   // the app's start and the Terminal's browser view
-  const chat = chatMode && folder ? require("./fallback-agent-chat.js").chatApi({ folder, runner: process.env.AGENT_CHAT_RUNNER,
+  setInterval(save, Number(process.env.FOLDERHAND_SAVE_S || 30) * 1000);   // the app's start and the Terminal's browser view
+  const chat = chatMode && folder ? require("./agent-chat.js").chatApi({ folder, runner: process.env.AGENT_CHAT_RUNNER,
     opencode, json, asset, env: process.env, paths: (m) => inFolderPaths(folder, m),
     begin: (title) => { chatBusy = true; begin(title); }, after: () => { chatBusy = false; note("after", () => history.snap(folder, "after")); } }) : null;
   async function app(req, url, server) {   // the app's own requests; undefined for everything else
@@ -977,7 +977,7 @@ function webDoor(up, port) {
       // Opened with its app only where it is a plain document (see OPENABLE) or the folder itself; else shown in Finder.
       const open = st.isDirectory() ? abs === folder || !/\.(app|bundle|pkg|framework|plugin|workflow|action)$/i.test(abs)
         : OPENABLE.has(ext) && !b.reveal;
-      if (process.env.FALLBACK_AGENT_NO_OPEN !== "1")   // (tests: nothing opens on the Mac's screen)
+      if (process.env.FOLDERHAND_NO_OPEN !== "1")   // (tests: nothing opens on the Mac's screen)
         sys.openPath(abs, !open);   // its own app, or shown in Finder / File Explorer
       return json({ ok: true, revealed: !open });
     }
@@ -1136,7 +1136,7 @@ function webDoor(up, port) {
 }
 
 // ── dispatch ──────────────────────────────────────────────────────────────────────────────────────────────────────
-const usage = () => { console.error("usage: see the top of fallback-agent-tools.js"); process.exit(2); };
+const usage = () => { console.error("usage: see the top of agent-tools.js"); process.exit(2); };
 (async () => {
   if (cmd === "events" && sub === "tools") return eventsTools();
   if (cmd === "events" && sub === "render" && rest.length === 1) return eventsRender(rest[0]);
@@ -1167,7 +1167,7 @@ const usage = () => { console.error("usage: see the top of fallback-agent-tools.
     return folderWhere(own, folder, rest.includes("--note"));
   }
   if (cmd === "history" && ["snap", "show", "undo"].includes(sub) && rest[0]) {
-    const h = require("./fallback-agent-history.js");
+    const h = require("./agent-history.js");
     let folder;
     try { folder = fs.realpathSync(rest[0]); } catch { console.error(`history: no folder ${rest[0]}`); process.exit(2); }
     if (sub === "show") return h.show(folder);

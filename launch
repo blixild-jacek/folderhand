@@ -1,8 +1,8 @@
 #!/bin/zsh
 # Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 # SPDX-License-Identifier: Apache-2.0
-# The kit's agent in its folder: opencode on Blixild AI's models in a sandbox (fallback-agent.sh beside this, with the kit's
-# profile; its name and places from fallback-agent-env.zsh, the name
+# The kit's agent in its folder: opencode on Blixild AI's models in a sandbox (agent.sh beside this, with the kit's
+# profile; its name and places from agent-env.zsh, the name
 # written only in NAME). The folder's `start` runs this; nothing is installed on the Mac.
 #   zsh FOLDER/start              the agent on the folder: the browser view in a tab and the console here
 #   zsh FOLDER/start run "..."    one task, carried on until it says DONE (and any other opencode command)
@@ -13,7 +13,7 @@
 #   zsh FOLDER/start undo         undo the agent's last task on the folder's files: what it would do, then a yes
 #                                 (the app's bar has the same Undo)
 #   zsh FOLDER/start watch        24/7 mode while this window is open: the rules in the folder's RULES.md, once
-#                                 you accept them on this Mac (fallback-agent-watch.js)
+#                                 you accept them on this Mac (agent-watch.js)
 #   launch app                    what the double-click app (app) runs: no Terminal; the first start's questions on
 #                                 a page in the browser, the browser view with a bar (the folder, when it last saved,
 #                                 Rules, Stop), the rules on a page of their own, its own log (app.log)
@@ -22,26 +22,26 @@
 # own part stays in this folder; the work folder gets its conversations, its RULES.md and AGENTS.md.
 # The first start on a Mac asks the options and the person's Blixild AI key (kept in their Keychain, never in the
 # folder) and runs the quick check. Every start brings in the conversations saved in the folder by whoever used it
-# last, warns when someone else has it open, and saves this person's back when it stops (fallback-agent-tools.js
+# last, warns when someone else has it open, and saves this person's back when it stops (agent-tools.js
 # folder). The browser view and the console are one agent: opencode's server runs in the sandbox, the console attaches
 # to it from outside (its commands still run in the sandbox: tested 27 Nov 2026).
 # Undo: the folder's
-# history (fallback-agent-history.js), a snapshot before and after each task, kept from out here: by the door for the
+# history (agent-history.js), a snapshot before and after each task, kept from out here: by the door for the
 # browser view (each prompt), by this launcher around a Terminal task or console, by the 24/7 watcher around each run.
-# For tests: FALLBACK_AGENT_YES=1 (the defaults, the key from BLIXILD_API_KEY or the Keychain, and a folder someone
-# else has open opened anyway, all without asking), FALLBACK_AGENT_NO_OPEN=1 (no browser tab), FALLBACK_AGENT_KEYCHAIN.
+# For tests: FOLDERHAND_YES=1 (the defaults, the key from BLIXILD_API_KEY or the Keychain, and a folder someone
+# else has open opened anyway, all without asking), FOLDERHAND_NO_OPEN=1 (no browser tab), FOLDERHAND_KEYCHAIN.
 set -u
 AGENT=${0:A:h}            # FOLDER/.NAME/agent
 KIT=${AGENT:h}            # FOLDER/.NAME
 OWN=${KIT:h}              # the folder this agent came in: its app, start file and guide
 FOLDER=${OWN:h}           # the work folder: the folder this one sits in (one folder: Folderhand lives in the project folder)
-BLX=$AGENT; source "$AGENT/fallback-agent-env.zsh" || exit 2
+BLX=$AGENT; source "$AGENT/agent-env.zsh" || exit 2
 # The engine for this Mac's own processor, whatever this program runs as: on Apple silicon it is arm64 even when
 # something started it under Rosetta (a double-click did, until the app declared its architecture; uname then says
-# x86_64, and the Intel engine ran slowly: 29 Nov 2026). FALLBACK_AGENT_ARCH picks one, for the check's Intel Mac.
-case ${FALLBACK_AGENT_ARCH:-$(uname -m)} in
+# x86_64, and the Intel engine ran slowly: 29 Nov 2026). FOLDERHAND_ARCH picks one, for the check's Intel Mac.
+case ${FOLDERHAND_ARCH:-$(uname -m)} in
   arm64) arch=arm64 ;;
-  x86_64) arch=x86_64; [[ -z ${FALLBACK_AGENT_ARCH:-} && $(/usr/sbin/sysctl -n hw.optional.arm64 2> /dev/null) == 1 ]] && arch=arm64 ;;
+  x86_64) arch=x86_64; [[ -z ${FOLDERHAND_ARCH:-} && $(/usr/sbin/sysctl -n hw.optional.arm64 2> /dev/null) == 1 ]] && arch=arm64 ;;
   *) print -u2 "$AGENT_TITLE runs on Macs with Apple silicon or Intel processors."; exit 2 ;;
 esac
 [[ $(uname -s) == Darwin ]] || { print -u2 "$AGENT_TITLE runs on macOS only: its sandbox is macOS's own."; exit 2; }
@@ -52,12 +52,12 @@ xattr -dr com.apple.quarantine "$KIT" "$OWN/start" "$OWN/$AGENT_TITLE.app" 2> /d
 path=($KIT/opencode/$arch $AGENT/shims $path)
 js() { BUN_BE_BUN=1 opencode "$@"; }
 export XDG_DATA_HOME=$AGENT_DATA_HOME
-export AI_KEY_ITEM AI_SITE   # for fallback-agent-tools.js key-save and the app's first-start page
+export AI_KEY_ITEM AI_SITE   # for agent-tools.js key-save and the app's first-start page
 SETTINGS=$AGENT_HOME/settings
 PASSED=$AGENT_HOME/fence-passed
 LOGS=$AGENT_LOGS
 mkdir -p "$AGENT_DATA_HOME" "${SETTINGS:h}" "$LOGS"
-yes=${FALLBACK_AGENT_YES:-0}
+yes=${FOLDERHAND_YES:-0}
 ask() {   # ask "Question" Y|N -> 0 for yes
   (( yes )) && { [[ $2 == Y ]]; return; }
   local a hint=Y/n; [[ $2 == N ]] && hint=y/N
@@ -92,7 +92,7 @@ choices() {   # choices FILE
 options() {
   local MODEL= CONSOLE=1 BROWSER=1 SEARCH=1 LOCAL=0 PROVIDER=blixild PROVIDERS=blixild ids=() names=() n i mark line
   [[ -r $SETTINGS ]] && source "$SETTINGS"
-  for line in "${(@f)$(js "$AGENT/fallback-agent-tools.js" models "$AGENT/opencode.json")}"; do
+  for line in "${(@f)$(js "$AGENT/agent-tools.js" models "$AGENT/opencode.json")}"; do
     ids+=${line%%$'\t'*}; names+=${line#*$'\t'}
   done
   [[ -n $MODEL ]] || MODEL=${ids[1]}
@@ -128,7 +128,7 @@ key_step() {
   if [[ $id == blixild ]]; then
     if [[ -n ${BLIXILD_API_KEY:-} ]] && ask "Use the $AI_NAME key in BLIXILD_API_KEY?" Y; then key=$BLIXILD_API_KEY; fi
   else
-    for line in "${(@f)$(js "$AGENT/fallback-agent-tools.js" providers)}"; do   # id, name, site, kind
+    for line in "${(@f)$(js "$AGENT/agent-tools.js" providers)}"; do   # id, name, site, kind
       f=("${(@ps:\t:)line}"); [[ $f[1] == $id ]] && { name=$f[2]; site=$f[3]; how="make a key there"; }
     done
   fi
@@ -143,16 +143,16 @@ key_step() {
       print -n "Your $name key ($site: $how): " > /dev/tty; read -r key < /dev/tty
       stty echo < /dev/tty; print > /dev/tty
     fi
-    # checked with the service and saved in the keychain, unseen (fallback-agent-tools.js key-save, which the app's
+    # checked with the service and saved in the keychain, unseen (agent-tools.js key-save, which the app's
     # first-start page uses too)
-    if code=$(print -r -- "$key" | js "$AGENT/fallback-agent-tools.js" key-save $id); then break; fi
+    if code=$(print -r -- "$key" | js "$AGENT/agent-tools.js" key-save $id); then break; fi
     print "The key didn't work ($code). Try again."; key=
   done
   [[ -n $key ]] || { print -u2 "No working key: get one at $site, then start again."; return 1; }
   print "✓ the key works ($code models), saved in your Keychain"
 }
 # A server of the person's own (providers.json's own entry): its address, and its key if it asks for one (typed hidden),
-# asked for its models and kept (fallback-agent-tools.js own-save, which the app's page uses too); an address kept
+# asked for its models and kept (agent-tools.js own-save, which the app's page uses too); an address kept
 # before may be kept as it is.
 own_step() {
   local address= key= out was= try
@@ -164,7 +164,7 @@ own_step() {
     stty -echo < /dev/tty
     print -n "  Its key, if it asks for one (Return for none): " > /dev/tty; read -r key < /dev/tty
     stty echo < /dev/tty; print > /dev/tty
-    if out=$(print -r -- "$address"$'\n'"$key" | js "$AGENT/fallback-agent-tools.js" own-save); then print "✓ your server answers ($out models)"; return 0; fi
+    if out=$(print -r -- "$address"$'\n'"$key" | js "$AGENT/agent-tools.js" own-save); then print "✓ your server answers ($out models)"; return 0; fi
     print "${(U)out[1]}${out[2,-1]}. Try again."
   done
   return 1
@@ -187,7 +187,7 @@ provider_step() { [[ $1 == own ]] && { own_step; return; }; key_step $1; }
 local_only() {
   local lines line n i mark
   ask "Only the models on this Mac, with no AI service on the internet and no key (no web search or pictures then)?" N || return 1
-  if ! lines=$(js "$AGENT/fallback-agent-tools.js" models "$AGENT/opencode.json" local 2>&1); then
+  if ! lines=$(js "$AGENT/agent-tools.js" models "$AGENT/opencode.json" local 2>&1); then
     print -r -- "$lines" > /dev/tty; return 1
   fi
   lines=("${(@f)lines}")
@@ -205,7 +205,7 @@ local_only() {
 # Other AI providers, beside Blixild AI's models: a yes for each one, its key (asked, tested against the service and saved in the
 # Keychain), then the model the agent starts with, from every provider turned on. Sets PROVIDER, PROVIDERS and MODEL.
 other_providers() {
-  local lines=("${(@f)$(js "$AGENT/fallback-agent-tools.js" providers)}") line id name site kind f on=blixild choices=() n i mark names=()
+  local lines=("${(@f)$(js "$AGENT/agent-tools.js" providers)}") line id name site kind f on=blixild choices=() n i mark names=()
   for line in $lines; do f=("${(@ps:\t:)line}"); [[ $f[4] == own ]] || names+=$f[2]; done
   print "\nOther AI providers: the agent can also use ${(j:, :)names} (each with your own key, billed by them), or a server of your own, beside $AI_NAME's models." > /dev/tty
   ask "Other AI providers too?" N || { PROVIDER=blixild PROVIDERS=blixild; return; }
@@ -224,7 +224,7 @@ other_providers() {
   [[ -n $on ]] || on=blixild
   PROVIDERS=$on
   for id in ${(s:,:)on}; do
-    for line in "${(@f)$(js "$AGENT/fallback-agent-tools.js" models "$AGENT/opencode.json" $id 2> /dev/null)}"; do
+    for line in "${(@f)$(js "$AGENT/agent-tools.js" models "$AGENT/opencode.json" $id 2> /dev/null)}"; do
       [[ -n $line ]] && choices+="$id"$'\t'"${line%%$'\t'*}"$'\t'"${line#*$'\t'}"
     done
   done
@@ -243,11 +243,11 @@ other_providers() {
 # The quick check, on this Mac, once per version of the rules.
 quick_step() {
   local id out
-  id=$("$AGENT/fallback-agent.sh" --rules-id)
+  id=$("$AGENT/agent.sh" --rules-id)
   grep -qF -- "quick $id " "$PASSED" 2> /dev/null && return 0
   print "Checking the sandbox on this Mac (about 20 seconds)..."
   # the app: the check's progress in the start's own folder, for the first-start page's bar (the door's status)
-  if out=$(env ${appdir:+FALLBACK_AGENT_PROGRESS=$appdir/progress} "$AGENT/opencode-fence-check.sh" quick 2>&1); then
+  if out=$(env ${appdir:+FOLDERHAND_PROGRESS=$appdir/progress} "$AGENT/opencode-fence-check.sh" quick 2>&1); then
     print "✓ sandbox check: $(print -r -- "$out" | grep -c '^PASS') of $(print -r -- "$out" | grep -c '^\(PASS\|FAIL\)') passed"
   else
     print -r -- "$out" | grep -v '^PASS' >&2
@@ -263,7 +263,7 @@ alone() {   # alone WHAT [FOLDER]: the folder is the work folder unless one is g
   if pgrep -lf "$AGENT/launch" | grep -qv " $1\$"; then
     print -u2 "The agent is running from this folder in another window: stop it there first."; return 1
   fi
-  held=$(js "$AGENT/fallback-agent-tools.js" folder lock "$dir") ||
+  held=$(js "$AGENT/agent-tools.js" folder lock "$dir") ||
     { print -r -- "$held"; print -u2 "Try again once they have closed it."; return 1; }
 }
 
@@ -294,11 +294,11 @@ rollback() {
     done
     print "✓ $AGENT_TITLE $to in this folder ($was kept; $back)"
   fi
-  js "$AGENT/fallback-agent-tools.js" folder unlock "$OWN"
+  js "$AGENT/agent-tools.js" folder unlock "$OWN"
 }
 
-# The folder's history (fallback-agent-history.js): snap start|before|after|close, show, undo.
-hist() { js "$AGENT/fallback-agent-tools.js" history "$1" "$FOLDER" "${@:2}"; }
+# The folder's history (agent-history.js): snap start|before|after|close, show, undo.
+hist() { js "$AGENT/agent-tools.js" history "$1" "$FOLDER" "${@:2}"; }
 # Undo the last task from the Terminal: what it would do, a yes, then done (the app's bar does the same through the door).
 undo() {
   local plan rc=0
@@ -310,7 +310,7 @@ undo() {
   else
     print -r -- "$plan"
   fi
-  js "$AGENT/fallback-agent-tools.js" folder unlock "$FOLDER"
+  js "$AGENT/agent-tools.js" folder unlock "$FOLDER"
   return $rc
 }
 
@@ -320,7 +320,7 @@ case ${1:-} in
   undo) undo; exit $? ;;
   settings) options; exit 0 ;;
 esac
-tools=(js "$AGENT/fallback-agent-tools.js" folder)
+tools=(js "$AGENT/agent-tools.js" folder)
 # The app (the double-click Folderhand app runs `launch app`): no Terminal. It writes its own log, and the first start's questions are a page in the browser (the door's).
 app=0
 if [[ ${1:-} == app ]]; then
@@ -329,13 +329,13 @@ if [[ ${1:-} == app ]]; then
   print -r -- "--- $(date '+%Y-%m-%d %H:%M:%S') ${FOLDER/#$HOME/~}"
 fi
 # The work folder is the one Folderhand sits in; some places can't be one (the home folder, Desktop, Documents,
-# Downloads, Applications: fallback-agent-tools.js folder check), and then nothing starts.
+# Downloads, Applications: agent-tools.js folder check), and then nothing starts.
 if ! why=$($tools check "$FOLDER"); then
   print -u2 "$why"
   (( app )) && /usr/bin/osascript -e "display dialog \"$why\" buttons {\"OK\"} default button \"OK\" with title \"$AGENT_TITLE\"" > /dev/null 2>&1
   exit 2
 fi
-# Where this Folderhand was last used (fallback-agent-tools.js folder where: the project's ID, which travels with the
+# Where this Folderhand was last used (agent-tools.js folder where: the project's ID, which travels with the
 # project folder). The same project, moved, renamed or back from someone else's computer: a normal start. A copy put
 # into another project: asked first, on the page or in the Terminal. A copy brings no conversations or rules: they live
 # in the folder it helps with, so the new folder has its own.
@@ -350,12 +350,12 @@ settled() {
   why=
   quick_step || return 1
   LOCAL=0 SEARCH=0 PROVIDER=blixild PROVIDERS=blixild; source "$SETTINGS"   # (settings from before 0.4.0 have no LOCAL, from before 0.6.0 no provider)
-  if [[ $PROVIDERS == local ]] && ! why=$(js "$AGENT/fallback-agent-tools.js" local-check "$PROVIDER/$MODEL"); then
+  if [[ $PROVIDERS == local ]] && ! why=$(js "$AGENT/agent-tools.js" local-check "$PROVIDER/$MODEL"); then
     [[ -n $why ]] || why="$AGENT_TITLE couldn't look at the models on this Mac."; return 1
   fi
   # web search where the person said yes: the network filter lets the agent's `web` command through to the service;
   # the AI providers turned on and the one the agent starts with
-  export FALLBACK_AGENT_LOCAL=$LOCAL FALLBACK_AGENT_SEARCH=$SEARCH FALLBACK_AGENT_PROVIDERS=$PROVIDERS FALLBACK_AGENT_CHOICE=$PROVIDER/$MODEL
+  export FOLDERHAND_LOCAL=$LOCAL FOLDERHAND_SEARCH=$SEARCH FOLDERHAND_PROVIDERS=$PROVIDERS FOLDERHAND_CHOICE=$PROVIDER/$MODEL
   # The title model too, when the agent starts on another provider's model: opencode would otherwise pick a small model
   # of its own for that provider (it ignored the settings file's, 29 Nov 2026), so a task's first words could go to a
   # model the person didn't choose. Read from here, as the launcher's inline settings.
@@ -373,17 +373,17 @@ if (( ! app )); then
   settled || { [[ -n $why ]] && print -u2 -- "$why Then start again, or choose another model: zsh start settings"; exit 1; }
 fi
 if [[ ${1:-} == watch ]]; then
-  export FALLBACK_AGENT_ROOT=$FOLDER
+  export FOLDERHAND_ROOT=$FOLDER
   $tools init "$FOLDER"
   hist snap start   # (the watcher takes each run's before and after)
-  exec env BUN_BE_BUN=1 opencode "$AGENT/fallback-agent-watch.js" "$FOLDER" "$AGENT"
+  exec env BUN_BE_BUN=1 opencode "$AGENT/agent-watch.js" "$FOLDER" "$AGENT"
 fi
 
 # The work folder taken: its rules for the agent (AGENTS.md), who has it open, and the conversations saved in it
 # brought in. In the app this comes after the first-start page, where the folder may be chosen.
 taken=0
 take_folder() {
-  export FALLBACK_AGENT_ROOT=$FOLDER
+  export FOLDERHAND_ROOT=$FOLDER
   $tools init "$FOLDER"
   if ! held=$($tools lock "$FOLDER"); then
     if (( app )); then   # no Terminal to ask in: macOS's own dialog
@@ -405,7 +405,7 @@ take_folder() {
 opened_for() { print -r -- "$AGENT_HOME/open/$(print -rn -- "$1" | shasum | cut -c1-16)"; }
 opened=$(opened_for "$FOLDER")
 if (( app )) && [[ -s $opened ]] && curl -s -o /dev/null -m 2 "${$(<"$opened")%%\?*}"; then
-  [[ ${FALLBACK_AGENT_NO_OPEN:-0} == 1 ]] || open "$(<"$opened")"
+  [[ ${FOLDERHAND_NO_OPEN:-0} == 1 ]] || open "$(<"$opened")"
   exit 0
 fi
 if (( ! app )); then
@@ -422,7 +422,7 @@ leave() {
   [[ -n $door ]] && kill -TERM $door 2> /dev/null
   if (( taken )); then hist snap close; $tools push "$FOLDER"; $tools unlock "$FOLDER"; fi   # (hist: the task under way, if any, ends here)
   [[ -n $appdir ]] && command rm -f "$opened"
-  [[ $appdir == */fallback-agent-run.* ]] && command rm -rf "$appdir"   # the app's run folder (status, choices, stop)
+  [[ $appdir == */folderhand-agent-run.* ]] && command rm -rf "$appdir"   # the app's run folder (status, choices, stop)
   # Settings saved: the app again, on the same folder.
   if [[ -n $switch_to ]]; then
     /bin/zsh "$AGENT/launch" app < /dev/null > /dev/null 2>&1 &!
@@ -434,9 +434,9 @@ trap 'exit 130' INT TERM HUP
 # A task or console here is one task for Undo: its words where it has them (run "..."), its end in leave.
 if (( $# )); then
   hist snap start; hist snap before "${${(M)1:#run}:+${@[-1]}}"
-  "$AGENT/fallback-agent.sh" "$@"; exit $?
+  "$AGENT/agent.sh" "$@"; exit $?
 fi
-if (( ! app && ! BROWSER )); then hist snap start; hist snap before; "$AGENT/fallback-agent.sh"; exit $?; fi
+if (( ! app && ! BROWSER )); then hist snap start; hist snap before; "$AGENT/agent.sh"; exit $?; fi
 
 # The browser view: opencode's server on a free port of 127.0.0.1, in the sandbox; the page opened from here (the
 # sandbox can't open apps), then the console attached to the same server. Its output through a pipe into the log from
@@ -444,7 +444,7 @@ if (( ! app && ! BROWSER )); then hist snap start; hist snap before; "$AGENT/fal
 # Written as text: Bun colors a number console.log prints when the output is a terminal, which broke the address.
 # A password made for this start guards the server (opencode's own OPENCODE_SERVER_PASSWORD, 32 random bytes; the
 # console attaches with it), and the browser reaches it through the door on a second free port
-# (fallback-agent-tools.js web-door): the page opened from here carries the password once, the door swaps it for a
+# (agent-tools.js web-door): the page opened from here carries the password once, the door swaps it for a
 # cookie. Any other program that finds a port gets 401 (until 27 Nov 2026 it could drive the agent).
 free_port() { js -e 'const s = require("net").createServer().listen(0, "127.0.0.1", () => { process.stdout.write(String(s.address().port)); s.close() })'; }
 port=$(free_port) door_port=$(free_port)
@@ -463,17 +463,17 @@ start_web() {   # (the history's first look here, while nothing runs: the door's
   if (( app )); then   # the app: the look's progress on the first-start page, as the sandbox check's was
     rm -f "$appdir/progress"
     st starting "Getting Undo ready: a first look at the files in this folder..."
-    (export FALLBACK_AGENT_PROGRESS=$appdir/progress; hist snap start)
+    (export FOLDERHAND_PROGRESS=$appdir/progress; hist snap start)
     rm -f "$appdir/progress"
     st starting "Starting $AGENT_TITLE..."
   else hist snap start; fi
-  "$AGENT/fallback-agent.sh" web --port $port --hostname 127.0.0.1 > >(cat >> "$LOGS/web.log") 2>&1 &
+  "$AGENT/agent.sh" web --port $port --hostname 127.0.0.1 > >(cat >> "$LOGS/web.log") 2>&1 &
   web=$!
 }
-start_door() {   # the door; the app's also serves the first-start page, the bar and the rules page (fallback-agent-tools.js web-door)
+start_door() {   # the door; the app's also serves the first-start page, the bar and the rules page (agent-tools.js web-door)
   local mode=()
   (( app )) && mode=(AGENT_APP_STATE=$appdir AGENT_WEB=$AGENT/web AGENT_MODELS=$AGENT/opencode.json)
-  env $mode AGENT_FOLDER=$FOLDER AGENT_DIR=$AGENT BUN_BE_BUN=1 opencode "$AGENT/fallback-agent-tools.js" web-door $port $door_port > >(cat >> "$LOGS/web.log") 2>&1 &
+  env $mode AGENT_FOLDER=$FOLDER AGENT_DIR=$AGENT BUN_BE_BUN=1 opencode "$AGENT/agent-tools.js" web-door $port $door_port > >(cat >> "$LOGS/web.log") 2>&1 &
   door=$!
 }
 up() {   # up URL PID...: wait until URL answers, while those still run
@@ -487,9 +487,9 @@ up() {   # up URL PID...: wait until URL answers, while those still run
 }
 
 if (( app )); then
-  # The start's own folder (fallback-agent-run.*: the sandbox keeps the agent out of it): the launcher's status for the
+  # The start's own folder (folderhand-agent-run.*: the sandbox keeps the agent out of it): the launcher's status for the
   # page, the page's choices for the launcher, the rules' state, the bar's choice of another folder.
-  appdir=$(mktemp -d -t fallback-agent-run) || exit 2
+  appdir=$(mktemp -d -t folderhand-agent-run) || exit 2
   st() { print -r -- "{\"state\":\"$1\",\"message\":\"${2:-}\",\"page\":\"${3:-}\",\"model\":\"${MODEL:-}\",\"provider\":\"${PROVIDER:-blixild}\",\"providers\":\"${PROVIDERS:-blixild}\",\"local\":${LOCAL:-0}}" > "$appdir/status.tmp" &&
          mv -f "$appdir/status.tmp" "$appdir/status.json"; }
   setup=1
@@ -503,7 +503,7 @@ if (( app )); then
   start_door
   up "$view" $door || exit 2
   mkdir -p "${opened:h}" && print -r -- "$page" > "$opened" && chmod 600 "$opened"
-  [[ ${FALLBACK_AGENT_NO_OPEN:-0} == 1 ]] || open "$page"
+  [[ ${FOLDERHAND_NO_OPEN:-0} == 1 ]] || open "$page"
   print "$AGENT_TITLE: the browser view is at ${page%%\?*}"
   if [[ -n $copy_of ]]; then   # a copy: the page asks; yes starts here fresh, no (Stop) ends this start
     until [[ -e $appdir/fresh ]]; do kill -0 $door 2> /dev/null || exit 0; sleep 0.5; done
@@ -530,10 +530,10 @@ if (( app )); then
     process.stdin.on("data", (d) => s += d).on("end", () => { try { const l = JSON.parse(s).filter((x) => x.directory === process.env.D)
       .sort((a, b) => b.updated - a.updated); if (l[0]) process.stdout.write(l[0].id); } catch {} });')
   [[ $latest =~ ^ses_[A-Za-z0-9]+$ ]] && path_=$path_/$latest
-  # The folder's rules while the app runs, read, accepted and paused on the rules page (fallback-agent-watch.js, the
+  # The folder's rules while the app runs, read, accepted and paused on the rules page (agent-watch.js, the
   # app's way: no Terminal). Without the view's password: an
   # `opencode run` given one answers "Session not found" (29 Nov 2026), and a rule's run needs no server.
-  env -u OPENCODE_SERVER_PASSWORD AGENT_APP_STATE=$appdir BUN_BE_BUN=1 opencode "$AGENT/fallback-agent-watch.js" "$FOLDER" "$AGENT" >> "$LOGS/rules.log" 2>&1 &
+  env -u OPENCODE_SERVER_PASSWORD AGENT_APP_STATE=$appdir BUN_BE_BUN=1 opencode "$AGENT/agent-watch.js" "$FOLDER" "$AGENT" >> "$LOGS/rules.log" 2>&1 &
   watcher=$!
   st ready "" "$path_"
   wait $door   # Stop on the page, nothing open for 30 minutes (and no rules on), or another folder chosen
@@ -548,7 +548,7 @@ start_web
 start_door
 up "$url" $web $door || exit 2
 up "$view" $web $door || exit 2
-[[ ${FALLBACK_AGENT_NO_OPEN:-0} == 1 ]] || open "$page"
+[[ ${FOLDERHAND_NO_OPEN:-0} == 1 ]] || open "$page"
 print "$AGENT_TITLE: the browser view is at $page"
 if (( CONSOLE )); then
   opencode attach "$url" --dir "$FOLDER"

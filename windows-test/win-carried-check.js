@@ -13,7 +13,7 @@ const path = require("path");
 const { checker, startApp, opened, stateOf, send } = require("./win-door.js");
 const [folder, stubPort] = [path.resolve(process.argv[2]), process.argv[3]];
 const agent = path.join(folder, "Folderhand", ".folderhand", "agent");
-const N = require(path.join(agent, "fallback-agent-names.js")).names();
+const N = require(path.join(agent, "agent-names.js")).names();
 const { check, done } = checker();
 
 (async () => {

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 // SPDX-License-Identifier: Apache-2.0
 // The browser view's page (shell.html): its header, the conversations of the folder, the chat frame and the folder's
-// files. Everything it asks goes to the kit's door (fallback-agent-tools.js web-door): the folder's
+// files. Everything it asks goes to the kit's door (agent-tools.js web-door): the folder's
 // files and opening them (/folderhand/files, /folderhand/open), the start's state and Stop, the choice of another
 // folder, and opencode's own session list for this folder only. The chat is opencode's page for the folder in a frame;
 // the layout it remembers is set here first, so a panel someone opened earlier (the git review, the terminal, the file

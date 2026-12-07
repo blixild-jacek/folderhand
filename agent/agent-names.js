@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 // SPDX-License-Identifier: Apache-2.0
-// fallback-agent-names.js   the agent's names and places on Windows, worked out as fallback-agent-env.zsh works them out
+// agent-names.js   the agent's names and places on Windows, worked out as agent-env.zsh works them out
 // on a Mac: the name from NAME beside this file (written only in the repository's NAME), the model service from
-// service.env (the same file the Mac reads). names(env) -> the variables the helpers read (fallback-agent-tools.js
+// service.env (the same file the Mac reads). names(env) -> the variables the helpers read (agent-tools.js
 // need(), the door, the watcher), to put in their environment. The two rules (lower case, spaces to hyphens) are
-// fallback-agent-env.zsh's.
+// agent-env.zsh's.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -28,7 +28,7 @@ function names(env = process.env, dir = __dirname) {
   const base = env.LOCALAPPDATA || path.join(env.USERPROFILE || require("os").homedir(), "AppData", "Local");
   const home = path.join(base, name);
   return { AGENT_TITLE: title, AGENT_NAME: name, AGENT_PART: `.${name}`, AGENT_HOME: home,
-    AGENT_LOGS: env.FALLBACK_AGENT_LOGS || path.join(home, "logs"), AGENT_DATA_HOME: path.join(home, "data"),
+    AGENT_LOGS: env.FOLDERHAND_LOGS || path.join(home, "logs"), AGENT_DATA_HOME: path.join(home, "data"),
     AGENT_KEY_PREFIX: `${name}-`, ...service(dir) };
 }
 

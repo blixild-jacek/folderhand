@@ -3,7 +3,7 @@
 // The folder's own history, for Undo. People
 // see only "Undo last task" (the app's bar, `zsh start undo`); the history behind it is kept by the launcher, the door
 // and the 24/7 watcher, all outside the sandbox, in FOLDER/.NAME/history, which the sandbox keeps every program of the
-// agent from writing (fallback-agent.sb: the folder's own part), so it travels with the folder. A git store (loose
+// agent from writing (agent.sb: the folder's own part), so it travels with the folder. A git store (loose
 // objects, one branch, main), written here in JavaScript because a Mac without the Command Line Tools has no git; where
 // git is there, `git --git-dir=FOLDER/.NAME/history log --stat` reads it.
 //
@@ -16,7 +16,7 @@
 // CACHEDIR.TAG); files over KEEP_MAX are noted, not kept (Undo moves one the task made aside, but can't bring back an
 // older copy).
 //
-// Used through fallback-agent-tools.js:
+// Used through agent-tools.js:
 //   history snap FOLDER start          at a start: closes a task left open (a start that didn't end), then a snapshot
 //   history snap FOLDER before [TITLE] a task begins (TITLE: its words, shown by Undo); nothing when one is open
 //   history snap FOLDER after|close    it ended; nothing when none is open
@@ -45,7 +45,7 @@ const DIR = "40000", LINK = "120000";
 
 function need(name) {
   const v = process.env[name];
-  if (!v) { console.error(`fallback-agent-history.js: ${name} isn't set (fallback-agent-env.zsh sets it)`); process.exit(2); }
+  if (!v) { console.error(`agent-history.js: ${name} isn't set (agent-env.zsh sets it)`); process.exit(2); }
   return v;
 }
 const words = (text, max) => {   // TEXT on one line, cut after a whole word near MAX characters
@@ -206,9 +206,9 @@ function walker(folder, dir) {
       return st.isDirectory() ? { mode: DIR } : entry(rel, st);
     } catch { return null; }
   }
-  // FALLBACK_AGENT_PROGRESS=FILE (the launcher's first look at a start): "DONE TOTAL files" written there as the files
+  // FOLDERHAND_PROGRESS=FILE (the launcher's first look at a start): "DONE TOTAL files" written there as the files
   // are looked at, for the first-start page's bar; the total from a count of names first, which reads no file.
-  const progressFile = process.env.FALLBACK_AGENT_PROGRESS;
+  const progressFile = process.env.FOLDERHAND_PROGRESS;
   let looked = 0, total = 0, shown = 0;
   const count = (rel = "") => {
     let n = 0, items = [];

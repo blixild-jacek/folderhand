@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 // SPDX-License-Identifier: Apache-2.0
-// fallback-agent-win-check.js ROOT PROXY HOME PART [OWN]   the quick check's probes on Windows, run INSIDE the sandbox by
-// fallback-agent-win.js --check (on the Bun inside opencode): does each wall hold on this computer? One line per probe,
+// agent-win-check.js ROOT PROXY HOME PART [OWN]   the quick check's probes on Windows, run INSIDE the sandbox by
+// agent-win.js --check (on the Bun inside opencode): does each wall hold on this computer? One line per probe,
 // PASS or FAIL, as opencode-fence-check.sh prints on a Mac; the runner keeps a pass only when every line is PASS. No
 // probe changes the person's files: the one file written in the work folder is this check's own, removed again.
 "use strict";

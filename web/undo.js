@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 // SPDX-License-Identifier: Apache-2.0
 // Undo last task, as a part of the browser view. Loaded by the view's page (shell.html) next to its Undo button, #folderhand-undo-button:
-// the button asks the door (fallback-agent-tools.js web-door) what the last task changed and made, the panel shows it, and
-// on a yes the door has fallback-agent-history.js undo it: nothing is deleted, the task's files move to the folder
+// the button asks the door (agent-tools.js web-door) what the last task changed and made, the panel shows it, and
+// on a yes the door has agent-history.js undo it: nothing is deleted, the task's files move to the folder
 // "Removed by undo". The page's own colours (--card, --text, --muted, --line, --accent, --hover; Folderhand's brand)
 // colour the panel; @TITLE@ is filled in by the door.
 (() => {

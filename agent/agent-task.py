@@ -2,10 +2,10 @@
 # Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 # SPDX-License-Identifier: Apache-2.0
 """One-task cards for the fallback agent, checked from outside. The lesson behind it: a weaker model told in words to do one task and stop did several, so whether it kept to
-the card is checked here, after the run, outside the agent. The card's form is fallback-agent-task-card.md.
+the card is checked here, after the run, outside the agent. The card's form is agent-task-card.md.
 
-    fallback-agent-task.py prompt CARD              what fallback-agent.sh run --task CARD tells the model
-    fallback-agent-task.py check CARD [--root DIR]  after the run: PASS or FAIL per point, exit 1 on any FAIL:
+    agent-task.py prompt CARD              what agent.sh run --task CARD tells the model
+    agent-task.py check CARD [--root DIR]  after the run: PASS or FAIL per point, exit 1 on any FAIL:
         the card's branch exists and has commits since its base; every file they change (and any change left
         uncommitted in the branch's worktree) is under the card's Files; none is under its Forbidden
 Repo is a folder relative to DIR (default: two folders above this file). Standard library only.

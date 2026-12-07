@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 // SPDX-License-Identifier: Apache-2.0
-// fallback-agent-chat.js   Folderhand's own chat, for Windows: what the browser view's chat column shows where opencode's
+// agent-chat.js   Folderhand's own chat, for Windows: what the browser view's chat column shows where opencode's
 // page can't be reached. Under Windows' sandbox (MXC) with the filter as its only way out, nothing outside can reach a
 // server inside, not even another program inside (tested 30 Nov 2026), so opencode's own web view can't be used there;
-// each message is one task instead: `opencode run --format json` through the runner (fallback-agent-win.js), inside
+// each message is one task instead: `opencode run --format json` through the runner (agent-win.js), inside
 // the same walls, its steps streamed to the page as they come.
-// The door (fallback-agent-tools.js web-door) passes the shell's and the page's requests here (chatApi); the
+// The door (agent-tools.js web-door) passes the shell's and the page's requests here (chatApi); the
 // conversations are opencode's own, read outside the sandbox from its database (session list, export), so the left
 // column, the saved Conversations/ pages and Undo work as on a Mac.
 //   GET  /session?directory=...      the folder's conversations, as opencode's own /session answers (the shell's list)
@@ -60,7 +60,7 @@ function chatApi({ folder, runner, opencode, begin, after, json, asset, env, pat
       begin(text);   // the folder's snapshot before the task (Undo), its words as the task's title
       // Without the door's password: `opencode run` given one answers "Session not found" (29 Nov 2026 on a Mac, again
       // here 30 Nov), and a task needs no server.
-      const taskEnv = { ...env, FALLBACK_AGENT_ROOT: folder, FALLBACK_AGENT_STDIN_STOP: "1", FALLBACK_AGENT_SETTINGS: "1", BUN_BE_BUN: "1" };
+      const taskEnv = { ...env, FOLDERHAND_ROOT: folder, FOLDERHAND_STDIN_STOP: "1", FOLDERHAND_SETTINGS: "1", BUN_BE_BUN: "1" };
       delete taskEnv.OPENCODE_SERVER_PASSWORD;
       const child = spawn(process.execPath, [runner, "run", "--format", "json", ...(id ? ["-s", id] : []), text],
         { env: taskEnv, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });

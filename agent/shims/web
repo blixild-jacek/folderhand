@@ -2,9 +2,9 @@
 # Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 # SPDX-License-Identifier: Apache-2.0
 # web search "QUERY" | web read URL [--out FILE]: the agent's web search command, on its PATH with the stand-ins here
-# (fallback-agent.sh and the kit's launch put this folder first). It runs fallback-agent-web.js, beside this folder, on
+# (agent.sh and the kit's launch put this folder first). It runs agent-web.js, beside this folder, on
 # the Bun inside opencode, so no Python is needed.
 here=$(cd "${0%/*}" && pwd -P)
 BUN_BE_BUN=1
 export BUN_BE_BUN
-exec opencode "${here%/*}/fallback-agent-web.js" "$@"
+exec opencode "${here%/*}/agent-web.js" "$@"

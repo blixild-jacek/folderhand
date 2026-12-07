@@ -1,15 +1,15 @@
 // Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 // SPDX-License-Identifier: Apache-2.0
-// fallback-agent-os.js   what the agent asks of the computer it runs on, in one place: the key kept for the person (the
+// agent-os.js   what the agent asks of the computer it runs on, in one place: the key kept for the person (the
 // Mac's Keychain, Windows' Credential Manager), a question in a dialog of the system's own, a notification, the folder
 // chooser, a file opened with its own app or shown in its folder, and which program holds a local connection. The
-// filter (fallback-agent-net.js), the tools and door (fallback-agent-tools.js) and the watcher (fallback-agent-watch.js)
+// filter (agent-net.js), the tools and door (agent-tools.js) and the watcher (agent-watch.js)
 // call these and nothing of the system's directly, so each has one way in for macOS and one for Windows. Part of the
 // rules ID: the filter's dialog lives here.
 // On Windows every call is Windows PowerShell 5.1 (in every Windows 10 and 11). Its script goes on the command line,
 // coded (-EncodedCommand: it holds names and texts, never a key); a key goes alone on its standard input, read there
 // with [Console]::In, so no key is ever on a command line (with `-Command -` the input itself is read as commands).
-// FALLBACK_AGENT_KEYCHAIN (macOS, tests): another keychain file.
+// FOLDERHAND_KEYCHAIN (macOS, tests): another keychain file.
 "use strict";
 const { spawn, spawnSync } = require("child_process");
 const WIN = process.platform === "win32";
@@ -42,7 +42,7 @@ function readKey(item) {
     const r = psSync(`${VAULT}\ntry { $c = $v.FindAllByResource(${q(item)})[0]; $c.RetrievePassword(); [Console]::Out.Write($c.Password) } catch {}`);
     return r.status === 0 ? String(r.stdout || "").trim() : "";
   }
-  const kc = process.env.FALLBACK_AGENT_KEYCHAIN || "";
+  const kc = process.env.FOLDERHAND_KEYCHAIN || "";
   const r = spawnSync("/usr/bin/security", ["find-generic-password", "-s", item, "-w", ...(kc ? [kc] : [])], { encoding: "utf8" });
   return r.status === 0 ? r.stdout.trim() : "";
 }
@@ -62,7 +62,7 @@ function saveKey(item, account, key) {
       `$v.Add((New-Object Windows.Security.Credentials.PasswordCredential(${q(item)}, ${q(account)}, $k)))\n'saved'`, `${key}\r\n`);
     return r.status === 0 && /saved/.test(r.stdout || "");
   }
-  const kc = process.env.FALLBACK_AGENT_KEYCHAIN || "";
+  const kc = process.env.FOLDERHAND_KEYCHAIN || "";
   return spawnSync("/usr/bin/security", ["-i"], { input: `add-generic-password -U -s ${item} -a ${account} -w ${key} ${kc}\n` }).status === 0;
 }
 // deleteKey(ITEM) -> true when no key is kept under that name any more (there was none, or it was removed). For a server
@@ -72,7 +72,7 @@ function deleteKey(item) {
     const r = psSync(`${VAULT}\ntry { foreach ($c in $v.FindAllByResource(${q(item)})) { $v.Remove($c) } } catch {}\n'done'`);
     return r.status === 0 && !readKey(item);
   }
-  const kc = process.env.FALLBACK_AGENT_KEYCHAIN || "";
+  const kc = process.env.FOLDERHAND_KEYCHAIN || "";
   spawnSync("/usr/bin/security", ["delete-generic-password", "-s", item, ...(kc ? [kc] : [])], { stdio: "ignore" });
   // gone only when the keychain says so (44: no such item); a locked or refused keychain is not a key removed
   return spawnSync("/usr/bin/security", ["find-generic-password", "-s", item, ...(kc ? [kc] : [])], { stdio: "ignore" }).status === 44;

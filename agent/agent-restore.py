@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Restore points for the agent.
 
-The sandbox stops deletes but not a file overwritten with something else. So before each start, fallback-agent.sh
+The sandbox stops deletes but not a file overwritten with something else. So before each start, agent.sh
 runs `snapshot`: for every git repository in the work folder (and its worktrees) with uncommitted work, a commit of the
 work as it stands, tracked changes and untracked files alike (not ignored ones; untracked files over 5 MB are left
 out and named), made through a separate index, so the repository's own index, files, branches and refs are
@@ -13,9 +13,9 @@ keeps it at least two weeks (gc prunes unreferenced commits older than gc.pruneE
 repository whose work hasn't changed since its last restore point gets no new one; one without uncommitted work
 needs none: its last commit is the restore point.
 
-    python3 -I fallback-agent-restore.py snapshot ROOT LOG [NAME]   (fallback-agent.sh, before each start; NAME,
+    python3 -I agent-restore.py snapshot ROOT LOG [NAME]   (agent.sh, before each start; NAME,
                                                                      the agent's, starts its one line of output)
-    python3 -I fallback-agent-restore.py list LOG [N]           the last N restore points (default 10)
+    python3 -I agent-restore.py list LOG [N]           the last N restore points (default 10)
 
 Back from one, outside the agent: `git -C REPO diff --stat HEAD SHA` to see it, `git -C REPO checkout SHA -- PATH`
 to take a file back. Standard library only.

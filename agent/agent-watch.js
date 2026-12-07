@@ -3,8 +3,8 @@
 // The agent's 24/7 mode: it watches a folder and acts on the rules its person wrote in the folder's RULES.md:
 // on a file change or on a schedule, only while a Terminal (or the app) is open, rules accepted and run on a given
 // person's computer, reaching only the sites listed in RULES.md, with no default limit. Runs outside the sandbox on the Bun
-// inside opencode: BUN_BE_BUN=1 opencode fallback-agent-watch.js FOLDER AGENT_DIR (the kit's `start watch`, whose
-// launch passes the names fallback-agent-env.zsh works out in the environment).
+// inside opencode: BUN_BE_BUN=1 opencode agent-watch.js FOLDER AGENT_DIR (the kit's `start watch`, whose
+// launch passes the names agent-env.zsh works out in the environment).
 //
 // RULES.md, one rule a heading, its task the text under it:
 //   ## When a file is added to inbox/          a new file under inbox/ (a dropped or synced one, once it stops changing)
@@ -16,8 +16,8 @@
 // A heading it can't read is shown and never run. The rules run only once this Mac's person has accepted exactly this
 // RULES.md (its SHA-256, kept on this Mac); a change pauses them until the person accepts again, here or by Enter.
 // Each run: one at a time; the folder's conversations brought in, the in-use marker taken (a colleague working in the
-// folder defers it), a snapshot for Undo (fallback-agent-history.js; another after the run); fallback-agent.sh run, with no dialogs (FALLBACK_AGENT_ASK=0) and the accepted sites allowed
-// (FALLBACK_AGENT_ALLOW); then the conversations saved, a line in .NAME/runs/DAY.md (the agent can't write
+// folder defers it), a snapshot for Undo (agent-history.js; another after the run); agent.sh run, with no dialogs (FOLDERHAND_ASK=0) and the accepted sites allowed
+// (FOLDERHAND_ALLOW); then the conversations saved, a line in .NAME/runs/DAY.md (the agent can't write
 // there) and a Mac notification. Files a run changes in its own watched folder don't fire it again; a rule that fires
 // three times in an hour on the same file is paused (a loop), since there is no limit by default.
 //
@@ -28,24 +28,24 @@
 // state goes to AGENT_APP_STATE/rules.json for the door (no idle stop while the rules are on). The app holds the
 // folder, and its conversations are live in this Mac's opencode: a run neither takes the folder nor brings
 // conversations in.
-//   fallback-agent-watch.js FOLDER AGENT_DIR --status      RULES.md as read, whether accepted here, the latest runs (JSON)
-//   fallback-agent-watch.js FOLDER AGENT_DIR --accept HASH accept RULES.md on this Mac if it is still what HASH says
-//   fallback-agent-watch.js FOLDER AGENT_DIR --pause       take this Mac's acceptance back
+//   agent-watch.js FOLDER AGENT_DIR --status      RULES.md as read, whether accepted here, the latest runs (JSON)
+//   agent-watch.js FOLDER AGENT_DIR --accept HASH accept RULES.md on this Mac if it is still what HASH says
+//   agent-watch.js FOLDER AGENT_DIR --pause       take this Mac's acceptance back
 
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 const { spawn, spawnSync } = require("child_process");
-const sys = require("./fallback-agent-os.js");
+const sys = require("./agent-os.js");
 
 const [folderArg, agentDir, command, commandArg] = process.argv.slice(2);
-if (!folderArg || !agentDir) { console.error("usage: fallback-agent-watch.js FOLDER AGENT_DIR [--status|--accept HASH|--pause]"); process.exit(2); }
+if (!folderArg || !agentDir) { console.error("usage: agent-watch.js FOLDER AGENT_DIR [--status|--accept HASH|--pause]"); process.exit(2); }
 const APP_STATE = process.env.AGENT_APP_STATE || "";   // the app's start: no Terminal, the rules page instead
 const FOLDER = fs.realpathSync(folderArg);
-// The agent's names and places, worked out in one place (fallback-agent-env.zsh) and passed in the environment.
+// The agent's names and places, worked out in one place (agent-env.zsh) and passed in the environment.
 const NAMES = Object.fromEntries(["AGENT_TITLE", "AGENT_NAME", "AGENT_PART", "AGENT_HOME"].map((k) => {
-  if (!process.env[k]) { console.error(`fallback-agent-watch.js: ${k} isn't set (fallback-agent-env.zsh sets it)`); process.exit(2); }
+  if (!process.env[k]) { console.error(`agent-watch.js: ${k} isn't set (agent-env.zsh sets it)`); process.exit(2); }
   return [k, process.env[k]];
 }));
 const STATE_DIR = NAMES.AGENT_HOME;
@@ -126,15 +126,15 @@ function scan(dir) {   // relative path -> "mtime:size", the folder's own part a
 
 // ── Notifications, the run log ────────────────────────────────────────────────────────────────────────────────────
 function notify(text) {
-  if (process.env.FALLBACK_AGENT_NO_NOTIFY === "1") return;
-  sys.notify(NAMES.AGENT_TITLE, cut(text, 200));   // macOS's or Windows' own notice (fallback-agent-os.js)
+  if (process.env.FOLDERHAND_NO_NOTIFY === "1") return;
+  sys.notify(NAMES.AGENT_TITLE, cut(text, 200));   // macOS's or Windows' own notice (agent-os.js)
 }
 function logRun(line) {
   fs.mkdirSync(RUNS, { recursive: true });
   fs.appendFileSync(path.join(RUNS, `${day()}.md`), `- ${hhmm()} ${line}\n`);
 }
 function tools(args) {
-  return spawnSync("opencode", [path.join(agentDir, "fallback-agent-tools.js"), ...args],
+  return spawnSync("opencode", [path.join(agentDir, "agent-tools.js"), ...args],
     { env: { ...env, BUN_BE_BUN: "1" }, encoding: "utf8", timeout: 300000, killSignal: "SIGKILL" });   // (never hangs the watching)
 }
 
@@ -150,11 +150,11 @@ function runRule(rule, trigger, sites) {
     const prompt = `This is an automatic run of a rule in RULES.md, with nobody watching: don't ask questions; if something is ` +
       `missing or a site is refused, say so in your last message.\nRule: ${rule.heading}\nTriggered by: ${trigger}\n\n${rule.task}`;
     const started = Date.now();
-    // the agent's runner: fallback-agent.sh on a Mac, fallback-agent-win.js on this Bun on Windows
-    const [cmd, args] = sys.WIN ? [process.execPath, [path.join(agentDir, "fallback-agent-win.js"), "run", prompt]]
-      : [path.join(agentDir, "fallback-agent.sh"), ["run", prompt]];
+    // the agent's runner: agent.sh on a Mac, agent-win.js on this Bun on Windows
+    const [cmd, args] = sys.WIN ? [process.execPath, [path.join(agentDir, "agent-win.js"), "run", prompt]]
+      : [path.join(agentDir, "agent.sh"), ["run", prompt]];
     const child = spawn(cmd, args, {
-      cwd: FOLDER, env: { ...env, FALLBACK_AGENT_ROOT: FOLDER, FALLBACK_AGENT_ASK: "0", FALLBACK_AGENT_ALLOW: sites.map((s) => `${s}:443`).join(" ") },
+      cwd: FOLDER, env: { ...env, FOLDERHAND_ROOT: FOLDER, FOLDERHAND_ASK: "0", FOLDERHAND_ALLOW: sites.map((s) => `${s}:443`).join(" ") },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let out = "";
@@ -218,7 +218,7 @@ function askAccept() {
   if (accepted() === hash) { load(hash); return; }
   if (APP_STATE) { say("RULES.md waits for a yes on the rules page"); waitingForYes = true; state = null; return; }
   show(parseRules(fs.readFileSync(path.join(FOLDER, "RULES.md"), "utf8")));
-  if (process.env.FALLBACK_AGENT_ACCEPT_RULES === "1") { accept(hash); say("rules accepted (FALLBACK_AGENT_ACCEPT_RULES)"); load(hash); return; }
+  if (process.env.FOLDERHAND_ACCEPT_RULES === "1") { accept(hash); say("rules accepted (FOLDERHAND_ACCEPT_RULES)"); load(hash); return; }
   process.stdout.write("\nRun these rules on this Mac, with your key? Type yes and press Enter: ");
   waitingForYes = true; state = null;
 }
@@ -262,7 +262,7 @@ if (command) {
     process.exit(0);
   }
   if (command === "--pause") { accept(null); process.exit(0); }
-  console.error(`fallback-agent-watch.js: unknown command ${command}`);
+  console.error(`agent-watch.js: unknown command ${command}`);
   process.exit(2);
 }
 process.stdin.setEncoding("utf8");

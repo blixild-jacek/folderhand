@@ -21,13 +21,13 @@ function checker() {
 // written, or ""]. env: what else it gets (the stand-in's port for the service). program: what starts it, when not its
 // launcher on this Bun (win-launcher-check.js: Folderhand.exe).
 async function startApp(agentDir, env = {}, program = [process.execPath, path.join(agentDir, "launch.js"), "app"]) {
-  const seen = new Set(fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith("fallback-agent-run.")));
+  const seen = new Set(fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith("folderhand-agent-run.")));
   const a = spawn(program[0], program.slice(1),
-    { env: { ...process.env, BUN_BE_BUN: "1", FALLBACK_AGENT_NO_OPEN: "1", ...env }, stdio: "ignore" });
+    { env: { ...process.env, BUN_BE_BUN: "1", FOLDERHAND_NO_OPEN: "1", ...env }, stdio: "ignore" });
   let r = "";
   for (let i = 0; i < 60 && !r; i++) {
     await sleep(500);
-    r = fs.readdirSync(os.tmpdir()).find((n) => n.startsWith("fallback-agent-run.") && !seen.has(n) && fs.existsSync(path.join(os.tmpdir(), n, "page"))) || "";
+    r = fs.readdirSync(os.tmpdir()).find((n) => n.startsWith("folderhand-agent-run.") && !seen.has(n) && fs.existsSync(path.join(os.tmpdir(), n, "page"))) || "";
   }
   return [a, r];
 }

@@ -5,9 +5,9 @@
 # the app's compiled program, app/stub.c): start the folder's launcher in app mode, in the background, and return, so
 # nothing waits on the app. The launcher does the rest: the first start in the browser, the sandbox check, the agent,
 # the browser view with its Stop bar, and its own log. It finds the folder by the app's place: TITLE.app sits in the
-# folder. The stub passes that place as FALLBACK_AGENT_APP, the original one where macOS runs a downloaded app from a
+# folder. The stub passes that place as FOLDERHAND_APP, the original one where macOS runs a downloaded app from a
 # copy elsewhere (App Translocation); run straight (check.sh), it is the app this file is in.
-app=${FALLBACK_AGENT_APP:-${0:A:h:h:h}}
+app=${FOLDERHAND_APP:-${0:A:h:h:h}}
 launch=${app:h}/.@NAME@/agent/launch
 if [[ ! -f $launch ]]; then
   /usr/bin/osascript -e 'display alert "@TITLE@" message "Keep @TITLE@ in its folder, next to the files it works on, and open it from there."'

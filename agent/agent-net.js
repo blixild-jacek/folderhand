@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 // SPDX-License-Identifier: Apache-2.0
-// The agent's only way out to the network (fallback-agent.sh starts it; the sandbox in fallback-agent.sb lets the
-// agent's programs connect to nothing else). It runs on the Bun inside opencode itself (BUN_BE_BUN=1 opencode fallback-agent-net.js), so a Mac needs
+// The agent's only way out to the network (agent.sh starts it; the sandbox in agent.sb lets the
+// agent's programs connect to nothing else). It runs on the Bun inside opencode itself (BUN_BE_BUN=1 opencode agent-net.js), so a Mac needs
 // no Python for it. It listens on 127.0.0.1 and does three jobs.
 //
 // The model route (--route PREFIX URL KEYVAR): a request for http://127.0.0.1:PORT/PREFIXv1/... goes to URL/v1/...
@@ -24,7 +24,7 @@
 // only the paths the catalog lists passed: a model can be asked, the account's other calls (files, fine-tunes, keys)
 // answer 403 path_not_allowed. Logged like a model request, with the provider's name.
 // A server of the person's own (--provider own, providers.json's own entry): the address the person typed on this
-// computer (fallback-agent-providers.js ownBase, a file outside the folder and the sandbox), reached as typed: their
+// computer (agent-providers.js ownBase, a file outside the folder and the sandbox), reached as typed: their
 // network, their tailnet, this computer or the internet, plain HTTP too. This is the one route to an address off the
 // public internet, and only because the person named it outside the agent's reach; the proxy below still refuses such
 // addresses whatever the answer. Its key is added when they gave one; only its chat and model-list paths pass.
@@ -55,7 +55,7 @@
 // up only after the decision (a lookup alone can carry data out), and the connection goes to the address that was
 // checked. Every proxy decision is one line in --log.
 //
-//   BUN_BE_BUN=1 opencode fallback-agent-net.js --port-file F --log L [--route /blixild/ https://api.blixild.com
+//   BUN_BE_BUN=1 opencode agent-net.js --port-file F --log L [--route /blixild/ https://api.blixild.com
 //     BLIXILD_API_KEY --request-log DIR] [--local /ollama/ 11434 ...] [--provider openai ...] [--web] [--search-pool] [--allow H:P ...]
 //     [--deny-quiet H:P ...] [--no-ask] [--title "Fallback agent"]
 
@@ -65,8 +65,8 @@ const tls = require("tls");
 const dns = require("dns").promises;
 const path = require("path");
 const { spawn } = require("child_process");
-const prov = require("./fallback-agent-providers.js");
-const sys = require("./fallback-agent-os.js");   // the system's own dialog and who asked: macOS or Windows
+const prov = require("./agent-providers.js");
+const sys = require("./agent-os.js");   // the system's own dialog and who asked: macOS or Windows
 
 const HOST_RE = /^[A-Za-z0-9.-]{1,253}$|^\[[0-9A-Fa-f:.]+\]$/;
 const HOP = new Set(["host", "authorization", "connection", "keep-alive", "proxy-authorization", "proxy-connection",
@@ -92,7 +92,7 @@ Your request: ${clean(why.task, 220)}` : "The agent gave no reason: nothing it s
 Allow it only if this fits what you asked.`;
 
 // The program at the other end of a connection to this filter (its client port), as this computer sees it
-// (fallback-agent-os.js: lsof and ps on a Mac, the TCP table and the process list on Windows): opencode by its name (its
+// (agent-os.js: lsof and ps on a Mac, the TCP table and the process list on Windows): opencode by its name (its
 // own fetches, and its web fetch tool), anything else by its command line. "" if unknown.
 async function asker(clientPort) {
   const cmd = await sys.asker(clientPort);
@@ -426,7 +426,7 @@ class Route {
     this.tls = u.protocol === "https:";
     this.plain = !this.own && u.protocol === "http:";   // a stand-in for a provider on this Mac (--provider's test address), plain HTTP, still with the key
     this.key = process.env[keyvar] || "";
-    if (!this.key && !(provider && provider.keyOptional)) { console.error(`fallback-agent-net: ${keyvar} is empty, so the model route would have no key`); process.exit(2); }
+    if (!this.key && !(provider && provider.keyOptional)) { console.error(`agent-net: ${keyvar} is empty, so the model route would have no key`); process.exit(2); }
   }
   matches(p) { return p.startsWith(this.prefix + (this.provider ? "" : "v1/")); }
   async forward(conn, method, p, headerLines, policy) {
@@ -662,22 +662,22 @@ function args(argv) {
     else if (k === "--route") { a.routes.push(argv.slice(i + 1, i + 4)); i += 3; }
     else if (k === "--local") {
       const [prefix, p] = argv.slice(i + 1, i + 3); i += 2;
-      if (!/^\/[a-z]+\/$/.test(prefix || "") || !/^\d{1,5}$/.test(p || "")) { console.error("fallback-agent-net: --local /NAME/ PORT"); process.exit(2); }
+      if (!/^\/[a-z]+\/$/.test(prefix || "") || !/^\d{1,5}$/.test(p || "")) { console.error("agent-net: --local /NAME/ PORT"); process.exit(2); }
       a.routes.push([prefix, `http://127.0.0.1:${p}`, null]);
     }
     else if (k === "--provider") {   // --provider ID: another AI provider's route /ID/, from providers.json
       const id = argv[++i], p = prov.providers[id];
-      if (!p) { console.error(`fallback-agent-net: no provider ${id} in providers.json`); process.exit(2); }
-      if (!prov.baseOf(id)) { console.error(`fallback-agent-net: no address kept for ${p.name} on this computer (AGENT_HOME/own-server)`); process.exit(2); }
+      if (!p) { console.error(`agent-net: no provider ${id} in providers.json`); process.exit(2); }
+      if (!prov.baseOf(id)) { console.error(`agent-net: no address kept for ${p.name} on this computer (AGENT_HOME/own-server)`); process.exit(2); }
       a.routes.push([`/${id}/`, prov.baseOf(id), prov.keyVar(id), p]);
     }
     else if (k === "--request-log") a.requestLog = argv[++i];
     else if (k === "--search-pool") a.searchPool = true;
     else if (k === "--web") a.web = true;
-    else { console.error(`fallback-agent-net: unknown option ${k}`); process.exit(2); }
+    else { console.error(`agent-net: unknown option ${k}`); process.exit(2); }
   }
-  if (!a.portFile || !a.log) { console.error("fallback-agent-net: --port-file and --log are needed"); process.exit(2); }
-  if ((a.routes.length || a.searchPool) && !a.requestLog) { console.error("fallback-agent-net: --route, --local and --search-pool need --request-log"); process.exit(2); }
+  if (!a.portFile || !a.log) { console.error("agent-net: --port-file and --log are needed"); process.exit(2); }
+  if ((a.routes.length || a.searchPool) && !a.requestLog) { console.error("agent-net: --route, --local and --search-pool need --request-log"); process.exit(2); }
   return a;
 }
 
@@ -686,7 +686,7 @@ const policy = new Policy(a.allow, a.ask, a.log, a.denyQuiet, a.title);
 const routes = a.routes.map(([prefix, url, keyvar, provider]) => new Route(prefix, url, keyvar, a.requestLog, a.web, provider));
 const pool = a.searchPool ? new Pool(a.requestLog) : null;
 const server = net.createServer((sock) => handle(policy, routes, pool, server.address().port, sock).catch(() => sock.destroy()));
-server.on("error", (e) => { console.error(`fallback-agent-net: ${e.message}`); process.exit(2); });
+server.on("error", (e) => { console.error(`agent-net: ${e.message}`); process.exit(2); });
 server.listen(0, "127.0.0.1", () => {
   const tmp = a.portFile + ".tmp";
   fs.writeFileSync(tmp, `${server.address().port}\n`);

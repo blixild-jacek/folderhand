@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 // SPDX-License-Identifier: Apache-2.0
-// fallback-agent-image.js   the agent's image command (shims/image runs it on the Bun inside opencode): one picture
+// agent-image.js   the agent's image command (shims/image runs it on the Bun inside opencode): one picture
 // drawn by the model service's image model from a description, saved as a new file in the work folder. It runs in
 // the sandbox like any command of the agent's and reaches the service only through the network filter's model route,
 // which adds the key (the sandbox holds a placeholder). Billed per picture, only when one comes back; every picture

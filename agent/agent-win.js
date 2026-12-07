@@ -1,22 +1,22 @@
 // Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 // SPDX-License-Identifier: Apache-2.0
-// fallback-agent-win.js [OPENCODE ARGS]   the agent on Windows: opencode on the model service's models in Windows'
-// own process isolation (Microsoft's MXC, wxc-exec.exe), the counterpart of fallback-agent.sh on a Mac, run on the Bun
-// inside opencode (BUN_BE_BUN=1). What it does, in fallback-agent.sh's order:
+// agent-win.js [OPENCODE ARGS]   the agent on Windows: opencode on the model service's models in Windows'
+// own process isolation (Microsoft's MXC, wxc-exec.exe), the counterpart of agent.sh on a Mac, run on the Bun
+// inside opencode (BUN_BE_BUN=1). What it does, in agent.sh's order:
 //   1. Refuses the home folder or a drive as the work folder; refuses to start until the quick check (--check) has
 //      passed on this computer for these rules (the rules ID: opencode's version and the files that make the walls).
-//   2. The keys from Windows' Credential Manager (fallback-agent-os.js): Blixild AI's goes to the network filter only,
+//   2. The keys from Windows' Credential Manager (agent-os.js): Blixild AI's goes to the network filter only,
 //      the sandbox gets a placeholder; another provider's to the filter's environment only.
-//   3. fallback-agent-net.js on 127.0.0.1, outside the sandbox: the model route, local models and web search where the
+//   3. agent-net.js on 127.0.0.1, outside the sandbox: the model route, local models and web search where the
 //      settings turn them on, a dialog for any other site (the same filter as on a Mac).
 //   4. opencode under MXC: the work folder and the agent's own data read-write; the folder's own part (.NAME: history,
 //      saved conversations), the agent, opencode and this start's settings read-only; everything else not granted;
 //      no network but the filter, as MXC's loopback proxy (every connection, local or not, lands on it; tested 30 Nov
 //      2026, windows-test/). Unlike the Mac's sandbox, MXC can't keep a file in the work folder from being deleted: the
 //      folder's history (Undo) is the safety net there.
-// Switches, as fallback-agent.sh's: FALLBACK_AGENT_ROOT, FALLBACK_AGENT_ASK=0, FALLBACK_AGENT_GATE=0, FALLBACK_AGENT_EXEC=1
-// (run the given command in the sandbox instead of opencode, for the check), FALLBACK_AGENT_ALLOW, FALLBACK_AGENT_LOCAL,
-// FALLBACK_AGENT_SEARCH, FALLBACK_AGENT_PROVIDERS, FALLBACK_AGENT_CHOICE, FALLBACK_AGENT_API_PORT (a stand-in for the
+// Switches, as agent.sh's: FOLDERHAND_ROOT, FOLDERHAND_ASK=0, FOLDERHAND_GATE=0, FOLDERHAND_EXEC=1
+// (run the given command in the sandbox instead of opencode, for the check), FOLDERHAND_ALLOW, FOLDERHAND_LOCAL,
+// FOLDERHAND_SEARCH, FOLDERHAND_PROVIDERS, FOLDERHAND_CHOICE, FOLDERHAND_API_PORT (a stand-in for the
 // service on that port, for checks). --rules-id prints what the gate compares; --check runs the quick check.
 "use strict";
 const fs = require("fs");
@@ -24,27 +24,27 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 const { spawn, spawnSync } = require("child_process");
-const sys = require("./fallback-agent-os.js");
-const prov = require("./fallback-agent-providers.js");
-const N = require("./fallback-agent-names.js").names();
+const sys = require("./agent-os.js");
+const prov = require("./agent-providers.js");
+const N = require("./agent-names.js").names();
 
 const AGENT = __dirname;                                   // FOLDER/.NAME/agent
 const KIT = path.dirname(AGENT);                           // FOLDER/.NAME
-const ARCH = process.env.FALLBACK_AGENT_ARCH || (process.arch === "arm64" ? "windows-arm64" : "windows-x64");
+const ARCH = process.env.FOLDERHAND_ARCH || (process.arch === "arm64" ? "windows-arm64" : "windows-x64");
 const OPENCODE_DIR = path.join(KIT, "opencode", ARCH);
 const OPENCODE = path.join(OPENCODE_DIR, "opencode.exe");
 const WXC = path.join(KIT, "mxc", ARCH, "wxc-exec.exe");
-const PLACEHOLDER = "fallback-agent-filter-adds-the-key";
+const PLACEHOLDER = "folderhand-filter-adds-the-key";
 const PASSED = path.join(N.AGENT_HOME, "fence-passed");
 const LOGS = N.AGENT_LOGS;
 const env = { ...process.env };
-// FALLBACK_AGENT_SETTINGS=1 (the chat's tasks): the person's saved settings say the providers, the model, web search and
+// FOLDERHAND_SETTINGS=1 (the chat's tasks): the person's saved settings say the providers, the model, web search and
 // local models, read at this start, so a change on the settings page holds from the next message.
-if (env.FALLBACK_AGENT_SETTINGS === "1") {
-  const st = require("./fallback-agent-names.js").settings(N);
+if (env.FOLDERHAND_SETTINGS === "1") {
+  const st = require("./agent-names.js").settings(N);
   if (st) {
     const choice = `${st.PROVIDER}/${st.MODEL}`;
-    Object.assign(env, { FALLBACK_AGENT_PROVIDERS: st.PROVIDERS, FALLBACK_AGENT_CHOICE: choice, FALLBACK_AGENT_SEARCH: st.SEARCH, FALLBACK_AGENT_LOCAL: st.LOCAL,
+    Object.assign(env, { FOLDERHAND_PROVIDERS: st.PROVIDERS, FOLDERHAND_CHOICE: choice, FOLDERHAND_SEARCH: st.SEARCH, FOLDERHAND_LOCAL: st.LOCAL,
       OPENCODE_CONFIG_CONTENT: `{"model":"${choice}"${st.PROVIDER === "blixild" ? "" : `,"small_model":"${choice}"`}}` });
   }
 }
@@ -55,8 +55,8 @@ function rulesId() {
   const quiet = { ...process.env }; delete quiet.BUN_BE_BUN;   // (with it set, opencode answers as Bun: 1.3.13)
   const v = spawnSync(OPENCODE, ["--version"], { encoding: "utf8", windowsHide: true, env: quiet }).stdout.trim();
   const h = crypto.createHash("sha256").update(N.AGENT_TITLE);
-  for (const f of ["opencode.json", "fallback-agent-net.js", "fallback-agent-win.js", "fallback-agent-os.js", "fallback-agent-names.js",
-    "service.env", "providers.json", "fallback-agent-providers.js"]) h.update(fs.readFileSync(path.join(AGENT, f)));
+  for (const f of ["opencode.json", "agent-net.js", "agent-win.js", "agent-os.js", "agent-names.js",
+    "service.env", "providers.json", "agent-providers.js"]) h.update(fs.readFileSync(path.join(AGENT, f)));
   h.update(fs.readFileSync(WXC));
   return `opencode ${v} rules ${h.digest("hex").slice(0, 12)}`;
 }
@@ -99,25 +99,25 @@ function contained(req, work, out) {
 
 async function main(argv) {
   if (argv[0] === "--rules-id") { console.log(rulesId()); return 0; }
-  if (process.platform !== "win32") die("this is the Windows runner; on a Mac, fallback-agent.sh");
+  if (process.platform !== "win32") die("this is the Windows runner; on a Mac, agent.sh");
   const check = argv[0] === "--check";
   if (!fs.existsSync(WXC)) die(`the sandbox runner is missing (${WXC})`);
-  const root = fs.realpathSync(path.resolve(env.FALLBACK_AGENT_ROOT || process.cwd()));
+  const root = fs.realpathSync(path.resolve(env.FOLDERHAND_ROOT || process.cwd()));
   if (root === fs.realpathSync(os.homedir()) || root === path.parse(root).root) die(`start it in a project folder, not in ${root}`);
-  if (!check && env.FALLBACK_AGENT_GATE !== "0" && !passed(rulesId()))
+  if (!check && env.FOLDERHAND_GATE !== "0" && !passed(rulesId()))
     die(`not started: the sandbox hasn't been checked on this computer for these rules (${rulesId()}). Start ${N.AGENT_TITLE} again: its first start runs the check.`, 3);
 
   // 2. the keys. "local" among the providers: the models on this computer (Ollama, LM Studio), which need no key: the
-  // filter's routes to them, as with FALLBACK_AGENT_LOCAL=1 (fallback-agent.sh does the same on a Mac).
-  const named = (env.FALLBACK_AGENT_PROVIDERS || "blixild").split(",").filter(Boolean);
-  if (named.includes("local")) env.FALLBACK_AGENT_LOCAL = "1";
+  // filter's routes to them, as with FOLDERHAND_LOCAL=1 (agent.sh does the same on a Mac).
+  const named = (env.FOLDERHAND_PROVIDERS || "blixild").split(",").filter(Boolean);
+  if (named.includes("local")) env.FOLDERHAND_LOCAL = "1";
   const providers = named.filter((p) => p !== "local");
   const blixild = providers.includes("blixild") && !check;
   const filterEnv = { ...env, BUN_BE_BUN: "1", AGENT_HOME: N.AGENT_HOME };   // (AGENT_HOME: where a server of the person's own is kept)
   delete filterEnv.BLIXILD_API_KEY;
   if (blixild) {
     const key = env.BLIXILD_API_KEY || sys.readKey(N.AI_KEY_ITEM);
-    if (!key && !env.FALLBACK_AGENT_API_PORT) die(`no ${N.AI_NAME} key in Credential Manager (${N.AI_KEY_ITEM})`);
+    if (!key && !env.FOLDERHAND_API_PORT) die(`no ${N.AI_NAME} key in Credential Manager (${N.AI_KEY_ITEM})`);
     filterEnv.BLIXILD_API_KEY = key;
   }
   for (const id of providers.filter((p) => p !== "blixild")) {
@@ -129,7 +129,7 @@ async function main(argv) {
   // this start's own folder: the filter's port, the settings, the request, a temporary folder for the agent
   fs.mkdirSync(LOGS, { recursive: true });
   fs.mkdirSync(N.AGENT_DATA_HOME, { recursive: true });
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), "fallback-agent-run."));
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "folderhand-agent-run."));
   fs.mkdirSync(path.join(work, "tmp"));
   fs.mkdirSync(path.join(work, "config", "opencode"), { recursive: true });
   // The scripts the agent runs inside the sandbox (its web and image commands, the check's probes), copied here: Bun
@@ -141,31 +141,31 @@ async function main(argv) {
   // modules beside itself at its first run (its code()); with the Mac's JavaScriptCore setting (shims/document says why).
   const tools = path.join(work, "tools");
   fs.mkdirSync(path.join(tools, "vendor", "blixild-ocr"), { recursive: true });
-  for (const f of ["fallback-agent-web.js", "fallback-agent-image.js", "fallback-agent-win-check.js", "fallback-agent-document.js",
+  for (const f of ["agent-web.js", "agent-image.js", "agent-win-check.js", "agent-document.js",
     path.join("vendor", "blixild-ocr", "assemble.js")]) fs.copyFileSync(path.join(AGENT, f), path.join(tools, f));
   for (const cmd of ["web", "image"])
-    fs.writeFileSync(path.join(tools, `${cmd}.cmd`), `@echo off\r\nset BUN_BE_BUN=1\r\n"${OPENCODE}" "%~dp0fallback-agent-${cmd}.js" %*\r\n`);
+    fs.writeFileSync(path.join(tools, `${cmd}.cmd`), `@echo off\r\nset BUN_BE_BUN=1\r\n"${OPENCODE}" "%~dp0agent-${cmd}.js" %*\r\n`);
   fs.writeFileSync(path.join(tools, "document.cmd"), `@echo off\r\nset BUN_BE_BUN=1\r\nset BUN_JSC_useBaselineJIT=0\r\n` +
-    `set "FOLDERHAND_OCR=${path.join(AGENT, "..", "ocr")}"\r\n"${OPENCODE}" "%~dp0fallback-agent-document.js" %*\r\n`);
+    `set "FOLDERHAND_OCR=${path.join(AGENT, "..", "ocr")}"\r\n"${OPENCODE}" "%~dp0agent-document.js" %*\r\n`);
   let filter = null;
   const cleanup = () => { if (inside) endTree(inside.pid); if (filter) endTree(filter.pid); try { fs.rmSync(work, { recursive: true, force: true }); } catch {} };
   process.on("exit", cleanup);
   // Stopped by whoever started it closing this program's standard input (the launcher holds it open, and says so): Windows has no
   // signal a program can tidy up after, so this is the way to end the sandbox and the filter with it.
-  // Only where asked (FALLBACK_AGENT_STDIN_STOP=1): a caller that gives no input closes it at once, and the runner then
+  // Only where asked (FOLDERHAND_STDIN_STOP=1): a caller that gives no input closes it at once, and the runner then
   // ended before its check ran (30 Nov 2026).
-  if (env.FALLBACK_AGENT_STDIN_STOP === "1") { process.stdin.on("end", () => process.exit(0)); process.stdin.on("error", () => process.exit(0)); process.stdin.resume(); }
+  if (env.FOLDERHAND_STDIN_STOP === "1") { process.stdin.on("end", () => process.exit(0)); process.stdin.on("error", () => process.exit(0)); process.stdin.resume(); }
 
   // 3. the network filter
-  const local = env.FALLBACK_AGENT_LOCAL === "1";
-  const fargs = [path.join(AGENT, "fallback-agent-net.js"), "--port-file", path.join(work, "port"), "--log", path.join(LOGS, "net.log"),
+  const local = env.FOLDERHAND_LOCAL === "1";
+  const fargs = [path.join(AGENT, "agent-net.js"), "--port-file", path.join(work, "port"), "--log", path.join(LOGS, "net.log"),
     "--title", N.AGENT_TITLE, "--request-log", LOGS, "--deny-quiet", "registry.npmjs.org:443"];
-  if (blixild) fargs.push(...(/^\d{4,5}$/.test(env.FALLBACK_AGENT_API_PORT || "") ? ["--local", "/blixild/", env.FALLBACK_AGENT_API_PORT] : ["--route", "/blixild/", N.AI_API, "BLIXILD_API_KEY"]));
+  if (blixild) fargs.push(...(/^\d{4,5}$/.test(env.FOLDERHAND_API_PORT || "") ? ["--local", "/blixild/", env.FOLDERHAND_API_PORT] : ["--route", "/blixild/", N.AI_API, "BLIXILD_API_KEY"]));
   if (local) fargs.push("--local", "/ollama/", "11434", "--local", "/lmstudio/", "1234");
-  if (env.FALLBACK_AGENT_SEARCH === "1") fargs.push("--web");
+  if (env.FOLDERHAND_SEARCH === "1") fargs.push("--web");
   for (const id of providers.filter((p) => p !== "blixild")) fargs.push("--provider", id);
-  for (const t of (env.FALLBACK_AGENT_ALLOW || "").split(/\s+/)) if (/^[a-z0-9.-]+:[0-9]+$/.test(t)) fargs.push("--allow", t);
-  if (env.FALLBACK_AGENT_ASK === "0" || check) fargs.push("--no-ask");
+  for (const t of (env.FOLDERHAND_ALLOW || "").split(/\s+/)) if (/^[a-z0-9.-]+:[0-9]+$/.test(t)) fargs.push("--allow", t);
+  if (env.FOLDERHAND_ASK === "0" || check) fargs.push("--no-ask");
   const errLog = fs.openSync(path.join(LOGS, "net-errors.log"), "a");
   filter = spawn(process.execPath, fargs, { env: filterEnv, stdio: ["ignore", "ignore", errLog], windowsHide: true });
   for (let i = 0; i < 50 && !fs.existsSync(path.join(work, "port")); i++) await new Promise((r) => setTimeout(r, 100));
@@ -174,10 +174,10 @@ async function main(argv) {
 
   // opencode's settings for this start, read-only to it
   const settings = path.join(work, "config", "opencode", "opencode.json");
-  const cargs = [path.join(AGENT, "fallback-agent-tools.js"), "config", path.join(AGENT, "opencode.json"), settings, root];
+  const cargs = [path.join(AGENT, "agent-tools.js"), "config", path.join(AGENT, "opencode.json"), settings, root];
   if (local) cargs.push("--local");
-  if (env.FALLBACK_AGENT_PROVIDERS) cargs.push("--providers", env.FALLBACK_AGENT_PROVIDERS, "--proxy", proxy, "--placeholder", PLACEHOLDER,
-    ...(env.FALLBACK_AGENT_CHOICE ? ["--choice", env.FALLBACK_AGENT_CHOICE] : []));
+  if (env.FOLDERHAND_PROVIDERS) cargs.push("--providers", env.FOLDERHAND_PROVIDERS, "--proxy", proxy, "--placeholder", PLACEHOLDER,
+    ...(env.FOLDERHAND_CHOICE ? ["--choice", env.FOLDERHAND_CHOICE] : []));
   const c = spawnSync(process.execPath, cargs, { env: { ...filterEnv, ...N }, stdio: "inherit", windowsHide: true });
   if (c.status !== 0) die("couldn't write the agent's settings");
   fs.writeFileSync(path.join(work, "config", "opencode", ".gitignore"), "node_modules\npackage.json\npackage-lock.json\nbun.lock\n.gitignore\n");
@@ -201,13 +201,13 @@ async function main(argv) {
   if (blixild) vars.push(`BLIXILD_API_KEY=${PLACEHOLDER}`, `BLIXILD_API_BASE=${proxy}/blixild/v1`);
   if (local) vars.push(`LOCAL_OLLAMA_BASE=${proxy}/ollama/v1`, `LOCAL_LMSTUDIO_BASE=${proxy}/lmstudio/v1`);
   for (const k of ["OPENCODE_SERVER_PASSWORD", "OPENCODE_CONFIG_CONTENT"]) if (env[k]) vars.push(`${k}=${env[k]}`);
-  if (env.FALLBACK_AGENT_EXEC === "1" || check) vars.push("BUN_BE_BUN=1");
+  if (env.FOLDERHAND_EXEC === "1" || check) vars.push("BUN_BE_BUN=1");
   const part = path.join(root, N.AGENT_PART);
   fs.mkdirSync(part, { recursive: true });
   // (the document reader's models and libraries, ocr/ beside the agent, named here wherever the agent sits)
   const readOnly = [part, AGENT, path.join(AGENT, "..", "ocr"), OPENCODE_DIR, path.join(work, "config")];
   // The Folderhand folder this agent came in (FOLDER/.NAME/agent: its Folderhand.cmd, start file and guide), which sits
-  // in the folder it helps with: read-only like its own part, as on a Mac (fallback-agent.sb's @OWN@), and left out of
+  // in the folder it helps with: read-only like its own part, as on a Mac (agent.sb's @OWN@), and left out of
   // the agent's searches (opencode's grep and glob run ripgrep), since it is the app, not the person's files.
   const own = path.basename(path.dirname(AGENT)) === N.AGENT_PART ? path.dirname(path.dirname(AGENT)) : "";
   if (own && path.dirname(own).toLowerCase() === root.toLowerCase()) {
@@ -224,10 +224,10 @@ async function main(argv) {
   // A task (opencode run) names the model chosen now: without -m, `run -s ID` carries on with the conversation's own
   // last model whatever the settings say, and a conversation brought from a Mac on another service, or one whose model
   // has since gone, failed with "Model not found" (the chat's tasks, 5 Dec 2026).
-  const given = argv[0] === "run" && env.FALLBACK_AGENT_CHOICE && !argv.includes("-m") && !argv.includes("--model")
-    ? ["run", "-m", env.FALLBACK_AGENT_CHOICE, ...argv.slice(1)] : argv;
-  const program = check ? [OPENCODE, path.join(tools, "fallback-agent-win-check.js"), root, proxy, os.homedir(), N.AGENT_PART, ...(own ? [own] : [])] :
-    env.FALLBACK_AGENT_EXEC === "1" ? argv : [OPENCODE, ...given];
+  const given = argv[0] === "run" && env.FOLDERHAND_CHOICE && !argv.includes("-m") && !argv.includes("--model")
+    ? ["run", "-m", env.FOLDERHAND_CHOICE, ...argv.slice(1)] : argv;
+  const program = check ? [OPENCODE, path.join(tools, "agent-win-check.js"), root, proxy, os.homedir(), N.AGENT_PART, ...(own ? [own] : [])] :
+    env.FOLDERHAND_EXEC === "1" ? argv : [OPENCODE, ...given];
   const req = request(program.map(quote).join(" "), { root, work, data: N.AGENT_DATA_HOME, readOnly, env: vars });
   if (!check) return contained(req, work);
   // the quick check: the probes run inside, their lines come out here; a pass is kept for these rules

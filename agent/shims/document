@@ -2,8 +2,8 @@
 # Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 # SPDX-License-Identifier: Apache-2.0
 # document read FILE [--pages N[-M]] [--ocr] [--out FILE.md] | document pictures FILE [--pages N[-M]] --out FOLDER:
-# the agent's document command, on its PATH with the stand-ins here (fallback-agent.sh and the kit's launch put this
-# folder first). It runs fallback-agent-document.js, beside this folder, on the Bun inside opencode, with the reader
+# the agent's document command, on its PATH with the stand-ins here (agent.sh and the kit's launch put this
+# folder first). It runs agent-document.js, beside this folder, on the Bun inside opencode, with the reader
 # in the folder's ocr/ (Blixild's OCR converter), so nothing installed on the Mac is needed.
 # JavaScriptCore's Baseline JIT off for it: in the Bun inside opencode 1.14.33 (1.3.13), code that tier compiles while
 # OpenCV starts its bindings leaves a damaged value in an object, and the next garbage collection crashes on it
@@ -15,4 +15,4 @@
 here=$(cd "${0%/*}" && pwd -P)
 BUN_BE_BUN=1 BUN_JSC_useBaselineJIT=0
 export BUN_BE_BUN BUN_JSC_useBaselineJIT
-exec opencode "${here%/*}/fallback-agent-document.js" "$@"
+exec opencode "${here%/*}/agent-document.js" "$@"

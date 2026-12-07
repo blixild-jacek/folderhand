@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Jacek Garbuliński Blixild, blixild.com
 // SPDX-License-Identifier: Apache-2.0
-// fallback-agent-web.js   the agent's web search command (shims/web runs it on the Bun inside opencode): a search of the
+// agent-web.js   the agent's web search command (shims/web runs it on the Bun inside opencode): a search of the
 // web, or one page's text, for the agent. It runs in the sandbox like any command of the agent's and reaches the network only through the filter:
 //   - in the kit, Blixild AI's /v1/search and /v1/fetch on the filter's model route, which adds the person's key (the
 //     sandbox holds a placeholder); each answered call billed to their account, a refusal free. The filter passes them only where the person turned web search on in the
-//     folder's settings, and a page only if a search returned it or the person allows it (fallback-agent-net.js --web);
+//     folder's settings, and a page only if a search returned it or the person allows it (agent-net.js --web);
 //   - in a setup with a search pool of its own engine keys (BLIXILD_SEARCH_POOL; not in the kit), that pool, so the
 //     agent has one command in both setups.
 //

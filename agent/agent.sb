@@ -3,7 +3,7 @@
 ;; The fallback agent's own sandbox rules, appended last to Agent Safehouse's profile (vendor/agent-safehouse-0.13.1,
 ;; deny-default: only what opencode, git and the toolchains need, reads outside the work folder refused), so where they
 ;; overlap these win (the later rule wins). They replace rules that only matched command text: files and network
-;; are held by the kernel, with approved fetches let in. fallback-agent.sh fills in @BLX@ (this file's folder) and @PORT@ (fallback-agent-net.js's port) at
+;; are held by the kernel, with approved fetches let in. agent.sh fills in @BLX@ (this file's folder) and @PORT@ (agent-net.js's port) at
 ;; each start; WORK_DIR (the work folder, or the fence check's throwaway repository) and HOME_DIR come from Safehouse.
 ;; Checked by opencode-fence-check.sh sandbox.
 
@@ -35,10 +35,10 @@
 ;; folder (@OWN@: its app, start file and guide too; the project's own files stay writable),
 ;; every start's own folder (*-agent-run.* in the temporary folder: these rules filled in, opencode's settings, the
 ;; session it continues; one agent could otherwise change another's, found 27 Nov 2026), the kit folder's own part
-;; (.@NAME@, the agent's name filled in by fallback-agent.sh: its tools, the opencode it runs on, the conversations
+;; (.@NAME@, the agent's name filled in by agent.sh: its tools, the opencode it runs on, the conversations
 ;; everyone in the folder shares), its
 ;; start file and its RULES.md (what the 24/7 mode runs unattended: only its person writes it), the folder's other
-;; top files a person opens (agent/top-files, filled in as @TOPFILES@ by fallback-agent.sh: the guide and the app,
+;; top files a person opens (agent/top-files, filled in as @TOPFILES@ by agent.sh: the guide and the app,
 ;; whose program runs outside this sandbox on a double-click), any app bundle (.app, in any case), and any file macOS
 ;; runs in Terminal on a double-click (.command, .tool, .terminal), so the agent can't leave a person something that
 ;; runs outside this sandbox when they start it (27 Nov 2026; the top files and bundles 30 Nov 2026),
@@ -80,11 +80,11 @@
 ;; Nothing installed on this Mac beyond macOS itself: no Homebrew or anything else under /opt or /usr/local, no Nix,
 ;; no Apple's Command Line Tools or Xcode (their git, python3, clang), no frameworks a program installed in
 ;; /Library/Frameworks, and none of the toolchains people keep in their home folder (the last line below: every folder
-;; Safehouse's toolchain rules open, filled in by fallback-agent.sh from the Safehouse it ships, so the list follows
+;; Safehouse's toolchain rules open, filled in by agent.sh from the Safehouse it ships, so the list follows
 ;; Safehouse). The agent works with macOS's own programs and the folder's (its node, document, web and image
 ;; commands), so a task runs the same on every Mac, and it can't read what those installs keep (Homebrew's databases
 ;; and logs were readable until 0.9.0, found 2 Dec 2026). Safehouse can't take these folders off the agent's PATH (a
-;; look for a program in a refused folder answers "no such file", not "not permitted"), so fallback-agent.sh gives the
+;; look for a program in a refused folder answers "no such file", not "not permitted"), so agent.sh gives the
 ;; sandbox a PATH of its own (0.9.0, 5 Dec 2026).
 ;; @SELF-CONTAINED@ (the lines from here to the next such line only where the profile asks for them: the kit's)
 (deny file-read* process-exec
@@ -98,7 +98,7 @@
   @TOOLCHAINS@)
 ;; @SELF-CONTAINED@
 
-;; Network: out only to fallback-agent-net.js on 127.0.0.1:@PORT@ (api.blixild.com, and a host the person allows in
+;; Network: out only to agent-net.js on 127.0.0.1:@PORT@ (api.blixild.com, and a host the person allows in
 ;; its dialog). No other address, no DNS (its socket is refused like any other), no Unix socket (Docker, ssh-agent), no
 ;; other program on this Mac. The deny names what it covers: Seatbelt lets a rule that names its target beat a bare
 ;; one whatever the order, and Safehouse's allows name theirs (tested 27 Nov 2026: a bare deny here left direct

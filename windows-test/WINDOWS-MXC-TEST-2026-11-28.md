@@ -55,10 +55,10 @@ Learned (the first run was 6 of 9):
 
 ## 30 Nov 2026, later: Folderhand runs on Windows
 
-Built: `agent/fallback-agent-win.js` (the runner: filter, settings, MXC), `launch.js`
-(the app), `start.cmd` (Folderhand.cmd at the folder's top), `agent/fallback-agent-chat.js` + `web/chat.html` (the
-chat), `fallback-agent-win-check.js` (the quick check's probes), `fallback-agent-os.js` (every system call, macOS and
-Windows), `fallback-agent-names.js` + `service.env` (names, places, settings, written once). Checks, in this VM:
+Built: `agent/agent-win.js` (the runner: filter, settings, MXC), `launch.js`
+(the app), `start.cmd` (Folderhand.cmd at the folder's top), `agent/agent-chat.js` + `web/chat.html` (the
+chat), `agent-win-check.js` (the quick check's probes), `agent-os.js` (every system call, macOS and
+Windows), `agent-names.js` + `service.env` (names, places, settings, written once). Checks, in this VM:
 the quick check 7 of 7; `win-app-check.js` on the built, unzipped folder 15 of 15 (start, ready, a message answered
 in the sandbox through the filter by a stand-in model, the conversation listed, read back and saved in the folder,
 Stop, a delete in the folder undone by Undo, nothing left running); Folderhand.cmd opens the first-start page; the
