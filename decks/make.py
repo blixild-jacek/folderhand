@@ -243,6 +243,17 @@ def view_ready(page, timeout=180):
     page.wait_for_timeout(3000)
 
 
+def key_way(page, between=None):
+    """From the first-start page's sign-in (0.10.0) to the model service's key among the other ways (BETWEEN, if
+    given, runs with the list of ways open)."""
+    page.click("#other")
+    page.wait_for_selector("#ways-list button", state="visible", timeout=10000)
+    if between:
+        between()
+    page.click('#ways-list [data-way="blixild"]')
+    page.wait_for_selector("#key", state="visible", timeout=10000)
+
+
 def wait_saved(page, timeout=60):
     """Until the bar says the conversations were saved in the folder (every 30 s while the app runs)."""
     page.wait_for_function("() => /Saved/.test((document.getElementById('saved') || {}).textContent || '')",
@@ -302,17 +313,24 @@ def start():
         link = app_link(env)
         page = shots.browser.new_page(viewport=VIEW, device_scale_factor=2, color_scheme="light")
         page.goto(link)
-        page.wait_for_selector("#models input", timeout=30000)
-        setup = {"promise": "#card > p", "models": "#models",
-                 "key": "#key", "hint": "#key + .hint", "search": "label.choice:has(#search)", "start": "#go"}
-        shot(page, rec, "setup", setup, clip=SETUP_CLIP)
-        # Each step after the whole page: only its own part, so the slide can show it large.
-        page.locator("#models label").first.click()
-        shot(page, rec, "setup-model", {"qwen": "#models label >> nth=0", "models": "#models"}, clip=["#models"], pad=12)
-        page.fill("#key", guide.guide_key())   # the guide's own throwaway key, typed here, never shown
-        shot(page, rec, "setup-key", {"key": "#key", "hint": "#key + .hint"}, clip=["label.title", "#key + .hint"], pad=12)
-        shot(page, rec, "setup-search", {"search": "label.choice:has(#search)", "start": "#go"}, clip=["label.title", "#go"], pad=12)
-        shot(page, rec, "setup-filled", {"start": "#go"}, clip=SETUP_CLIP)   # the whole page, answered
+        page.wait_for_selector("#models input:visible, #providers .provider:visible", timeout=30000)
+        if page.is_visible("#providers .provider"):
+            # The portal offers signing in (0.10.0): the key is one of the other ways, and the setup pictures (the
+            # whole form at once) aren't there to take; signin shoots this page.
+            print("  setup pictures not shot: the first start offers signing in", flush=True)
+            key_way(page)
+            page.fill("#key", guide.guide_key())   # the guide's own throwaway key, typed here, never shown
+        else:
+            setup = {"promise": "#card > p", "models": "#models",
+                     "key": "#key", "hint": "#key + .hint", "search": "label.choice:has(#search)", "start": "#go"}
+            shot(page, rec, "setup", setup, clip=SETUP_CLIP)
+            # Each step after the whole page: only its own part, so the slide can show it large.
+            page.locator("#models label").first.click()
+            shot(page, rec, "setup-model", {"qwen": "#models label >> nth=0", "models": "#models"}, clip=["#models"], pad=12)
+            page.fill("#key", guide.guide_key())   # the guide's own throwaway key, typed here, never shown
+            shot(page, rec, "setup-key", {"key": "#key", "hint": "#key + .hint"}, clip=["label.title", "#key + .hint"], pad=12)
+            shot(page, rec, "setup-search", {"search": "label.choice:has(#search)", "start": "#go"}, clip=["label.title", "#go"], pad=12)
+            shot(page, rec, "setup-filled", {"start": "#go"}, clip=SETUP_CLIP)   # the whole page, answered
         page.click("#go")
         shot(page, rec, "setup-checking-key", {"say": "#say"}, clip=SETUP_CLIP)
         page.wait_for_function("() => /only this folder/.test(document.getElementById('say').textContent)", timeout=60000)
@@ -479,11 +497,7 @@ def signin():
         shot(page, rec, "signin-offered", {"providers": "#providers", "google": '#providers [data-provider="google"]',
                                            "github": '#providers [data-provider="github"]', "terms": "#connect-hint",
                                            "other": "#other-line"}, clip=SETUP_CLIP)
-        page.click("#other")
-        page.wait_for_selector("#ways-list button", state="visible", timeout=10000)
-        shot(page, rec, "signin-ways", {"ways": "#ways-list", "back": "#ways-back"}, clip=SETUP_CLIP)
-        page.click('#ways-list [data-way="blixild"]')
-        page.wait_for_selector("#key", state="visible", timeout=10000)
+        key_way(page, lambda: shot(page, rec, "signin-ways", {"ways": "#ways-list", "back": "#ways-back"}, clip=SETUP_CLIP))
         shot(page, rec, "signin-key", {"key": "#key", "start": "#go", "back": "#back-ways"}, clip=SETUP_CLIP)
         page.click("#back-ways")
         page.click("#ways-back")
