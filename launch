@@ -64,6 +64,15 @@ ask() {   # ask "Question" Y|N -> 0 for yes
   print -n -- "$1 [$hint] " > /dev/tty; read -r a < /dev/tty
   [[ $a == [Yy]* || ( -z $a && $2 == Y ) ]]
 }
+# The app's own notice or question (the app has no Terminal): macOS's dialog. dialog "WORDS" BUTTON... -> 0 unless
+# Cancel; the first button is the default. The words go in as arguments, never into the script: they can come from a
+# file in the folder. FOLDERHAND_ASK=0 (the checks): nothing on the screen, the default button's answer.
+dialog() {
+  [[ ${FOLDERHAND_ASK:-1} == 0 ]] && { [[ $2 != Cancel ]]; return; }
+  /usr/bin/osascript -e 'on run argv' \
+    -e 'display dialog (item 1 of argv) buttons (items 3 thru -1 of argv) default button (item 3 of argv) with title (item 2 of argv)' \
+    -e 'end run' "$1" "$AGENT_TITLE" "${@:2}" > /dev/null 2>&1
+}
 
 # The settings line, written here only (the Terminal's questions and the app's first-start page both end in it).
 # The AI providers: PROVIDER is the one the agent starts with,
@@ -331,8 +340,11 @@ fi
 # The work folder is the one Folderhand sits in; some places can't be one (the home folder, Desktop, Documents,
 # Downloads, Applications: agent-tools.js folder check), and then nothing starts.
 if ! why=$($tools check "$FOLDER"); then
+  # No words: the check itself didn't run, as in a folder unzipped only in part on a full disk (its dialog was empty,
+  # 8 Dec 2026).
+  [[ -n $why ]] || why="$AGENT_TITLE couldn't start: some of its own files are missing or damaged. Download it again and put the new $AGENT_TITLE folder in place of this one. If the disk is nearly full, make room first."
   print -u2 "$why"
-  (( app )) && /usr/bin/osascript -e "display dialog \"$why\" buttons {\"OK\"} default button \"OK\" with title \"$AGENT_TITLE\"" > /dev/null 2>&1
+  (( app )) && dialog "$why" OK
   exit 2
 fi
 # Where this Folderhand was last used (agent-tools.js folder where: the project's ID, which travels with the
@@ -386,10 +398,8 @@ take_folder() {
   export FOLDERHAND_ROOT=$FOLDER
   $tools init "$FOLDER"
   if ! held=$($tools lock "$FOLDER"); then
-    if (( app )); then   # no Terminal to ask in: macOS's own dialog
-      # The words go in as arguments, never into the script: who holds the folder comes from a file in it.
-      /usr/bin/osascript -e 'on run argv' -e 'display dialog (item 1 of argv) buttons {"Cancel", "Open anyway"} default button "Cancel" with title (item 2 of argv)' -e 'end run' \
-        "$held Two people working at once overwrite each other's conversations." "$AGENT_TITLE" > /dev/null 2>&1 || return 1
+    if (( app )); then   # no Terminal to ask in (who holds the folder comes from a file in it)
+      dialog "$held Two people working at once overwrite each other's conversations." Cancel "Open anyway" || return 1
     else
       print -r -- "$held"
       ask "Open it anyway? Two people working at once overwrite each other's conversations." N || return 1

@@ -602,10 +602,18 @@ refused=0
 for f in "$E" /System/Library "$E/Library/Preferences" "$E/Desktop" "$E/Documents" "$E/Downloads" /Applications; do etools folder check "$f" > /dev/null || refused=$((refused + 1)); done
 ditto -x -k "$A/hosted/${AGENT_TITLE// /-}-$(<"$src/VERSION").zip" "$E/Downloads"
 fromdl=$("${eenv[@]}" /bin/zsh "$E/Downloads/$AGENT_TITLE/start" run "hello" 2>&1); dlrc=$?
-command rm -rf "$E/Downloads/$AGENT_TITLE"
-[[ $refused == 7 && $(etools folder check "$E/Downloads") == $move_msg && $dlrc == 2 && $fromdl == *"$move_msg"* && $(etools folder check "$W") == "~/Documents/Bakery" ]] &&
-  say "PASS  places it may not work in refused (the home folder, macOS's, Library, Desktop, Documents, Downloads, Applications), with what to do; started from Downloads, nothing starts" ||
-  say "FAIL  folder check: $refused of 7 refused; from Downloads: exit $dlrc, $fromdl"
+# The app started there says the same in its log (the dialog left out: FOLDERHAND_ASK=0); with its engine gone, as in a
+# folder unzipped only in part on a full disk, it says what to do, not nothing (its dialog was empty, 8 Dec 2026).
+dlapp=("${eenv[@]}" /bin/zsh "$E/Downloads/$AGENT_TITLE/$AGENT_PART/agent/launch" app)
+"${dlapp[@]}"; aprc=$?; aplog=$(<"$E/$AGENT_LOGS_IN/app.log")
+command rm -rf "$E/Downloads/$AGENT_TITLE/$AGENT_PART/opencode"
+"${dlapp[@]}"; brokenrc=$?; brokenlog=$(<"$E/$AGENT_LOGS_IN/app.log"); brokenlog=${brokenlog##*$'\n'---}
+broken_msg="some of its own files are missing or damaged. Download it again"
+command rm -rf "$E/Downloads/$AGENT_TITLE" "$E/$AGENT_LOGS_IN/app.log"
+[[ $refused == 7 && $(etools folder check "$E/Downloads") == $move_msg && $dlrc == 2 && $fromdl == *"$move_msg"* && $(etools folder check "$W") == "~/Documents/Bakery" &&
+   $aprc == 2 && $aplog == *"$move_msg"* && $brokenrc == 2 && $brokenlog == *"$broken_msg"* ]] &&
+  say "PASS  places it may not work in refused (the home folder, macOS's, Library, Desktop, Documents, Downloads, Applications), with what to do; started from Downloads, nothing starts (the app's log says why); with its engine gone, it says to download it again" ||
+  say "FAIL  folder check: $refused of 7 refused; from Downloads: exit $dlrc, $fromdl; the app: exit $aprc, engine gone: exit $brokenrc, ${brokenlog//$'\n'/ }"
 erun_before=(${(f)"$(run_folders $E)"})
 "${eenv[@]}" /bin/zsh "$eprog"
 elink() { local o i; for i in {1..60}; do o=("$E/$AGENT_HOME_IN/open/"*(N)); (( $#o )) && { print -r -- "$(<"$o[1]")"; return; }; sleep 0.5; done; }

@@ -437,7 +437,7 @@ def start():
                               env={**guide.environment(None),
                                    "PATH": f"{guide.FOLDER}/{N['AGENT_PART']}/opencode/{os.uname().machine}:/usr/bin:/bin"},
                               capture_output=True, text=True)
-        tail = re.search(r'"\$held (.*?)" "\$AGENT_TITLE"', open(os.path.join(KIT, "launch")).read()).group(1)   # the dialog's words, passed to osascript as an argument
+        tail = re.search(r'dialog "\$held (.*?)"', open(os.path.join(KIT, "launch")).read()).group(1)   # the dialog's words, as launch passes them to its dialog
         rec["in-use-words"] = {"w": 0, "h": 0, "boxes": {}, "text": f"{(held.stdout or held.stderr).strip()} {tail}"}
         os.remove(os.path.join(WORK, N["AGENT_PART"], "in-use"))
     finally:

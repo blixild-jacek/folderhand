@@ -72,7 +72,11 @@ async function app() {
   const folder = FOLDER;
   const bad = tools(["folder", "check", folder]);
   if (bad.status !== 0) {
-    await sys.ask({ title: N.AGENT_TITLE, text: (bad.stdout || "").trim() || "This folder can't be the work folder.", buttons: ["OK"], default: "OK" });
+    // (no words: the check itself didn't run, as in a folder unzipped only in part on a full disk; the Mac's says the same)
+    const why = (bad.stdout || "").trim() || `${N.AGENT_TITLE} couldn't start: some of its own files are missing or damaged. ` +
+      `Download it again and put the new ${N.AGENT_TITLE} folder in place of this one. If the disk is nearly full, make room first.`;
+    log(why);
+    await sys.ask({ title: N.AGENT_TITLE, text: why, buttons: ["OK"], default: "OK" });
     return;
   }
   // Where this Folderhand was last used (agent-tools.js folder where, as on a Mac): a copy in another project
