@@ -18,7 +18,7 @@
 # version and the checksum.
 set -u
 # The last two under their names before 0.10.0, still read in 0.10.x only (gone in 0.11): the guide in a 0.9.x folder
-# says to update with FALLBACK_AGENT_FOLDER=FOLDER (kept for one release, Jacek's yes, 7 Dec 2026).
+# says to update with FALLBACK_AGENT_FOLDER=FOLDER (kept for one release).
 : ${FOLDERHAND_FOLDER:=${FALLBACK_AGENT_FOLDER:-}} ${FOLDERHAND_NO_START:=${FALLBACK_AGENT_NO_START:-}}
 VERSION=@VERSION@
 ZIP_SHA256=@ZIP_SHA256@
