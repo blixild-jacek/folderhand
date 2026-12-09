@@ -451,16 +451,20 @@ function listFolder(folder, rel) {
 // folder they worked in is the one its message ran in (its path.cwd), so a step says orders/x.txt on any computer and
 // never the sender's user name (1 Dec 2026; the chat page since 5 Dec). A file outside the folder is shown by its name
 // only, for the same reason. named: a file's path; unrooted: a tool's own title or command, the folder's path taken
-// out of it the same way (opencode gives some as the path without its first slash, and Windows' with backslashes).
+// out of it the same way (opencode gives some as the path without its first slash, and Windows' with backslashes), and
+// the folder named on its own (ls /Users/joe/Project) said as "." (9 Dec 2026: a command run on the folder itself kept
+// the sender's path).
 function inFolderPaths(folder, m = {}) {
   const roots = [...new Set([folder, m.info?.path?.cwd].filter((r) => r && r !== "/"))];
+  const bare = (r) => new RegExp(`${r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=$|[\\s"'\`);,])`, "g");
   return {
     named: (f) => {
       if (!path.isAbsolute(f)) return f;
       for (const r of roots) { const rel = path.relative(r, f); if (rel !== ".." && !rel.startsWith(".." + path.sep)) return rel || "."; }
       return `${path.basename(f)} (outside the folder)`;
     },
-    unrooted: (s) => roots.reduce((x, r) => [r + "/", r + "\\", r.slice(1) + "/"].reduce((y, cut) => y.split(cut).join(""), x), s),
+    unrooted: (s) => roots.reduce((x, r) =>
+      [r + "/", r + "\\", r.slice(1) + "/"].reduce((y, cut) => y.split(cut).join(""), x).replace(bare(r), "."), s),
   };
 }
 // A conversation as a page anyone can read (Conversations/DATE TITLE.md): what was asked, what the agent did in a word
