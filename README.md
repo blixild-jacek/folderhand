@@ -7,6 +7,8 @@ The repository's address is set once, in the link list at the bottom; the pictur
   <br />
   <a href="https://github.com/blixild-jacek/folderhand/releases/latest/download/Folderhand.zip"><img src="https://img.shields.io/badge/Download_for_Mac-Folderhand.zip-0F6E56?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac: Folderhand.zip" height="44"></a>
   <p>
+    <a href="https://folderhand.com">folderhand.com</a>
+    &middot;
     <a href="#get-started"><strong>Get started</strong></a>
     &middot;
     <a href="#use-it">See it at work</a>
@@ -166,7 +168,8 @@ Security Warning" (Unknown Publisher, because Folderhand isn't signed with a Win
 It asks once, not at every start. The first-start page, the safety check and the folder are the same as on a Mac; the
 chat is Folderhand's own page, and a project folder can go from a Mac to Windows and back with its conversations and Undo.
 
-A step-by-step guide with pictures comes in every folder, as `Getting started.html`.
+A step-by-step guide with pictures comes in every folder, as `Getting started.html`, and is on the web at
+[folderhand.com/guide][guide-url].
 
 ## Use it
 
@@ -424,5 +427,6 @@ Newsreader, are under the SIL Open Font License.
 [ocr-url]: https://blixild.com/ocr-pdf-to-word.html
 [blixild-ai-shield]: https://img.shields.io/badge/Blixild_AI-0F6E56?style=for-the-badge
 [blixild-ai-url]: https://ai.blixild.com
+[guide-url]: https://folderhand.com/guide/
 [ollama-url]: https://ollama.com
 [lmstudio-url]: https://lmstudio.ai
