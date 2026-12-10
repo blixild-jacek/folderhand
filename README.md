@@ -5,7 +5,7 @@ The repository's address is set once, in the link list at the bottom; the pictur
   <a href="#get-started"><img src="decks/img/poster.jpg" alt="Folderhand: an AI helper that lives in a folder. It travels with the folder: whoever opens it next picks up where you left off." width="100%"></a>
   <br />
   <br />
-  <a href="https://github.com/blixild-jacek/folderhand/releases/latest/download/Folderhand.zip"><img src="https://img.shields.io/badge/Download_for_Mac-Folderhand.zip-0F6E56?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac: Folderhand.zip" height="44"></a>
+  <a href="https://github.com/blixild-jacek/folderhand/releases/latest/download/Folderhand.zip"><img src="https://img.shields.io/badge/Download_for_Mac_and_Windows-Folderhand.zip-0F6E56?style=for-the-badge" alt="Download for Mac and Windows: Folderhand.zip" height="44"></a>
   <p>
     <a href="https://folderhand.com">folderhand.com</a>
     &middot;
@@ -29,8 +29,8 @@ files, writes code, runs it, and keeps at it until the job is done. Agents like 
 With Folderhand, anyone can hand one a folder.
 
 * **Everything happens in a folder.** The whole agent lives inside it and works on nothing else. What it makes lands
-  beside your files. Nothing gets installed on your Mac, and the agent doesn't use what's installed there either: it
-  brings its own tools, a reader for PDFs and scanned pages among them, so it works the same on every Mac.
+  beside your files. Nothing gets installed on your computer, and the agent doesn't use what's installed there either:
+  it brings its own tools, a reader for PDFs and scanned pages among them, so it works the same on every Mac and PC.
 * **The agent travels with the folder.** Zip it, or share it through iCloud Drive or Dropbox: the agent, your files
   and your conversations go with it, and your colleague picks up where you left off.
 * **A locked room on your computer.** macOS's own sandbox, or Windows' own on a Windows PC, keeps the agent from going
@@ -42,22 +42,22 @@ With Folderhand, anyone can hand one a folder.
 * **An undo for the agent's last task.** The files it changed go back as they were, and the files it made are moved
   aside into a folder you can open. Nothing is deleted.
 
-Folderhand is a community project. For now it runs on Macs.
+Folderhand is a community project. It runs on Macs and on Windows 11 PCs.
 
 ### How it works
 
 You talk to the agent in your web browser or in Terminal. The agent is [opencode][opencode-url], an open-source agent
 that reads files, writes them and runs small programs, set up to work in plain words for people who don't program.
-Folderhand lives inside your folder, in a hidden part of its own (`.folderhand`), and macOS's own sandbox keeps it, and
-every program it starts, inside that folder: the folder is the locked room. Its only way out is a gate, a small program
-that also travels in the folder but runs outside the sandbox: it adds your key to what goes to the AI model, and asks
-you before any other website.
+Folderhand lives inside your folder, in a hidden part of its own (`.folderhand`), and your computer's own sandbox
+(macOS's on a Mac, Microsoft's MXC on Windows) keeps it, and every program it starts, inside that folder: the folder is
+the locked room. Its only way out is a gate, a small program that also travels in the folder but runs outside the
+sandbox: it adds your key to what goes to the AI model, and asks you before any other website.
 
 ```mermaid
 flowchart TB
   you([You]) -->|plain words, in the browser or Terminal| agent
   subgraph room [Your folder: the locked room]
-    agent[Folderhand: opencode and its tools] <-->|reads and writes, never deletes| files[(Your files)]
+    agent[Folderhand: opencode and its tools] <-->|reads and writes, and on a Mac never deletes| files[(Your files)]
   end
   agent --> gate{{The gate, outside the locked room: adds your key}}
   gate --> ai[The AI model you chose: Blixild AI, another service, your own server, or your Mac]
@@ -69,17 +69,18 @@ open, so whoever opens the folder next knows where things stand.
 
 ### Why it's safe to say yes
 
-* **It can't delete or rename your files.** It can make new files and change existing ones, so keep a copy of anything
-  you can't lose, as you would anyway.
+* **On a Mac it can't delete or rename your files.** It can make new files and change existing ones; on Windows it can
+  also delete, and Undo brings the files back. Keep a copy of anything you can't lose, as you would anyway.
 * **It can't reach the internet on its own.** It talks to the AI model. Any other website pops up a question on your
   screen first: the site, the program asking, and the agent's own reason, with the command it's running and the
   request of yours it's working on. Deny it, allow it once, or allow it while the agent runs.
-* **It never holds your key.** The key stays in your Mac's Keychain, never in the folder, and is added on the way out,
-  outside the locked room. One exception for now: a key for a server of your own on this same Mac (see below).
+* **It never holds your key.** The key stays in your Mac's Keychain or Windows' Credential Manager, never in the
+  folder, and is added on the way out, outside the locked room. One exception for now: a key for a server of your own
+  on this same Mac (see below).
 * **It can't change its own rules or tools,** or your `RULES.md`, the Folderhand app, the start file or the guide, and
   it can't make a new app for someone to double-click.
-* **It's checked on your Mac.** A safety check of about 20 seconds tries these locks the first time on each Mac, and
-  again whenever the agent's rules change.
+* **It's checked on your computer.** A safety check of about 20 seconds tries these locks the first time on each
+  computer, and again whenever the agent's rules change.
 
 Two things stay yours to watch. Whatever the agent builds runs outside the locked room later, so look before you run
 it. And your conversations travel with the folder, along with what the agent read from your files while you talked:
@@ -87,8 +88,8 @@ pass the folder only to people who may see that. The same goes for Undo's histor
 earlier copies of the files the agent changed, so they travel with the folder too.
 
 Your words, and what the agent reads from your files for the task, go only to the AI model, unless you allow another
-site. Blixild AI stores none of it. Everything sent and received is also kept in a log on your Mac, out of the agent's
-reach, in `~/Library/Logs/folderhand`.
+site. Blixild AI stores none of it. Everything sent and received is also kept in a log on your computer, out of the
+agent's reach: in `~/Library/Logs/folderhand` on a Mac, in `%LOCALAPPDATA%\folderhand\logs` on Windows.
 
 ## Get started
 
@@ -116,8 +117,8 @@ Five minutes from here, it's working for you.
 ### Install
 
 1. Download **[Folderhand.zip][download-url]** (the newest version, also listed on the [latest release][release-url]) and
-   double-click it. Finder unzips it into a folder named Folderhand, with Apple-chip and Intel versions both inside.
-   Move that folder into the folder you want help with. Nothing outside the folder is installed.
+   double-click it. Finder unzips it into a folder named Folderhand, with the versions for every kind of Mac and
+   Windows PC inside. Move that folder into the folder you want help with. Nothing outside the folder is installed.
 
    Rather use Terminal? Open it (press <kbd>⌘</kbd> <kbd>Space</kbd>, type Terminal and press Return), go to the folder you
    want help with (type `cd`, a space, drag the folder into the window and press Return), and run the one line:
@@ -147,9 +148,11 @@ Five minutes from here, it's working for you.
    The app is signed and notarized by Apple, so the first time macOS only asks whether to open an app downloaded from
    the internet: press Open.
 
-3. Wait for the safety check of about 20 seconds. Then the agent opens, with a bar at the bottom right that shows the
-   folder and stops Folderhand when you're done. With no tab open for 30 minutes it stops by itself. Either way, the
-   conversations are saved in the folder.
+3. Wait for the safety check of about 20 seconds. Then Folderhand opens in three columns: your conversations, the
+   chat, and your folder's files, which open in your Mac's own apps when you click them. The bar along the top shows
+   the folder and has **Rules**, **Settings**, **Undo last task** and **Stop**, which stops Folderhand when you're
+   done. With no tab open for 30 minutes (and no rules on) it stops by itself. Either way, the conversations are saved
+   in the folder.
 
    If your Mac won't open Folderhand the first time (it can say so when the folder came as a zip from someone), start
    it once from Terminal: type `zsh` and a space, drag the `start` file from the folder into the window, and press
@@ -158,15 +161,13 @@ Five minutes from here, it's working for you.
 4. To update later, run the one line again from the same folder. It replaces only the agent's own part and keeps your
    files and conversations. Changed your mind? `zsh Folderhand/start rollback` brings back the version it replaced.
 
-   Coming from 0.7.x? It lived in your home folder, at `~/Folderhand`, and 0.8 doesn't work there. Move the
-   Folderhand folder into the project folder you want help with first, then run the one line from that project.
-
 **On Windows 11:** download the same **[Folderhand.zip][download-url]**, unzip it into the folder you want help with and
 double-click **Folderhand.cmd** in the Folderhand folder it makes. Before unzipping, you can right-click the zip, choose
 Properties and tick **Unblock**: then Windows shows no warning at all. Without that, the first start shows "Open File -
 Security Warning" (Unknown Publisher, because Folderhand isn't signed with a Windows certificate yet): press **Run**.
 It asks once, not at every start. The first-start page, the safety check and the folder are the same as on a Mac; the
 chat is Folderhand's own page, and a project folder can go from a Mac to Windows and back with its conversations and Undo.
+To update, unzip the new version over the Folderhand folder.
 
 A step-by-step guide with pictures comes in every folder, as `Getting started.html`, and is on the web at
 [folderhand.com/guide][guide-url].
@@ -201,8 +202,8 @@ We handed one folder a small bakery's week and ran every job for real, each aske
 
 Press **Rules** in the bar. On the rules page, say when a job runs (when a file arrives in a folder, or at set times)
 and what to do, in plain words. Read it back as Folderhand understood it, and press **Run these rules**. They run while
-Folderhand is open on your Mac, even with its tabs closed, and the bar says **Rules on**. Each run is listed on the
-page and shows as a Mac notification.
+Folderhand is open on your computer, even with its tabs closed, and the bar says **Rules on**. Each run is listed on
+the page and shows as a notification.
 
 ![The rules page: a rule for new files in inbox, as understood, waiting for your yes][rules-screenshot]
 
@@ -230,12 +231,14 @@ nothing until you type `yes`.
 ### Pass the folder on
 
 Send the folder to a colleague as a zip (in Finder: right-click it, Compress), or share it through iCloud Drive or
-Dropbox. Your colleague starts it the same way, with their own Blixild AI key the first time, and can carry on your
-conversation. One of you at a time: if someone else has the folder open, the agent says who, and asks before it starts.
+Dropbox. Your colleague starts it the same way, signing in or choosing their own AI service the first time on their
+computer, and can carry on your conversation. One of you at a time: if someone else has the folder open, the agent
+says who, and asks before it starts.
 
 ### All the commands
 
-The double-click covers most days. In Terminal, drag the `start` file into the window instead of typing the path.
+The double-click covers most days. These are for Terminal on a Mac: drag the `start` file into the window instead of
+typing the path. On Windows, `Folderhand.cmd` starts it and its page has the rest.
 
 | Command | What it does |
 |---|---|
@@ -257,14 +260,14 @@ The double-click covers most days. In Terminal, drag the `start` file into the w
 * **Documents: PDFs and pictures.** The `document` command reads PDFs and PNG, JPEG, WebP, GIF and BMP pictures, on a
   Mac and on Windows. On a Mac the agent converts Word, RTF, HEIC and TIFF files with macOS's own programs first; on
   Windows it unzips a Word file and reads its text, and asks you for a PDF or a picture of anything else.
-* **Only its own tools.** The agent works with macOS's own programs and the ones in its folder, not with programs
-  installed on your Mac (Homebrew, Python, git), so a task runs the same on every Mac. It writes its scripts for the
-  Node.js in its folder.
+* **Only its own tools.** The agent works with your computer's own programs and the ones in its folder, not with
+  programs you installed (Homebrew, Python, git), so a task runs the same on every Mac and PC. It writes its scripts
+  for the Node.js in its folder.
 * **Scans are read by a small OCR model.** A page that is only a picture is read on your computer, and the agent is told to
   check names and numbers from such pages. Handwriting and the numbers inside charts it looks at as pictures, which
   your AI model must be able to see.
-* **It can still overwrite a file.** It can't delete or rename, and Undo puts the last task's changes back, but keep a
-  copy of anything you can't lose.
+* **It can still overwrite a file.** On a Mac it can't delete or rename, on Windows it can, and Undo puts the last
+  task's changes back either way, but keep a copy of anything you can't lose.
 * **One person at a time per folder.** A shared folder is for passing work on, not for working in it together.
 * **One server of your own per Mac.** Folderhand keeps one address; a router such as LiteLLM can stand in front of
   several servers.
@@ -316,8 +319,9 @@ app's small program; nothing else (no Python, Node or Homebrew).
    cd folderhand
    zsh build.sh
    ```
-   `build.sh` downloads opencode 1.14.33 and ripgrep 15.1.0 from their GitHub releases (once, into
-   `~/Library/Caches/folderhand-build`), refuses them unless their SHA-256s match the pinned ones, and writes
+   `build.sh` downloads opencode 1.14.33 and ripgrep 15.1.0 from their GitHub releases, Microsoft's MXC 1.1.0 (the
+   Windows sandbox) from npm, and the document reader's parts from blixild.com and npm (once, into
+   `~/Library/Caches/folderhand-build`), refuses each unless its checksum matches the pinned one, and writes
    `dist/Folderhand-VERSION.zip` and `dist/install.sh`. The app is signed with your Developer ID if your keychain has
    one, otherwise ad hoc (it works on your own Mac).
 2. Put the folder into a project folder of yours and start it, with the installer it just wrote:
@@ -350,6 +354,7 @@ in the repository.
 
 * [![opencode][opencode-shield]][opencode-url] the agent that does the work
 * [![Agent Safehouse][safehouse-shield]][safehouse-url] the macOS sandbox profile the locked room starts from
+* [![Microsoft MXC][mxc-shield]][mxc-url] the locked room on Windows
 * [![Bun][bun-shield]][bun-url] runs Folderhand's own tools: the gate, the app's pages, the watcher for rules
 * [![ripgrep][ripgrep-shield]][ripgrep-url] fast search through the folder's files
 * [![Blixild OCR][ocr-shield]][ocr-url] reads PDFs and scanned pages: PaddleOCR's models on ONNX Runtime, with pdf.js
@@ -380,15 +385,16 @@ Questions and ideas: [open an issue][issues-url].
 Folderhand's own code is distributed under the Apache License 2.0. See [`LICENSE`](LICENSE) for more information.
 
 The programs it carries keep their own licenses, and copies travel in every folder, in `.folderhand/licenses`:
-opencode (MIT), ripgrep (MIT), Agent Safehouse (Apache 2.0) and the document reader's parts: Blixild's OCR
-converter (Apache 2.0), PaddleOCR's models (Apache 2.0), ONNX Runtime (MIT), OpenCV (Apache 2.0), pdf.js (Apache 2.0),
-@napi-rs/canvas (MIT) and the others its `NOTICE.txt` lists. The typefaces on its pages, Bricolage Grotesque and
-Newsreader, are under the SIL Open Font License.
+opencode (MIT), ripgrep (MIT), Agent Safehouse (Apache 2.0), Microsoft's MXC (MIT) and the document reader's parts:
+Blixild's OCR converter (Apache 2.0), PaddleOCR's models (Apache 2.0), ONNX Runtime (MIT), OpenCV (Apache 2.0), pdf.js
+(Apache 2.0), @napi-rs/canvas (MIT) and the others its `NOTICE.txt` lists. The typefaces on its pages, Bricolage
+Grotesque and Newsreader, are under the SIL Open Font License.
 
 ## Acknowledgments
 
 * [opencode][opencode-url], the open-source agent inside every folder
 * [Agent Safehouse][safehouse-url], sandbox profiles for agents on macOS
+* [Microsoft MXC][mxc-url], the sandbox Folderhand uses on Windows
 * [ripgrep][ripgrep-url] and [Bun][bun-url]
 * [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), [ONNX Runtime](https://onnxruntime.ai),
   [pdf.js](https://mozilla.github.io/pdf.js/) and [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas), which read
@@ -419,6 +425,8 @@ Newsreader, are under the SIL Open Font License.
 [opencode-url]: https://opencode.ai
 [safehouse-shield]: https://img.shields.io/badge/Agent_Safehouse-232B26?style=for-the-badge
 [safehouse-url]: https://agent-safehouse.dev
+[mxc-shield]: https://img.shields.io/badge/Microsoft_MXC-232B26?style=for-the-badge
+[mxc-url]: https://www.npmjs.com/package/@microsoft/mxc-sdk
 [bun-shield]: https://img.shields.io/badge/Bun-232B26?style=for-the-badge&logo=bun&logoColor=white
 [bun-url]: https://bun.sh
 [ripgrep-shield]: https://img.shields.io/badge/ripgrep-232B26?style=for-the-badge&logo=rust&logoColor=white
