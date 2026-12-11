@@ -2,7 +2,7 @@
 The repository's address is set once, in the link list at the bottom; the pictures are the presentations' own
 (decks/img), the top one made by decks/poster.html. -->
 <div align="center">
-  <a href="#get-started"><img src="decks/img/poster.jpg" alt="Folderhand: an AI helper that lives in a folder. It travels with the folder: whoever opens it next picks up where you left off." width="100%"></a>
+  <a href="#get-started"><img src="decks/img/poster.jpg" alt="Folderhand: an AI helper that lives in a folder. It travels with the folder, so whoever opens it next picks up where you left off." width="100%"></a>
   <br />
   <br />
   <a href="https://github.com/blixild-jacek/folderhand/releases/latest/download/Folderhand.zip"><img src="https://img.shields.io/badge/Download_for_Mac_and_Windows-Folderhand.zip-0F6E56?style=for-the-badge" alt="Download for Mac and Windows: Folderhand.zip" height="44"></a>
