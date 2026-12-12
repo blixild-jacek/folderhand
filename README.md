@@ -5,7 +5,7 @@ The repository's address is set once, in the link list at the bottom; the pictur
   <a href="#get-started"><img src="decks/img/poster.jpg" alt="Folderhand: an AI helper that lives in a folder. It travels with the folder, so whoever opens it next picks up where you left off." width="100%"></a>
   <br />
   <br />
-  <a href="https://github.com/blixild-jacek/folderhand/releases/latest/download/Folderhand.zip"><img src="https://img.shields.io/badge/Download_for_Mac_and_Windows-Folderhand.zip-0F6E56?style=for-the-badge" alt="Download for Mac and Windows: Folderhand.zip" height="44"></a>
+  <a href="https://folderhand.com/download"><img src="https://img.shields.io/badge/Download_for_Mac_and_Windows-Folderhand.zip-0F6E56?style=for-the-badge" alt="Download for Mac and Windows: Folderhand.zip" height="44"></a>
   <p>
     <a href="https://folderhand.com">folderhand.com</a>
     &middot;
@@ -410,7 +410,7 @@ Grotesque and Newsreader, are under the SIL Open Font License.
 <!-- The repository's address, in one place: change these lines if it moves. -->
 [repo-url]: https://github.com/blixild-jacek/folderhand
 [release-url]: https://github.com/blixild-jacek/folderhand/releases/latest
-[download-url]: https://github.com/blixild-jacek/folderhand/releases/latest/download/Folderhand.zip
+[download-url]: https://folderhand.com/download
 [issues-url]: https://github.com/blixild-jacek/folderhand/issues
 [license-shield]: https://img.shields.io/badge/license-Apache_2.0-0F6E56?style=for-the-badge
 [license-url]: https://github.com/blixild-jacek/folderhand/blob/main/LICENSE
